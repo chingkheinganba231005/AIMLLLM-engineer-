@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tables of data with pandas | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="pandas">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">36</span> Tables of data with pandas</h1>
+<p class="needs">Read first: <a href="numpy.html">NumPy</a>, <a href="sql.html">Asking a database questions with SQL</a></p>
+<p>NumPy is good at tables where everything is a number. Real data is messier. One column has names, another has dates, a third has prices with a few of them missing, and somebody has written &quot;Delhi&quot;, &quot;delhi&quot; and &quot;New Delhi&quot; for the same place. For this there is a package called pandas. People who work with data spend more of their time with it than with any model, so it pays to become quick at it.</p>
+<h2 id="a-table-with-names">A table with names</h2>
+<p>The main thing in pandas is the <dfn id="term-dataframe">DataFrame</dfn>. It is a table in which every column has a name and its own type. You usually read it from a file with <code>pd.read_csv(&quot;file.csv&quot;)</code>. Here I put the text of a small file directly into the program.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> io
+<span class="k">import</span> pandas <span class="k">as</span> pd
+
+text = <span class="s">"""day,city,item,price,count</span>
+<span class="s">2026-01-03,Imphal,rice,60,2</span>
+<span class="s">2026-01-03,Delhi,rice,72,1</span>
+<span class="s">2026-01-04,imphal,dal,110,1</span>
+<span class="s">2026-01-05,Delhi,oil,,2</span>
+<span class="s">2026-01-05,Imphal,oil,160,1</span>
+<span class="s">2026-01-06,Delhi,dal,125,3</span>
+<span class="s">2026-01-06,Imphal,rice,60,5</span>
+<span class="s">"""</span>
+df = pd.<span class="f">read_csv</span>(io.<span class="f">StringIO</span>(text))
+<span class="f">print</span>(df)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">          day    city  item  price  count
+0  2026-01-03  Imphal  rice   60.0      2
+1  2026-01-03   Delhi  rice   72.0      1
+2  2026-01-04  imphal   dal  110.0      1
+3  2026-01-05   Delhi   oil    NaN      2
+4  2026-01-05  Imphal   oil  160.0      1
+5  2026-01-06   Delhi   dal  125.0      3
+6  2026-01-06  Imphal  rice   60.0      5</pre></div>
+<p>The numbers on the left are the <dfn id="term-index">index</dfn>, which gives each row a label. The missing price is shown as <code>NaN</code>, which means &quot;not a number&quot;.</p>
+<h2 id="look-before-you-calculate">Look before you calculate</h2>
+<p>When you get a new table, don't start with a model. Spend some time looking at it. These lines are a good beginning.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(df.shape)
+<span class="f">print</span>(df.dtypes)
+<span class="f">print</span>(df.<span class="f">isna</span>().<span class="f">sum</span>())
+<span class="f">print</span>(df.<span class="f">describe</span>().<span class="f">round</span>(<span class="d">1</span>))
+<span class="f">print</span>(df[<span class="s">"city"</span>].<span class="f">value_counts</span>())</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(7, 5)
+day          str
+city         str
+item         str
+price    float64
+count      int64
+dtype: object
+day      0
+city     0
+item     0
+price    1
+count    0
+dtype: int64
+       price  count
+count    6.0    7.0
+mean    97.8    2.1
+std     40.7    1.5
+min     60.0    1.0
+25%     63.0    1.0
+50%     91.0    2.0
+75%    121.2    2.5
+max    160.0    5.0
+city
+Imphal    3
+Delhi     3
+imphal    1
+Name: count, dtype: int64</pre></div>
+<p>With seven rows you can see everything anyway. With a million rows, these are your eyes. <code>dtypes</code> shows whether a column that should hold numbers was read as text, which happens when somebody wrote &quot;n/a&quot; or &quot;12,5&quot; in one of the rows. <code>isna().sum()</code> counts the missing values in each column. <code>describe()</code> shows the smallest and the largest value, and there you will discover the customer who is 199 years old. <code>value_counts()</code> shows that &quot;Imphal&quot; and &quot;imphal&quot; are taken for two different cities.</p>
+<h2 id="choosing-columns-and-rows">Choosing columns and rows</h2>
+<p>One name in square brackets gives you a column. A list of names gives you a smaller table. A condition gives you the rows for which it is true, in the same way as the masks in NumPy.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(df[<span class="s">"item"</span>].<span class="f">unique</span>())
+<span class="f">print</span>(df[[<span class="s">"item"</span>, <span class="s">"price"</span>]].<span class="f">head</span>(<span class="d">2</span>))
+<span class="f">print</span>(df[(df[<span class="s">"item"</span>] == <span class="s">"rice"</span>) &amp; (df[<span class="s">"count"</span>] &gt; <span class="d">1</span>)])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">&lt;ArrowStringArray&gt;
+['rice', 'dal', 'oil']
+Length: 3, dtype: str
+   item  price
+0  rice   60.0
+1  rice   72.0
+          day    city  item  price  count
+0  2026-01-03  Imphal  rice   60.0      2
+6  2026-01-06  Imphal  rice   60.0      5</pre></div>
+<p>Two conditions are joined with <code>&amp;</code> for &quot;and&quot; and <code>|</code> for &quot;or&quot;, and each of them needs its own brackets.</p>
+<p>There are two more ways to choose, and it is good to know the difference. <code>df.loc[rows, columns]</code> goes by labels, and <code>df.iloc[rows, columns]</code> goes by positions. If you want to change some values, always use <code>loc</code> with the rows and the column in one pair of brackets, as in the next example.</p>
+<h2 id="cleaning">Cleaning</h2>
+<p>Now we repair what we found. The spelling of the cities is made the same everywhere, the day is turned from text into a real date, and the missing price gets a value.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">df[<span class="s">"city"</span>] = df[<span class="s">"city"</span>].str.<span class="f">title</span>()
+df[<span class="s">"day"</span>] = pd.<span class="f">to_datetime</span>(df[<span class="s">"day"</span>])
+
+typical = df.<span class="f">groupby</span>(<span class="s">"item"</span>)[<span class="s">"price"</span>].<span class="f">transform</span>(<span class="s">"median"</span>)
+df[<span class="s">"price_was_missing"</span>] = df[<span class="s">"price"</span>].<span class="f">isna</span>()
+df[<span class="s">"price"</span>] = df[<span class="s">"price"</span>].<span class="f">fillna</span>(typical)
+
+df[<span class="s">"total"</span>] = df[<span class="s">"price"</span>] * df[<span class="s">"count"</span>]
+<span class="f">print</span>(df[[<span class="s">"day"</span>, <span class="s">"city"</span>, <span class="s">"item"</span>, <span class="s">"price"</span>, <span class="s">"total"</span>]])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">         day    city  item  price  total
+0 2026-01-03  Imphal  rice   60.0  120.0
+1 2026-01-03   Delhi  rice   72.0   72.0
+2 2026-01-04  Imphal   dal  110.0  110.0
+3 2026-01-05   Delhi   oil  160.0  320.0
+4 2026-01-05  Imphal   oil  160.0  160.0
+5 2026-01-06   Delhi   dal  125.0  375.0
+6 2026-01-06  Imphal  rice   60.0  300.0</pre></div>
+<p>What should you do about missing values? It depends on why they are missing. If a few are missing by accident, you can fill them with something typical, such as the median of the same kind of item, as I did here. If people left the field empty for a reason, for example because they didn't want to say how much they earn, then the fact that it is empty tells you something. That is why I kept an extra column that remembers which ones were filled in. Deleting every row with a gap is the easiest solution, and often a bad one, since you may throw away half of your data, and not a random half.</p>
+<h2 id="splitting-calculating-and-putting-together">Splitting, calculating and putting together</h2>
+<p>The most useful operation in pandas is <code>groupby</code>. You know it from <a href="sql.html">chapter 17</a>. The table is split into groups, something is calculated for each group, and the results are put together into a new table.</p>
+
+<figure data-fig="groupby"><div class="stage"></div><figcaption>The rows are sorted into piles by city, each pile is added up, and one row for each city comes out.</figcaption></figure>
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(df.<span class="f">groupby</span>(<span class="s">"city"</span>)[<span class="s">"total"</span>].<span class="f">sum</span>())
+
+summary = df.<span class="f">groupby</span>(<span class="s">"city"</span>).<span class="f">agg</span>(
+    sales=(<span class="s">"total"</span>, <span class="s">"sum"</span>),
+    orders=(<span class="s">"total"</span>, <span class="s">"count"</span>),
+    largest=(<span class="s">"total"</span>, <span class="s">"max"</span>),
+)
+<span class="f">print</span>(summary)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">city
+Delhi     767.0
+Imphal    690.0
+Name: total, dtype: float64
+        sales  orders  largest
+city                          
+Delhi   767.0       3    375.0
+Imphal  690.0       4    300.0</pre></div>
+<p>With <code>agg</code> you can calculate several things at once and give them names. In the cleaning step above I used <code>transform</code> in the place of <code>agg</code>. The difference is that <code>transform</code> gives the result back to every row of the group, so the new column has as many rows as the old table.</p>
+<p>If you want one row for each city and one column for each item, use a pivot table.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">table = df.<span class="f">pivot_table</span>(index=<span class="s">"city"</span>, columns=<span class="s">"item"</span>,
+                       values=<span class="s">"total"</span>, aggfunc=<span class="s">"sum"</span>, fill_value=<span class="d">0</span>)
+<span class="f">print</span>(table)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">item      dal    oil   rice
+city                       
+Delhi   375.0  320.0   72.0
+Imphal  110.0  160.0  420.0</pre></div>
+<h2 id="joining-tables">Joining tables</h2>
+<p>This also works as in SQL. <code>merge</code> looks for rows with the same key and glues them together, and <code>how</code> says what happens to rows without a partner.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">people = pd.<span class="f">DataFrame</span>({<span class="s">"city"</span>: [<span class="s">"Imphal"</span>, <span class="s">"Delhi"</span>, <span class="s">"Mumbai"</span>],
+                       <span class="s">"millions"</span>: [<span class="d">0.4</span>, <span class="d">34.0</span>, <span class="d">22.0</span>]})
+both = summary.<span class="f">reset_index</span>().<span class="f">merge</span>(people, on=<span class="s">"city"</span>, how=<span class="s">"left"</span>)
+both[<span class="s">"sales per million"</span>] = (both[<span class="s">"sales"</span>] / both[<span class="s">"millions"</span>]).<span class="f">round</span>(<span class="d">1</span>)
+<span class="f">print</span>(both)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">     city  sales  orders  largest  millions  sales per million
+0   Delhi  767.0       3    375.0      34.0               22.6
+1  Imphal  690.0       4    300.0       0.4             1725.0</pre></div>
+<p>After every merge, compare the number of rows before and after. If it has grown, a key appeared more than once in the second table, and some of your rows have been doubled.</p>
+<h2 id="dates">Dates</h2>
+<p>Once a column holds real dates, you can take them apart. The day of the week is often a better hint for a model than the date itself, because people buy differently on Sundays.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">df[<span class="s">"weekday"</span>] = df[<span class="s">"day"</span>].dt.<span class="f">day_name</span>()
+<span class="f">print</span>(df.<span class="f">groupby</span>(<span class="s">"weekday"</span>)[<span class="s">"total"</span>].<span class="f">sum</span>())
+daily = df.<span class="f">set_index</span>(<span class="s">"day"</span>)[<span class="s">"total"</span>].<span class="f">resample</span>(<span class="s">"D"</span>).<span class="f">sum</span>()
+<span class="f">print</span>(daily)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">weekday
+Monday      480.0
+Saturday    192.0
+Sunday      110.0
+Tuesday     675.0
+Name: total, dtype: float64
+day
+2026-01-03    192.0
+2026-01-04    110.0
+2026-01-05    480.0
+2026-01-06    675.0
+Freq: D, Name: total, dtype: float64</pre></div>
+<p><code>resample(&quot;D&quot;)</code> makes one row for each day, and you can use <code>&quot;W&quot;</code> for weeks or <code>&quot;ME&quot;</code> for months. You can also calculate a moving average with <code>daily.rolling(7).mean()</code>, which smooths out the ups and downs within a week.</p>
+<h2 id="making-it-fast">Making it fast</h2>
+<p>The same rule holds as in NumPy: avoid loops. If you catch yourself writing <code>for i, row in df.iterrows()</code>, there is nearly always a better way, and it may be a hundred times faster. The method <code>apply</code> looks like a solution, but inside it is a slow Python loop as well. Use the operations that work on whole columns, the text functions behind <code>.str</code>, and <code>np.where(condition, a, b)</code> when you need an &quot;if&quot;.</p>
+<p>Columns with a few repeated words, such as the names of cities, take much less memory if you turn them into categories with <code>df[&quot;city&quot;].astype(&quot;category&quot;)</code>.</p>
+<h2 id="when-pandas-is-not-enough">When pandas is not enough</h2>
+<p>pandas keeps the whole table in memory, and it uses only one core for most of its work. For tables of up to a few million rows this is fine. Beyond that you may want something else. A newer package called <dfn id="term-polars">Polars</dfn> works in a similar way, but it uses all the cores, and it can look at your whole question first and find a quick way to answer it, like a database.</p>
+
+<div class="code"><p class="label">the same with polars.py</p><pre tabindex="0"><code><span class="k">import</span> polars <span class="k">as</span> pl
+
+result = (
+    pl.<span class="f">scan_csv</span>(<span class="s">"sales.csv"</span>)             <span class="c"># nothing is read yet</span>
+      .<span class="f">filter</span>(pl.<span class="f">col</span>(<span class="s">"count"</span>) &gt; <span class="d">1</span>)
+      .<span class="f">group_by</span>(<span class="s">"city"</span>)
+      .<span class="f">agg</span>((pl.<span class="f">col</span>(<span class="s">"price"</span>) * pl.<span class="f">col</span>(<span class="s">"count"</span>)).<span class="f">sum</span>().<span class="f">alias</span>(<span class="s">"sales"</span>))
+      .<span class="f">sort</span>(<span class="s">"sales"</span>, descending=<span class="k">True</span>)
+      .<span class="f">collect</span>()                         <span class="c"># now it runs</span>
+)</code></pre></div>
+<p>The word <code>scan</code> means that Polars only makes a plan. When you call <code>collect</code>, it knows that it needs just three columns and only the rows with a count above one, and it doesn't read the rest from the disk. For data that doesn't fit on one machine at all, there are other tools, which we will see in chapter 48.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Use the cleaned table <code>df</code> from above. Which item brought in the most money in each city? Show one row for each city. Hint: first make the sums for each city and item, then sort them, and keep the first row of each city.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">sums = df.<span class="f">groupby</span>([<span class="s">"city"</span>, <span class="s">"item"</span>])[<span class="s">"total"</span>].<span class="f">sum</span>().<span class="f">reset_index</span>()
+<span class="f">print</span>(sums)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">     city  item  total
+0   Delhi   dal  375.0
+1   Delhi   oil  320.0
+2   Delhi  rice   72.0
+3  Imphal   dal  110.0
+4  Imphal   oil  160.0
+5  Imphal  rice  420.0</pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">sums = df.<span class="f">groupby</span>([<span class="s">"city"</span>, <span class="s">"item"</span>])[<span class="s">"total"</span>].<span class="f">sum</span>().<span class="f">reset_index</span>()
+best = (sums.<span class="f">sort_values</span>(<span class="s">"total"</span>, ascending=<span class="k">False</span>)
+            .<span class="f">groupby</span>(<span class="s">"city"</span>).<span class="f">head</span>(<span class="d">1</span>))
+<span class="f">print</span>(best)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">     city  item  total
+5  Imphal  rice  420.0
+0   Delhi   dal  375.0</pre></div>
+<p>This is the same question as &quot;the largest order of each customer&quot; in the chapter about SQL, and it is just as popular in interviews.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. A column that should hold prices has the type <code>object</code> or <code>str</code>. What is the likely reason?</p><ul><li><button type="button" class="opt" data-ok="1">At least one entry isn't a clean number, for example &quot;n/a&quot; or &quot;1,200&quot;</button><p class="why" hidden>Yes. One such entry is enough to turn the whole column into text. <code>pd.to_numeric(..., errors=&quot;coerce&quot;)</code> helps you to find it.</p></li><li><button type="button" class="opt" data-ok="0">The prices are too large for a number</button><p class="why" hidden>Numbers can be extremely large before that becomes a problem.</p></li><li><button type="button" class="opt" data-ok="0">pandas always reads numbers as text at first</button><p class="why" hidden>It reads clean numbers as numbers straight away.</p></li></ul></div><div class="q"><p>2. What is the difference between <code>agg</code> and <code>transform</code> after a <code>groupby</code>?</p><ul><li><button type="button" class="opt" data-ok="0"><code>transform</code> changes the original table</button><p class="why" hidden>Both of them return something new and leave the table as it is.</p></li><li><button type="button" class="opt" data-ok="0"><code>agg</code> is for numbers and <code>transform</code> is for text</button><p class="why" hidden>Both can be used on either.</p></li><li><button type="button" class="opt" data-ok="1"><code>agg</code> gives one row for each group, and <code>transform</code> gives one value for each original row</button><p class="why" hidden>Yes. So <code>transform</code> is what you need to compare each row with the average of its group.</p></li></ul></div><div class="q"><p>3. After a merge, your table has 1.2 million rows, and before it had 1 million. What happened?</p><ul><li><button type="button" class="opt" data-ok="0">Rows without a partner were added</button><p class="why" hidden>This could happen with an outer join, but the first suspect is always a repeated key.</p></li><li><button type="button" class="opt" data-ok="0">pandas has rounded the number of rows</button><p class="why" hidden>Rows are counted exactly.</p></li><li><button type="button" class="opt" data-ok="1">Some keys appear more than once in the other table</button><p class="why" hidden>Yes. Each of those rows was matched several times. Look for duplicates before you go on.</p></li></ul></div><div class="q"><p>4. The income of many customers is missing. Which is the most careful first step?</p><ul><li><button type="button" class="opt" data-ok="1">Find out why it is missing, and keep a column that marks the gaps</button><p class="why" hidden>Yes. The gap itself may carry information.</p></li><li><button type="button" class="opt" data-ok="0">Fill in zeros</button><p class="why" hidden>A zero says that the person earns nothing, and that is a claim you can't support.</p></li><li><button type="button" class="opt" data-ok="0">Delete all the rows where it is missing</button><p class="why" hidden>You may lose a large part of the data, and those customers may be different from the others.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>What it means for a machine to learn</b></div><a class="prev" href="numpy.html">Previous: NumPy</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/pandas.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
