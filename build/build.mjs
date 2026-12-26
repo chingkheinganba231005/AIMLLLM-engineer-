@@ -177,7 +177,7 @@ function buildChapter(c) {
         const f = b.opts.find(o => o.startsWith('name:'))?.slice(5) || `example${i}.${b.opts.includes('cuda') ? 'cu' : 'cpp'}`, x = f.replace(/\.\w+$/, '');
         return [`%%writefile ${f}\n${b.body}`, b.opts.includes('part') ? '' : b.opts.includes('cuda') ? `!nvcc -O2 ${f} -o ${x}${b.opts.filter(o => o.startsWith('lib:')).map(o => ' -l' + o.slice(4)).join('')} && ./${x}` : `!g++ -std=c++20 -O2 ${f} -o ${x} && ./${x}`].filter(Boolean);
       }).map(source => ({ cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: src_(source) }))];
-    write(at('notebooks', c.slug + '.ipynb'), JSON.stringify({ cells, metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, accelerator: 'GPU' }, nbformat: 4, nbformat_minor: 5 }, null, 1));
+    write(at('notebooks', c.slug + '.ipynb'), JSON.stringify({ cells, metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, accelerator: 'GPU' }, nbformat: 4, nbformat_minor: 4 }, null, 1));
   }
 }
 
