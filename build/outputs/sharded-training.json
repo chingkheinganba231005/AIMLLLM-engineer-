@@ -1,0 +1,1 @@
+{"hash":"478605cee548","results":[{"ok":true,"out":"step   1  loss 1.005\nstep 100  loss 0.032\nrank 0 stores 131,712 of 526,848 weights\nrank 1 stores 131,712 of 526,848 weights\nrank 2 stores 131,712 of 526,848 weights\nrank 3 stores 131,712 of 526,848 weights"},{"ok":true,"out":"keep everything       33.1 MB\ncalculate it again     0.9 MB"}]}
