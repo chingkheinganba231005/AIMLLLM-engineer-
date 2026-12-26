@@ -1,0 +1,1 @@
+{"hash":"e3fdd077a78b","results":[{"ok":true,"out":""},{"ok":true,"out":"102080 parameters\nstep   1  loss 2.612\nstep 100  loss 0.002\nstep 200  loss 0.001\nstep 400  loss 0.000\nstep 600  loss 0.000"},{"ok":true,"out":"[6, 2, 9, 5, 1, 4, 1, 3]"},{"ok":true,"out":"step 100  loss 0.069\nstep 200  loss 0.003\nstep 400  loss 0.001\nstep 600  loss 0.001"}]}
