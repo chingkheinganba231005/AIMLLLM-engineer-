@@ -1,0 +1,18 @@
+fig('squares', f => {
+  const s = f.svg(310), D = [[1.5, 2.2], [2.6, 2.6], [3.4, 4.3], [4.6, 4.2], [5.6, 6.2], [6.8, 6.1], [7.8, 8]], p = f.plot(s, { x: [0, 10], y: [0, 9], box: [28, 24, 270, 243], xt: 5, yt: 3, xl: 'size', yl: 'price' }), g = p.layer(), l = p.fn(x => x, { stroke: 'amber', w: 3 }); D.forEach(d => p.dot(...d, { r: 5 }));
+  const n = D.length, mx = D.reduce((a, d) => a + d[0], 0) / n, my = D.reduce((a, d) => a + d[1], 0) / n, W = D.reduce((a, d) => a + (d[0] - mx) * (d[1] - my), 0) / D.reduce((a, d) => a + (d[0] - mx) ** 2, 0), sse = (w, b) => D.reduce((a, [x, y]) => a + (w * x + b - y) ** 2, 0), best = sse(W, my - W * mx);
+  const draw = () => { const w = a.value, b = c.value; l.to(x => w * x + b); g.clear(); D.forEach(([x, y]) => { const e = Math.abs(w * x + b - y) * 27, top = Math.min(p.Y(y), p.Y(w * x + b)); g.rect(p.X(x) - (w * x + b > y ? 0 : e) , top, e, e, { fill: 'red-w', stroke: 'red', w: 1, o: .75 }); }); const v = sse(w, b); f.note(`The squares cover <strong>${fmt(v)}</strong> units. The best possible line has ${fmt(best)}.${v < best * 1.04 ? ' You have found it.' : ''}`); };
+  const a = f.slider('weight', { min: -.5, max: 2, step: .02, value: .4, show: v => fmt(v) }, draw), c = f.slider('bias', { min: -2, max: 6, step: .05, value: 3, show: v => fmt(v) }, draw); draw();
+});
+fig('residuals', f => {
+  const s = f.svg(300), r = rand(6), X = Array.from({ length: 45 }, () => r() * 10), N = X.map(() => gauss(r)), T = [x => 1 + .75 * x, x => .2 + .13 * x * x - .35 * x + 1.4];
+  T.forEach((h, k) => { const y0 = 24 + k * 142, Y = X.map((x, i) => h(x) + N[i] * .6), n = 45, mx = X.reduce((a, b) => a + b) / n, my = Y.reduce((a, b) => a + b) / n, w = X.reduce((a, x, i) => a + (x - mx) * (Y[i] - my), 0) / X.reduce((a, x) => a + (x - mx) ** 2, 0), b = my - w * mx;
+    const p = f.plot(s, { x: [0, 10], y: [-1, 12], box: [16, y0, 150, 104], xt: 0, yt: 0 }), q = f.plot(s, { x: [0, 10], y: [-3.6, 3.6], box: [196, y0, 150, 104], xt: 0, yt: 0 }); p.fn(x => w * x + b, { stroke: 'amber', w: 2.2 }); X.forEach((x, i) => { p.dot(x, Y[i], { r: 2.6 }); q.dot(x, Y[i] - w * x - b, { r: 2.6, fill: 'red' }); });
+    s.text(16, y0 - 7, ['a straight truth', 'a curved truth'][k], { size: 12, bold: 1 }); s.text(196, y0 - 7, ['errors: no pattern', 'errors: a clear curve'][k], { size: 12, fill: 'red' }); });
+});
+fig('outlier', f => {
+  const s = f.svg(270), D = [[1, 1.6], [2, 2.3], [3, 2.7], [4, 3.7], [5, 4.1], [6, 5.2], [7, 5.4], [8, 6.5], [9, 6.8]], p = f.plot(s, { x: [0, 10], y: [0, 10], box: [24, 14, 316, 236], xt: 0, yt: 0 }); D.forEach(d => p.dot(...d, { r: 5 })); let o = [8.5, 1.2];
+  const A = p.fn(x => x, { stroke: 'amber', w: 3 }), B = p.fn(x => x, { stroke: 'violet', w: 2.5, dash: '6 4' }), h = f.drag(p.dot(0, 0, { r: 10, fill: 'red', stroke: 'paper', w: 2 }), (x, y) => { o = [Math.max(.3, Math.min(9.7, p.ix(x))), Math.max(.2, Math.min(9.8, p.iy(y)))]; draw(); }, { where: () => [p.X(o[0]), p.Y(o[1])], step: 12 });
+  const fit = W => { const Q = [...D, o]; let a = 0, b = 0, c = 0, d = 0, e = 0; Q.forEach(([x, y], i) => { const w = W[i]; a += w; b += w * x; c += w * y; d += w * x * x; e += w * x * y; }); const m = (a * e - b * c) / (a * d - b * b); return [m, (c - m * b) / a]; };
+  const draw = () => { const Q = [...D, o], u = fit(Q.map(() => 1)); let v = u; for (let k = 0; k < 60; k++) v = fit(Q.map(([x, y]) => 1 / Math.max(.02, Math.abs(y - v[0] * x - v[1])))); A.to(x => u[0] * x + u[1]); B.to(x => v[0] * x + v[1]); h.to(...o); f.note(`Slope with squared errors <strong>${fmt(u[0])}</strong>, with absolute errors <strong>${fmt(v[0])}</strong>.`); }; draw();
+});

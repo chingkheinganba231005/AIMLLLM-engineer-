@@ -1,0 +1,1 @@
+{"hash":"5fbbcb68c8ff","results":[{"ok":true,"out":"size    8.79\nage    -2.62\nwalk   -6.11\nbias   54.83"},{"ok":true,"out":"RMSE of the model:    36.5\nRMSE of the average:  238.5\nR squared:            0.977"},{"ok":true,"out":"line:      0.204\nwith x^2:  0.918\n[ 4.26 -0.37] 2.18"},{"ok":true,"out":""},{"ok":true,"out":"RMSE: 36.5"}]}
