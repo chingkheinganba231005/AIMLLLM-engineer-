@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overfitting and how to catch it | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="overfitting">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">40</span> Overfitting and how to catch it</h1>
+<p class="needs">Read first: <a href="logistic-regression.html">Logistic regression</a></p>
+<p>Two students prepare for an exam with the same twenty exercises. The first one learns all twenty solutions by heart. The second one tries to understand how they work, and still gets two of them wrong when he practises. On the twenty exercises the first student looks better. In the exam, with new questions, he is lost.</p>
+<p>A model can behave like either of these students, and the first kind of behaviour is called <dfn id="term-overfitting">overfitting</dfn>. It is the central problem of machine learning, and nearly everything that people do to make a model good is in one way or another a fight against it. In this chapter you will learn how to notice it and what you can do about it.</p>
+<h2 id="too-simple-too-complicated">Too simple, too complicated</h2>
+<p>Here are some measurements that follow a gentle curve, with a bit of noise. We try to describe them with polynomials. A polynomial of degree 1 is a straight line. Degree 2 can bend once, and each further degree allows one more bend.</p>
+
+<figure data-fig="poly"><div class="stage"></div><figcaption>Blue points were used for training, and the green ones are new. Raise the degree and watch the two errors.</figcaption></figure>
+<p>With degree 1, the curve can't follow the points at all. It is bad on the old points and bad on the new ones. This is called <dfn id="term-underfitting">underfitting</dfn>. With a degree of 3 or 4, it catches the shape and is good on both. With degree 12, it goes through nearly every blue point, and between them it swings wildly. The error on the blue points is almost zero, and on the green points it is terrible. The model has learned the noise, which means the accidents of these particular measurements, and the next measurements will have other accidents.</p>
+<p>Look at how the two errors behave. The training error only ever goes down when the model gets more complicated. The error on new points goes down at first, and then it goes up again. The best model is where it is lowest.</p>
+<h2 id="two-reasons-for-being-wrong">Two reasons for being wrong</h2>
+<p>There is a useful way to think about this. Imagine that you could repeat the whole thing many times, each time with fresh data, and train a new model each time.</p>
+<p>A model that is too simple would be wrong in about the same way every time. It has a fixed idea in its head, and no data can change it. This kind of error is called <dfn id="term-bias">bias</dfn>. (The word is used for several things. Here it has nothing to do with the <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span> in the formula.)</p>
+<p>A model that is too complicated would come out quite different every time, because it follows whatever noise it is given. On average it might even be right, but any single one of them is far off. This kind of error is called <dfn id="term-variance">variance</dfn>.</p>
+<p>When you make a model more flexible, the bias goes down and the variance goes up. You are looking for the point where the sum is smallest. If you add more data, the variance goes down and the bias stays as it is. So more data helps a complicated model a lot and does little for a simple one.</p>
+<p>It is fair to add that very large neural networks don't quite follow this picture. They can have many more parameters than examples and still work well on new data, and people are still arguing about the reasons. For the classical models in this part the picture is right, and as a way of thinking it helps everywhere.</p>
+<h2 id="three-piles-of-data">Three piles of data</h2>
+<p>If you want to choose the degree of the polynomial, you compare several models on data that wasn't used for training. But if you use the test set for that and pick the winner, then the test set has helped you to choose. The winner may have won partly by luck, and its score is too good to be true.</p>
+<p>So we need three piles. The training set is for finding the parameters. The <dfn id="term-validation-set">validation set</dfn> is for choosing between models and settings. The test set stays in the drawer until the very end, and it is used once.</p>
+<p>The settings that you choose in this way, such as the degree of the polynomial or the learning rate, are not found by the training itself. They are called <dfn id="term-hyperparameters">hyperparameters</dfn>.</p>
+<p>If you look at the test set ten times and change something each time, you are slowly learning it by heart, even though no program has been trained on it. This has happened to whole fields of research, where thousands of people competed on the same test set for years.</p>
+<h2 id="using-the-data-better">Using the data better</h2>
+<p>If you have only 200 examples, you don't want to give away 40 for validation. And a result that depends on 40 examples is shaky anyway. There is a neat solution, which is called <dfn id="term-cross-validation">cross-validation</dfn>.</p>
+
+<figure data-fig="folds"><div class="stage"></div><figcaption>Every part of the data takes one turn as the validation set. In the end, each example has been used for both purposes, but never at the same time.</figcaption></figure>
+<p>You cut the training data into five parts, train on four of them, and measure on the fifth. Then you do it again and leave out another part, until each part has had its turn. The average of the five results is a much more reliable number, and the spread between them tells you how much luck is involved. The price is that you train five times.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LinearRegression
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> cross_val_score
+<span class="k">from</span> sklearn.pipeline <span class="k">import</span> make_pipeline
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> PolynomialFeatures
+
+rng = np.random.<span class="f">default_rng</span>(<span class="d">1</span>)
+x = np.<span class="f">sort</span>(rng.<span class="f">uniform</span>(<span class="d">0</span>, <span class="d">1</span>, <span class="d">40</span>))
+y = np.<span class="f">sin</span>(<span class="d">5</span> * x) + rng.<span class="f">normal</span>(<span class="d">0</span>, <span class="d">0.25</span>, <span class="d">40</span>)
+
+<span class="k">for</span> degree <span class="k">in</span> [<span class="d">1</span>, <span class="d">3</span>, <span class="d">5</span>, <span class="d">9</span>, <span class="d">15</span>]:
+    model = <span class="f">make_pipeline</span>(<span class="f">PolynomialFeatures</span>(degree),
+                          <span class="f">LinearRegression</span>())
+    model.<span class="f">fit</span>(x[:, <span class="k">None</span>], y)
+    train = np.<span class="f">mean</span>((model.<span class="f">predict</span>(x[:, <span class="k">None</span>]) - y) ** <span class="d">2</span>)
+    scores = -<span class="f">cross_val_score</span>(model, x[:, <span class="k">None</span>], y, cv=<span class="d">10</span>,
+                              scoring=<span class="s">"neg_mean_squared_error"</span>)
+    <span class="f">print</span>(<span class="s">f"degree {degree:2}  training {train:.3f}  "</span>
+          <span class="s">f"cross-validation {scores.mean():.3f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">degree  1  training 0.221  cross-validation 0.371
+degree  3  training 0.033  cross-validation 0.045
+degree  5  training 0.030  cross-validation 0.043
+degree  9  training 0.028  cross-validation 8.714
+degree 15  training 0.024  cross-validation 2649.797</pre></div>
+<p>The training error gets smaller and smaller, and the error from the cross-validation has its lowest point in the middle. With degree 15 it explodes.</p>
+<h2 id="holding-the-weights-back">Holding the weights back</h2>
+<p>You could fight overfitting by allowing only simple models. There is a better way. Take a flexible model, and make it pay for being extravagant. When a polynomial swings wildly, its weights are huge, because large positive and large negative parts have to cancel each other. So we add a penalty for large weights to the loss. This is called <dfn id="term-regularisation">regularisation</dfn>.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>L</mi><mtext>new</mtext></msub><mo>=</mo><mi>L</mi><mo>+</mo><mi>λ</mi><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>w</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">L_{\text{new}} = L + \lambda \sum_j w_j^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">new</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.4638em;vertical-align:-1.4138em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3831em;"><span></span></span></span></span></span></span></span></span></span></span></div>
+<p>Now the model has two wishes. It wants to fit the data, and it wants to keep its weights small. It will only make a weight large if that improves the fit by enough. The number <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span> (lambda) says how much the second wish counts.</p>
+
+<figure data-fig="ridge"><div class="stage"></div><figcaption>The same points, always with degree 12, but with a penalty for large weights. With no penalty the curve swings, and with a very large one it becomes flat.</figcaption></figure>
+<p>This version, with the squares, is called L2 regularisation. In linear regression it is known as <dfn id="term-ridge">ridge</dfn>, and in deep learning people call it weight decay. In <a href="bayes-and-likelihood.html">chapter 31</a> we saw where it comes from. It is what Bayes' rule tells you to do if you believe, before seeing any data, that the weights are probably small.</p>
+<p>The other common version uses the plain size of the weights, <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>∑</mo><mo stretchy="false">∣</mo><msub><mi>w</mi><mi>j</mi></msub><mo stretchy="false">∣</mo></mrow><annotation encoding="application/x-tex">\lambda \sum \lvert w_j \rvert</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="mopen">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">∣</span></span></span></span>. It is called L1 regularisation, or the <dfn id="term-lasso">lasso</dfn>. It has a remarkable property: it sets many of the weights to exactly zero. The model then uses only some of the features and ignores the rest, and this is handy when you have thousands of columns and suspect that most of them are useless.</p>
+<p>Why do they behave so differently? The square of a small number is tiny, so once a weight is small, ridge sees no reason to push it any further. The lasso pushes with the same force all the way down to zero.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> Lasso, LinearRegression, Ridge
+
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+X = rng.<span class="f">normal</span>(size=(<span class="d">60</span>, <span class="d">10</span>))
+y = <span class="d">3</span> * X[:, <span class="d">0</span>] - <span class="d">2</span> * X[:, <span class="d">1</span>] + rng.<span class="f">normal</span>(<span class="d">0</span>, <span class="d">1</span>, <span class="d">60</span>)
+
+<span class="k">for</span> model <span class="k">in</span> [<span class="f">LinearRegression</span>(), <span class="f">Ridge</span>(alpha=<span class="d">10</span>), <span class="f">Lasso</span>(alpha=<span class="d">0.2</span>)]:
+    model.<span class="f">fit</span>(X, y)
+    <span class="f">print</span>(<span class="s">f"{type(model).__name__:17}"</span>, model.coef_.<span class="f">round</span>(<span class="d">1</span>) + <span class="d">0</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">LinearRegression  [ 2.6 -2.2  0.   0.1  0.  -0.3  0.  -0.1  0.1  0. ]
+Ridge             [ 2.1 -1.8  0.   0.  -0.1 -0.2  0.  -0.1  0.1 -0.1]
+Lasso             [ 2.3 -1.9  0.   0.   0.   0.   0.   0.   0.   0. ]</pre></div>
+<p>Only the first two columns mean anything here. The lasso has found this out by itself.</p>
+<p>Before you use a penalty, bring all the features to the same scale. Otherwise a feature that is measured in millimetres is punished differently from the same feature in kilometres.</p>
+<h2 id="other-ways-to-fight-it">Other ways to fight it</h2>
+<p>More data is the best medicine, and often the most expensive one. If you can't get more, you can sometimes make more. A picture of a cat is still a picture of a cat if you flip it, turn it a little, or make it darker. This is called data augmentation.</p>
+<p>When you train step by step, you can stop early. In the beginning the model learns the broad pattern, and only later does it begin to learn the noise. So watch the validation error while you train, and stop when it hasn't become better for a while. This is called <dfn id="term-early-stopping">early stopping</dfn>, and it is used everywhere.</p>
+<p>You can train several models and take the average of their predictions. The accidents that each of them has learned are different, so they cancel out, and what they have in common remains. We will use this in chapter 43.</p>
+<h2 id="finding-out-what-you-need">Finding out what you need</h2>
+<p>If a model isn't good enough, look at the two errors before you decide what to do.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Training error</th>
+<th>Validation error</th>
+<th>What is wrong</th>
+<th>What helps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>high</td>
+<td>high</td>
+<td>underfitting</td>
+<td>a more flexible model, better features, less regularisation</td>
+</tr>
+<tr>
+<td>low</td>
+<td>high</td>
+<td>overfitting</td>
+<td>more data, more regularisation, a simpler model</td>
+</tr>
+<tr>
+<td>low</td>
+<td>low</td>
+<td>nothing</td>
+<td>check that the validation set is honest, then celebrate</td>
+</tr>
+</tbody>
+</table></div><p>This small table saves people weeks of work. If both errors are high, collecting more data will hardly help, and still many teams spend months on exactly that.</p>
+<p>A drawing can tell you even more. Train on a tenth of your data, then on two tenths, and so on, and draw both errors each time. If the two curves are still far apart at the end, more data will bring them closer. If they have met at a level that is too high, you need another model.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Take the 40 points from the cross-validation example, use degree 15, and put a <code>StandardScaler</code> and <code>Ridge</code> in the place of the plain regression. Try the values 0.00001, 0.001, 0.1, 10 and 1000 for <code>alpha</code>, and find the one with the lowest error in the cross-validation.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> sklearn.linear_model <span class="k">import</span> Ridge
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> sklearn.linear_model <span class="k">import</span> Ridge
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+rng = np.random.<span class="f">default_rng</span>(<span class="d">1</span>)
+x = np.<span class="f">sort</span>(rng.<span class="f">uniform</span>(<span class="d">0</span>, <span class="d">1</span>, <span class="d">40</span>))
+y = np.<span class="f">sin</span>(<span class="d">5</span> * x) + rng.<span class="f">normal</span>(<span class="d">0</span>, <span class="d">0.25</span>, <span class="d">40</span>)
+<span class="k">for</span> alpha <span class="k">in</span> [<span class="d">1e-5</span>, <span class="d">1e-3</span>, <span class="d">0.1</span>, <span class="d">10</span>, <span class="d">1000</span>]:
+    model = <span class="f">make_pipeline</span>(<span class="f">PolynomialFeatures</span>(<span class="d">15</span>),
+                          <span class="f">StandardScaler</span>(), <span class="f">Ridge</span>(alpha=alpha))
+    s = -<span class="f">cross_val_score</span>(model, x[:, <span class="k">None</span>], y, cv=<span class="d">10</span>,
+                         scoring=<span class="s">"neg_mean_squared_error"</span>)
+    <span class="f">print</span>(<span class="s">f"alpha {alpha:8}  cross-validation {s.mean():.3f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">alpha    1e-05  cross-validation 0.063
+alpha    0.001  cross-validation 0.047
+alpha      0.1  cross-validation 0.070
+alpha       10  cross-validation 0.199
+alpha     1000  cross-validation 0.407</pre></div>
+<p>With the right penalty, the model of degree 15 is about as good as the best simple one, and you didn't have to choose the degree.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. The training error is 1 percent and the validation error is 18 percent. What is going on?</p><ul><li><button type="button" class="opt" data-ok="0">The model is underfitting</button><p class="why" hidden>Then the training error would be high as well.</p></li><li><button type="button" class="opt" data-ok="1">The model is overfitting</button><p class="why" hidden>Yes. It knows the training examples very well and can't carry this over to new ones.</p></li><li><button type="button" class="opt" data-ok="0">The validation set is too easy</button><p class="why" hidden>If it were too easy, the validation error would be lower than expected, not higher.</p></li></ul></div><div class="q"><p>2. Why do we need a validation set and also a test set?</p><ul><li><button type="button" class="opt" data-ok="0">Two results are always better than one</button><p class="why" hidden>You could split anything in two. The point is that the two have different jobs.</p></li><li><button type="button" class="opt" data-ok="1">Choosing the best model with some data makes that data useless for an honest final score</button><p class="why" hidden>Yes. The winner may have been lucky on it, so we need something untouched for the end.</p></li><li><button type="button" class="opt" data-ok="0">The test set is for training and the validation set is for testing</button><p class="why" hidden>Neither of them is used for training.</p></li></ul></div><div class="q"><p>3. What happens if you make <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span> extremely large?</p><ul><li><button type="button" class="opt" data-ok="0">The training error becomes zero</button><p class="why" hidden>A large penalty makes the training error larger.</p></li><li><button type="button" class="opt" data-ok="1">All the weights go towards zero, and the model underfits</button><p class="why" hidden>Yes. The penalty is then so expensive that the model stops caring about the data.</p></li><li><button type="button" class="opt" data-ok="0">The model overfits</button><p class="why" hidden>It is the opposite. A penalty that is too small allows overfitting.</p></li></ul></div><div class="q"><p>4. Both errors are high and nearly equal. Which of these will probably help?</p><ul><li><button type="button" class="opt" data-ok="0">A stronger penalty for large weights</button><p class="why" hidden>It would hold the model back even more.</p></li><li><button type="button" class="opt" data-ok="0">Twice as much data</button><p class="why" hidden>The model is not able to use the data that it already has.</p></li><li><button type="button" class="opt" data-ok="1">A more flexible model or better features</button><p class="why" hidden>Yes. The model can't even describe the data that it has seen.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Measuring how good a model is</b></div><a class="prev" href="logistic-regression.html">Previous: Logistic regression</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/overfitting.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
