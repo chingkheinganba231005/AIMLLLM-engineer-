@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enough C++ to read and write CUDA | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="cpp">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">86</span> Enough C++ to read and write CUDA</h1>
+<p class="needs">Read first: <a href="functions.html">Functions</a>, <a href="inside-the-machine.html">Memory, caches, processes and threads</a>, <a href="how-gpus-work.html">How a GPU works</a></p>
+<p>Programs for graphics cards are written in a language called <dfn id="term-c">C++</dfn>, with a few additional words for the GPU. C++ is about forty years old, very large and full of dark corners, and many people spend their whole lives with it. We need only a small part. After this chapter you will be able to read and write CUDA programs, and also to understand the inside of libraries such as PyTorch, whose fast parts are written in C++.</p>
+<p>If you know Python, you know most of the ideas already. What is new is that you have to say things that Python decides for you, such as the kind of each variable and what happens to the memory.</p>
+<h2 id="the-first-program">The first program</h2>
+
+<p class="label">These programs have to be compiled first. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/cpp.ipynb">Open this chapter's code in Google Colab</a> and run it there.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;iostream&gt;</span>
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">int</span> count = <span class="d">3</span>;
+    <span class="k">double</span> price = <span class="d">49.5</span>;
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">1</span>; i &lt;= count; i++) {
+        std::cout &lt;&lt; i &lt;&lt; <span class="s">" tickets cost "</span> &lt;&lt; i * price &lt;&lt; <span class="s">"\n"</span>;
+    }
+    <span class="k">return</span> <span class="d">0</span>;
+}</code></pre><pre class="out">1 tickets cost 49.5
+2 tickets cost 99
+3 tickets cost 148.5</pre></div>
+<p>Let us compare this with Python. A program begins with the function <code>main</code>. The first line fetches a part of the standard library, like <code>import</code>. Each variable gets a type when it is created. <code>int</code> is a whole number and <code>double</code> is a decimal number with 64 bits. For neural networks you will mostly see <code>float</code>, which has 32 bits.</p>
+<p>Groups of lines are not marked by their distance from the left edge but by curly brackets, and each command ends with a semicolon. The loop has three parts, namely the start, the condition for going on, and what happens after each round. The expression <code>i++</code> means that <code>i</code> grows by one.</p>
+<p>A C++ program can't be run directly. A program called the <dfn id="term-compiler">compiler</dfn> first translates it completely into the language of the processor.</p>
+
+<div class="code"><pre tabindex="0"><code>g++ -std=c++20 -O2 tickets.cpp -o tickets
+./tickets</code></pre></div>
+<p>The part <code>-O2</code> tells the compiler to make the program fast. This translation is the reason why C++ is often a hundred times faster than plain Python. The compiler knows all the types in advance, and so it can plan everything before the program starts. It also finds many mistakes at this moment that Python would only notice when it reaches the line.</p>
+<h2 id="functions-and-arrays">Functions and arrays</h2>
+<p>A function says which types it takes and which type it gives back. If it gives nothing back, you write <code>void</code>.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+
+<span class="k">float</span> <span class="f">mean</span>(<span class="k">const</span> std::vector&lt;<span class="k">float</span>&gt;&amp; x) {
+    <span class="k">float</span> sum = <span class="d">0.0f</span>;
+    <span class="k">for</span> (<span class="k">float</span> v : x) sum += v;
+    <span class="k">return</span> sum / x.<span class="f">size</span>();
+}
+
+<span class="k">int</span> <span class="f">main</span>() {
+    std::vector&lt;<span class="k">float</span>&gt; marks = {<span class="d">4.0f</span>, <span class="d">7.0f</span>, <span class="d">8.5f</span>};
+    marks.<span class="f">push_back</span>(<span class="d">6.5f</span>);
+    <span class="f">printf</span>(<span class="s">"%zu marks, mean %.2f\n"</span>, marks.<span class="f">size</span>(), <span class="f">mean</span>(marks));
+}</code></pre><pre class="out">4 marks, mean 6.50</pre></div>
+<p>A <code>std::vector</code> is a list that can grow, but all its elements have the same type and lie next to each other in memory. The <code>f</code> after a number says that it is a <code>float</code>. The function <code>printf</code> is an older way to print, and in CUDA programs you will see it often. The signs beginning with <code>%</code> are places for the values.</p>
+<p>Look at <code>const std::vector&lt;float&gt;&amp; x</code>. The sign <code>&amp;</code> makes a <dfn id="term-reference">reference</dfn>. The function gets the original list and not a copy of it, and copying a list with a million numbers would be a waste. The word <code>const</code> is a promise that the function won't change it.</p>
+<h2 id="pointers">Pointers</h2>
+<p>Now we come to the part that has the worst reputation, and that you need most for CUDA. The memory of a computer is a very long row of boxes, and each box has a number, its address. A <dfn id="term-pointer">pointer</dfn> is a variable that contains such an address. It doesn't hold the value itself, but it knows where the value lies.</p>
+<p>You can picture a piece of paper with the number of a hotel room. The paper is not the guest. But with the paper you can go to the room and find the guest there, and you can also give copies of the paper to other people.</p>
+
+<figure data-fig="memory"><div class="stage"></div><figcaption>Eight boxes of memory. Move the pointer and write through it.</figcaption></figure>
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">float</span> a[<span class="d">4</span>] = {<span class="d">1.5f</span>, <span class="d">2.5f</span>, <span class="d">3.5f</span>, <span class="d">4.5f</span>};
+    <span class="k">float</span>* p = &amp;a[<span class="d">0</span>];          <span class="c">// p holds the address of the first number</span>
+
+    <span class="f">printf</span>(<span class="s">"%.1f\n"</span>, *p);      <span class="c">// go to the address and look</span>
+    p = p + <span class="d">2</span>;                 <span class="c">// two numbers further</span>
+    <span class="f">printf</span>(<span class="s">"%.1f\n"</span>, *p);
+    *p = <span class="d">100.0f</span>;               <span class="c">// write through the pointer</span>
+    <span class="f">printf</span>(<span class="s">"%.1f %.1f %.1f %.1f\n"</span>, a[<span class="d">0</span>], a[<span class="d">1</span>], a[<span class="d">2</span>], a[<span class="d">3</span>]);
+    <span class="f">printf</span>(<span class="s">"%.1f\n"</span>, p[<span class="d">1</span>]);    <span class="c">// the same as *(p + 1)</span>
+}</code></pre><pre class="out">1.5
+3.5
+1.5 2.5 100.0 4.5
+4.5</pre></div>
+<p>There are three things to remember. <code>float*</code> is the type &quot;address of a float&quot;. With <code>&amp;</code> in front of a variable you get its address. And with <code>*</code> in front of a pointer you go to the address and use what is there.</p>
+<p>An array and a pointer are close relatives. If <code>p</code> points to the first element, then <code>p[3]</code> means &quot;go three elements further and look&quot;. The computer doesn't check whether there is still anything there. If your array has four elements and you write to <code>p[10]</code>, you write into some other part of the memory. Perhaps the program crashes, or perhaps a different variable has a strange value ten minutes later. This is the most common and the most annoying mistake in C++.</p>
+<h2 id="memory-that-you-ask-for">Memory that you ask for</h2>
+<p>Normal variables live on the <dfn id="term-stack">stack</dfn>. They appear when a function begins and disappear when it ends. The stack is fast but small. For large amounts, or for things that should live longer than a function, you ask the system for memory on the <dfn id="term-heap">heap</dfn>. In C++ this is done with <code>new</code>, and then you have to give it back with <code>delete</code>.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">float</span>* data = <span class="k">new</span> <span class="k">float</span>[<span class="d">1000000</span>];   <span class="c">// ask for memory</span>
+data[<span class="d">0</span>] = <span class="d">3.0f</span>;
+<span class="k">delete</span>[] data;                      <span class="c">// give it back</span></code></pre></div>
+<p>If you forget the last line, the memory stays occupied until the program ends. This is called a memory leak. If you use the memory after you have given it back, anything can happen. In modern C++ you let an object do this work. A <code>std::vector</code> asks for its memory when it is created and gives it back by itself when it disappears. So write <code>std::vector&lt;float&gt; data(1000000)</code>, and you never have to think about it.</p>
+<p>On the graphics card you will do it by hand again, with the functions <code>cudaMalloc</code> and <code>cudaFree</code>.</p>
+<h2 id="tables-in-a-row">Tables in a row</h2>
+<p>A matrix has rows and columns, but the memory has only one direction. So the rows are written one after another. To find the element in row <code>i</code> and column <code>j</code>, you skip <code>i</code> complete rows and then go <code>j</code> further.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>place</mtext><mo>=</mo><mi>i</mi><mo>⋅</mo><mtext>columns</mtext><mo>+</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">\text{place} = i \cdot \text{columns} + j</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">place</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord">columns</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span></span></span></span></span></div>
+<p>You know this from <a href="numpy.html">chapter 35</a>, where it was called row-major order. In CUDA programs, you will write this formula yourself all the time. Here is a matrix multiplication in which everything comes together.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+
+<span class="c">// C = A * B, all of them n by n</span>
+<span class="k">void</span> <span class="f">multiply</span>(<span class="k">const</span> <span class="k">float</span>* A, <span class="k">const</span> <span class="k">float</span>* B, <span class="k">float</span>* C, <span class="k">int</span> n) {
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n; i++)
+        <span class="k">for</span> (<span class="k">int</span> j = <span class="d">0</span>; j &lt; n; j++) {
+            <span class="k">float</span> sum = <span class="d">0.0f</span>;
+            <span class="k">for</span> (<span class="k">int</span> k = <span class="d">0</span>; k &lt; n; k++)
+                sum += A[i * n + k] * B[k * n + j];
+            C[i * n + j] = sum;
+        }
+}
+
+<span class="k">int</span> <span class="f">main</span>() {
+    std::vector&lt;<span class="k">float</span>&gt; A = {<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>, <span class="d">4</span>}, B = {<span class="d">5</span>, <span class="d">6</span>, <span class="d">7</span>, <span class="d">8</span>}, <span class="f">C</span>(<span class="d">4</span>);
+    <span class="f">multiply</span>(A.<span class="f">data</span>(), B.<span class="f">data</span>(), C.<span class="f">data</span>(), <span class="d">2</span>);
+    <span class="f">printf</span>(<span class="s">"%g %g\n%g %g\n"</span>, C[<span class="d">0</span>], C[<span class="d">1</span>], C[<span class="d">2</span>], C[<span class="d">3</span>]);
+}</code></pre><pre class="out">19 22
+43 50</pre></div>
+<p>The function takes only pointers and the size, because this is the form in which a GPU gets its data. With <code>A.data()</code> you get the pointer to the first element of a vector.</p>
+<h2 id="the-order-of-the-loops">The order of the loops</h2>
+<p>In <a href="inside-the-machine.html">chapter 18</a> you learned that the memory delivers whole lines of neighbouring numbers. In the program above, the inner loop goes down a column of B, and so each step jumps a whole row further in memory. If you swap the two inner loops, it goes along the rows, and the program does exactly the same calculations.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;chrono&gt;</span>
+<span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> n = <span class="d">700</span>;
+    std::vector&lt;<span class="k">float</span>&gt; <span class="f">A</span>(n * n, <span class="d">1.0f</span>), <span class="f">B</span>(n * n, <span class="d">2.0f</span>), <span class="f">C</span>(n * n), <span class="f">D</span>(n * n);
+    <span class="k">auto</span> now = [] { <span class="k">return</span> std::chrono::steady_clock::<span class="f">now</span>(); };
+    <span class="k">auto</span> ms = [](<span class="k">auto</span> a, <span class="k">auto</span> b) {
+        <span class="k">return</span> std::chrono::duration&lt;<span class="k">double</span>, std::milli&gt;(b - a).<span class="f">count</span>();
+    };
+    <span class="k">auto</span> t0 = <span class="f">now</span>();
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n; i++)
+        <span class="k">for</span> (<span class="k">int</span> j = <span class="d">0</span>; j &lt; n; j++)
+            <span class="k">for</span> (<span class="k">int</span> k = <span class="d">0</span>; k &lt; n; k++)
+                C[i * n + j] += A[i * n + k] * B[k * n + j];
+    <span class="k">auto</span> t1 = <span class="f">now</span>();
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n; i++)
+        <span class="k">for</span> (<span class="k">int</span> k = <span class="d">0</span>; k &lt; n; k++)
+            <span class="k">for</span> (<span class="k">int</span> j = <span class="d">0</span>; j &lt; n; j++)
+                D[i * n + j] += A[i * n + k] * B[k * n + j];
+    <span class="k">auto</span> t2 = <span class="f">now</span>();
+    <span class="f">printf</span>(<span class="s">"i, j, k: %.0f ms\n"</span>, <span class="f">ms</span>(t0, t1));
+    <span class="f">printf</span>(<span class="s">"i, k, j: %.0f ms\n"</span>, <span class="f">ms</span>(t1, t2));
+    <span class="f">printf</span>(<span class="s">"same result: %s\n"</span>, C == D ? <span class="s">"yes"</span> : <span class="s">"no"</span>);
+}</code></pre><pre class="out">i, j, k: 90 ms
+i, k, j: 52 ms
+same result: yes</pre></div>
+<p>Only the order of the loops is different. On a GPU, the way in which you walk through the memory matters even more.</p>
+<p>The program also shows two useful things. With <code>auto</code> you let the compiler find out the type by itself. And the part that begins with <code>[]</code> is a small function without a name, like <code>lambda</code> in Python.</p>
+<h2 id="structures-and-templates">Structures and templates</h2>
+<p>A <code>struct</code> puts several values together under one name, like a small class.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+
+<span class="k">struct</span> Point {
+    <span class="k">float</span> x, y;
+    <span class="k">float</span> <span class="f">length2</span>() <span class="k">const</span> { <span class="k">return</span> x * x + y * y; }
+};
+
+<span class="k">template</span> &lt;<span class="k">typename</span> T&gt;
+T <span class="f">larger</span>(T a, T b) { <span class="k">return</span> a &gt; b ? a : b; }
+
+<span class="k">int</span> <span class="f">main</span>() {
+    Point p{<span class="d">3.0f</span>, <span class="d">4.0f</span>};
+    <span class="f">printf</span>(<span class="s">"%.1f\n"</span>, p.<span class="f">length2</span>());
+    <span class="f">printf</span>(<span class="s">"%d %.2f\n"</span>, <span class="f">larger</span>(<span class="d">3</span>, <span class="d">8</span>), <span class="f">larger</span>(<span class="d">2.5</span>, <span class="d">1.0</span>));
+}</code></pre><pre class="out">25.0
+8 2.50</pre></div>
+<p>A <dfn id="term-template">template</dfn> is a function in which the type is left open. The compiler makes a version for <code>int</code> and another one for <code>double</code> when it sees that you need them. In fast libraries you find templates everywhere, because the same calculation is needed for 32, 16 and 8 bits. The expression <code>a &gt; b ? a : b</code> is a short form of an <code>if</code>. It means &quot;if <code>a</code> is larger than <code>b</code>, then <code>a</code>, otherwise <code>b</code>&quot;.</p>
+<h2 id="reading-error-messages">Reading error messages</h2>
+<p>The messages of the C++ compiler can be very long, and for templates they fill whole pages. Read only the first error, repair it, and compile again. The others are often only a consequence of it. If the program crashes with &quot;Segmentation fault&quot;, it has touched memory that it isn't allowed to touch, nearly always because of a wrong index. Compile it once with <code>-g -fsanitize=address</code>, and it will tell you the line in which this happened.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>What does this program print? Work it out on paper before you look.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">int</span> a[<span class="d">5</span>] = {<span class="d">10</span>, <span class="d">20</span>, <span class="d">30</span>, <span class="d">40</span>, <span class="d">50</span>};
+<span class="k">int</span>* p = a + <span class="d">1</span>;
+<span class="k">int</span>* q = &amp;a[<span class="d">4</span>];
+<span class="f">printf</span>(<span class="s">"%d %d %d %ld\n"</span>, *p, p[<span class="d">2</span>], *(q - <span class="d">1</span>), (<span class="k">long</span>)(q - p));</code></pre></div><details><summary>Show one answer</summary><p>The pointer <code>p</code> points to 20. Two places further there is 40. One place before <code>q</code> there is 40 as well. And the difference of two pointers is the number of elements between them, which is 3.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">int</span> a[<span class="d">5</span>] = {<span class="d">10</span>, <span class="d">20</span>, <span class="d">30</span>, <span class="d">40</span>, <span class="d">50</span>};
+    <span class="k">int</span>* p = a + <span class="d">1</span>;
+    <span class="k">int</span>* q = &amp;a[<span class="d">4</span>];
+    <span class="f">printf</span>(<span class="s">"%d %d %d %ld\n"</span>, *p, p[<span class="d">2</span>], *(q - <span class="d">1</span>), (<span class="k">long</span>)(q - p));
+}</code></pre><pre class="out">20 40 40 3</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does the variable <code>p</code> contain after <code>float* p = &amp;x;</code>?</p><ul><li><button type="button" class="opt" data-ok="0">A copy of <code>x</code></button><p class="why" hidden>Nothing is copied. If you write to <code>*p</code>, then <code>x</code> changes.</p></li><li><button type="button" class="opt" data-ok="0">The value of <code>x</code></button><p class="why" hidden>It only knows where the value lies.</p></li><li><button type="button" class="opt" data-ok="1">The address of <code>x</code></button><p class="why" hidden>Yes. With <code>*p</code> you get to the value itself.</p></li></ul></div><div class="q"><p>2. A matrix with 100 columns lies in memory row by row. Where is the element in row 3 and column 7, if we count from 0?</p><ul><li><button type="button" class="opt" data-ok="1">At place 307</button><p class="why" hidden>Yes, <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>⋅</mo><mn>100</mn><mo>+</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">3 \cdot 100 + 7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">100</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span>.</p></li><li><button type="button" class="opt" data-ok="0">At place 21</button><p class="why" hidden>The two numbers aren't multiplied with each other.</p></li><li><button type="button" class="opt" data-ok="0">At place 703</button><p class="why" hidden>You have mixed up the row and the column.</p></li></ul></div><div class="q"><p>3. Your array has 10 elements, and you write to element 15. What does C++ do?</p><ul><li><button type="button" class="opt" data-ok="0">It always stops with an error message</button><p class="why" hidden>You are lucky if this happens.</p></li><li><button type="button" class="opt" data-ok="1">It writes somewhere into the memory, and anything can happen</button><p class="why" hidden>Yes. There is no check, and this makes such mistakes hard to find.</p></li><li><button type="button" class="opt" data-ok="0">It makes the array larger</button><p class="why" hidden>Python lists don't do this either, and C++ doesn't even warn you.</p></li></ul></div><div class="q"><p>4. Why is a compiled program faster than plain Python?</p><ul><li><button type="button" class="opt" data-ok="0">It uses more cores</button><p class="why" hidden>It uses one, as long as you don't ask for more.</p></li><li><button type="button" class="opt" data-ok="1">The types are known in advance, and everything is translated into the language of the processor before the start</button><p class="why" hidden>Yes. Python has to look up the type of each value again and again.</p></li><li><button type="button" class="opt" data-ok="0">It leaves out the parts that aren't important</button><p class="why" hidden>It does everything that you have written.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="first-cuda.html"><span>Next chapter</span><b>Your first CUDA programs</b></a><a class="prev" href="how-gpus-work.html">Previous: How a GPU works</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/cpp.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
