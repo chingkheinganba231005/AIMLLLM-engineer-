@@ -1,0 +1,1 @@
+{"hash":"4ae3385ca4a2","results":[{"ok":true,"out":"probabilities: [0.705 0.259 0.035]\nif it is a cat  the loss is 0.349\nif it is a dog  the loss is 1.349\nif it is a bird the loss is 3.349"},{"ok":true,"out":""},{"ok":true,"out":"entropy: 1.485 bits\nloss for moon: 1.609"}]}

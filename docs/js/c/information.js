@@ -1,0 +1,14 @@
+fig('entropy', f => {
+  const s = f.svg(190), N = ['sun', 'rain', 'snow', 'fog'], B = N.map((n, i) => { const x = 28 + i * 80; s.text(x + 28, 178, n, { a: 'm', bold: 1 }); return [s.rect(x, 160, 56, 0, { fill: 'blue-w', stroke: 'blue', r: 3 }), s.text(x + 28, 0, '', { a: 'm', size: 13 })]; });
+  const draw = () => { const w = S.map(q => q.value), t = w.reduce((a, b) => a + b) || 1, p = t === 1 && !w.some(Boolean) ? [1, 0, 0, 0] : w.map(v => v / t); let H = 0; p.forEach((v, i) => { const h = v * 130; B[i][0].set({ y: 160 - h, height: h }); B[i][1].set({ y: 154 - h }).write(`${Math.round(v * 100)}%`); if (v > 0) H -= v * Math.log2(v); }); f.note(`The entropy is <strong>${fmt(H)} bits</strong>.${H > 1.995 ? ' This is the most that four outcomes can have.' : H < .005 ? ' There is nothing left to learn.' : ''}`); };
+  const S = N.map((n, i) => f.slider(`how often ${n}`, { min: 0, max: 10, step: 1, value: [8, 1, 0, 1][i], show: () => '' }, draw)); draw();
+});
+fig('xent', f => {
+  const s = f.svg(240), p = f.plot(s, { x: [0, 1], y: [0, 5], box: [32, 18, 308, 184], xt: [0, .2, .4, .6, .8, 1], yt: 5, xl: 'probability given to the right answer', yl: 'loss' }); p.fn(x => (x < .004 ? 6 : -Math.log(x)), { stroke: 'red', w: 2.8 }); const d = p.dot(.5, .7, { r: 6, fill: 'red' }), g = p.seg(0, 0, 0, 0, { stroke: 'pencil', dash: '3 3' });
+  const draw = v => { d.to(v, Math.min(5, -Math.log(v))); g.to(v, 0, v, -Math.log(v)); f.note(`The loss is <strong>${fmt(-Math.log(v))}</strong>.`); }; f.slider('probability of the right answer', { min: .01, max: 1, step: .01, value: .5, show: v => fmt(v) }, draw); draw(.5);
+});
+fig('kl', f => {
+  const s = f.svg(190), P = [.05, .15, .4, .3, .1], g = s.g(); s.rect(20, 10, 12, 12, { fill: 'blue-w', stroke: 'blue', w: 1 }); s.text(38, 20, 'p, what really happens', { size: 12 }); s.rect(190, 10, 12, 12, { fill: 'amber-w', stroke: 'amber', w: 1 }); s.text(208, 20, 'q, what you believe', { size: 12 }); s.line(20, 170, 340, 170, { stroke: 'pencil' });
+  const draw = () => { let q = P.map((_, i) => Math.exp(-((i - m.value) ** 2) / 2 / w.value ** 2) + 1e-4); const t = q.reduce((a, b) => a + b); q = q.map(v => v / t); g.clear(); P.forEach((v, i) => { const x = 28 + i * 64; g.rect(x, 170 - v * 180, 24, v * 180, { fill: 'blue-w', stroke: 'blue', w: 1.2 }); g.rect(x + 26, 170 - q[i] * 180, 24, q[i] * 180, { fill: 'amber-w', stroke: 'amber', w: 1.2 }); }); const k = (a, b) => a.reduce((z, v, i) => z + v * Math.log2(v / b[i]), 0); f.note(`KL(p || q) = <strong>${fmt(k(P, q))}</strong> bits, and KL(q || p) = <strong>${fmt(k(q, P))}</strong> bits.`); };
+  const m = f.slider('where q is highest', { min: 0, max: 4, step: .1, value: .8, show: v => fmt(v, 1) }, draw), w = f.slider('how wide q is', { min: .5, max: 3, step: .1, value: 1, show: v => fmt(v, 1) }, draw); draw();
+});
