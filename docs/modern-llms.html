@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What modern language models changed | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="modern-llms">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">65</span> What modern language models changed</h1>
+<p class="needs">Read first: <a href="build-a-gpt.html">Building a small GPT</a>, <a href="generating-text.html">Generating text and the KV cache</a></p>
+<p>The GPT that we have built follows the plan of GPT-2 from 2019. If you open the code of a language model from today, you will recognise nearly everything. But a few parts have been exchanged, and in job interviews people like to ask about them. In this chapter we go through these changes one after another. Each of them has a clear reason. It makes the model faster, or it saves memory, or it lets the model read longer texts.</p>
+<h2 id="small-changes-inside-the-block">Small changes inside the block</h2>
+<p>The first change is the normalisation. Layer normalisation subtracts the mean and divides by the spread. It turned out that the first half isn't needed. <dfn id="term-rmsnorm">RMSNorm</dfn> only divides by the typical size of the numbers and multiplies by a learned factor.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>RMSNorm</mtext><mo stretchy="false">(</mo><mi mathvariant="bold">x</mi><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="bold">g</mi><mo>⊙</mo><mfrac><mi mathvariant="bold">x</mi><msqrt><mrow><mtext>mean</mtext><mo stretchy="false">(</mo><msup><mi mathvariant="bold">x</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">\text{RMSNorm}(\mathbf{x}) = \mathbf{g} \odot \frac{\mathbf{x}}{\sqrt{\text{mean}(\mathbf{x}^2)}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">RMSNorm</span></span><span class="mopen">(</span><span class="mord mathbf">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.1944em;"></span><span class="mord mathbf" style="margin-right:0.016em;">g</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊙</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.2514em;vertical-align:-1.13em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1214em;"><span style="top:-2.175em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.935em;"><span class="svg-align" style="top:-3.2em;"><span class="pstrut" style="height:3.2em;"></span><span class="mord" style="padding-left:1em;"><span class="mord text"><span class="mord">mean</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-2.895em;"><span class="pstrut" style="height:3.2em;"></span><span class="hide-tail" style="min-width:1.02em;height:1.28em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.28em" viewBox="0 0 400000 1296" preserveAspectRatio="xMinYMin slice"><path d="M263,681c0.7,0,18,39.7,52,119
+c34,79.3,68.167,158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120
+c340,-704.7,510.7,-1060.3,512,-1067
+l0 -0
+c4.7,-7.3,11,-11,19,-11
+H40000v40H1012.3
+s-271.3,567,-271.3,567c-38.7,80.7,-84,175,-136,283c-52,108,-89.167,185.3,-111.5,232
+c-22.3,46.7,-33.8,70.3,-34.5,71c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1
+s-109,-253,-109,-253c-72.7,-168,-109.3,-252,-110,-252c-10.7,8,-22,16.7,-34,26
+c-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26s76,-59,76,-59s76,-60,76,-60z
+M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.305em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathbf">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.13em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<p>The second change is in the MLP. The old one widens the vector, applies GELU, and makes it narrow again. The new one, called <dfn id="term-swiglu">SwiGLU</dfn>, calculates two different wide vectors from the input. One of them goes through a smooth activation function and then acts like a row of taps, which let the numbers of the other vector through or hold them back.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>SwiGLU</mtext><mo stretchy="false">(</mo><mi mathvariant="bold">x</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>W</mi><mn>3</mn></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext>SiLU</mtext><mo stretchy="false">(</mo><msub><mi>W</mi><mn>1</mn></msub><mi mathvariant="bold">x</mi><mo stretchy="false">)</mo><mo>⊙</mo><msub><mi>W</mi><mn>2</mn></msub><mi mathvariant="bold">x</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\text{SwiGLU}(\mathbf{x}) = W_3 \big( \text{SiLU}(W_1 \mathbf{x}) \odot W_2 \mathbf{x} \big)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">SwiGLU</span></span><span class="mopen">(</span><span class="mord mathbf">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord text"><span class="mord">SiLU</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathbf">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊙</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathbf">x</span><span class="mord"><span class="delimsizing size1">)</span></span></span></span></span></span></div>
+<p>Here SiLU is a function that looks much like GELU, and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>⊙</mo></mrow><annotation encoding="application/x-tex">\odot</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">⊙</span></span></span></span> again means that we multiply number by number. You may know this from the gates of the LSTM in <a href="rnn.html">chapter 55</a>. Since there are three matrices now and not two, the hidden layer is made narrower, so that the number of weights stays about the same.</p>
+<p>Then the bias terms have disappeared from all the layers, because they don't help. And the table of positions has been replaced by RoPE, as you saw in <a href="embeddings-and-position.html">chapter 62</a>.</p>
+<p>Here is the new block. The attention contains one more change, which I explain below.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/modern-llms.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> math
+<span class="k">import</span> torch
+<span class="k">from</span> torch <span class="k">import</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+
+<span class="k">class</span> <span class="f">RMSNorm</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.g = nn.<span class="f">Parameter</span>(torch.<span class="f">ones</span>(dim))
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        <span class="k">return</span> self.g * x / (x.<span class="f">pow</span>(<span class="d">2</span>).<span class="f">mean</span>(-<span class="d">1</span>, keepdim=<span class="k">True</span>) + <span class="d">1e-6</span>).<span class="f">sqrt</span>()
+
+<span class="k">class</span> <span class="f">SwiGLU</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim, hidden):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.w1 = nn.<span class="f">Linear</span>(dim, hidden, bias=<span class="k">False</span>)
+        self.w2 = nn.<span class="f">Linear</span>(dim, hidden, bias=<span class="k">False</span>)
+        self.w3 = nn.<span class="f">Linear</span>(hidden, dim, bias=<span class="k">False</span>)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        <span class="k">return</span> self.<span class="f">w3</span>(F.<span class="f">silu</span>(self.<span class="f">w1</span>(x)) * self.<span class="f">w2</span>(x))
+
+<span class="k">def</span> <span class="f">turn</span>(x, base=<span class="d">10000</span>):                 <span class="c"># RoPE for batch, heads, words, dim</span>
+    T, d = x.shape[-<span class="d">2</span>:]
+    angle = torch.<span class="f">arange</span>(T)[:, <span class="k">None</span>] * base ** (-torch.<span class="f">arange</span>(<span class="d">0</span>, d, <span class="d">2</span>) / d)
+    a, b = x[..., <span class="d">0</span>::<span class="d">2</span>], x[..., <span class="d">1</span>::<span class="d">2</span>]
+    c, s = angle.<span class="f">cos</span>(), angle.<span class="f">sin</span>()
+    <span class="k">return</span> torch.<span class="f">stack</span>([a * c - b * s, a * s + b * c], dim=-<span class="d">1</span>).<span class="f">flatten</span>(-<span class="d">2</span>)
+
+<span class="k">class</span> <span class="f">GroupedAttention</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim, heads, groups):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.heads, self.groups, self.size = heads, groups, dim // heads
+        self.q = nn.<span class="f">Linear</span>(dim, heads * self.size, bias=<span class="k">False</span>)
+        self.kv = nn.<span class="f">Linear</span>(dim, <span class="d">2</span> * groups * self.size, bias=<span class="k">False</span>)
+        self.out = nn.<span class="f">Linear</span>(dim, dim, bias=<span class="k">False</span>)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        B, T, C = x.shape
+        q = self.<span class="f">q</span>(x).<span class="f">view</span>(B, T, self.heads, self.size).<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>)
+        k, v = (t.<span class="f">view</span>(B, T, self.groups, self.size).<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>)
+                <span class="k">for</span> t <span class="k">in</span> self.<span class="f">kv</span>(x).<span class="f">chunk</span>(<span class="d">2</span>, dim=-<span class="d">1</span>))
+        q, k = <span class="f">turn</span>(q), <span class="f">turn</span>(k)
+        each = self.heads // self.groups       <span class="c"># queries that share a key</span>
+        k, v = k.<span class="f">repeat_interleave</span>(each, <span class="d">1</span>), v.<span class="f">repeat_interleave</span>(each, <span class="d">1</span>)
+        y = F.<span class="f">scaled_dot_product_attention</span>(q, k, v, is_causal=<span class="k">True</span>)
+        <span class="k">return</span> self.<span class="f">out</span>(y.<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>).<span class="f">reshape</span>(B, T, C))
+
+<span class="k">class</span> <span class="f">ModernBlock</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim, heads, groups, hidden):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.norm1, self.norm2 = <span class="f">RMSNorm</span>(dim), <span class="f">RMSNorm</span>(dim)
+        self.attention = <span class="f">GroupedAttention</span>(dim, heads, groups)
+        self.mlp = <span class="f">SwiGLU</span>(dim, hidden)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        x = x + self.<span class="f">attention</span>(self.<span class="f">norm1</span>(x))
+        <span class="k">return</span> x + self.<span class="f">mlp</span>(self.<span class="f">norm2</span>(x))</code></pre></div>
+<h2 id="sharing-the-keys-and-values">Sharing the keys and values</h2>
+<p>In <a href="generating-text.html">chapter 64</a> you saw that the KV cache takes a lot of memory. It holds one key and one value for each token, in every head of every layer. For long texts it can become larger than the model itself.</p>
+<p>So people asked whether every head really needs its own keys and values. Each head has its own question, but perhaps several of them can look at the same labels. In <dfn id="term-grouped-query-attention">grouped-query attention</dfn>, or GQA, the query heads form groups, and all the heads in a group share one set of keys and values.</p>
+
+<figure data-fig="groups"><div class="stage"></div><figcaption>Eight query heads, and the key and value heads that they use. The number shows how much memory the cache needs for one token in a model with 32 layers.</figcaption></figure>
+<p>If there is only one set for all the heads, it is called multi-query attention. This saves the most memory, but the model gets a little worse. With groups of four you lose almost nothing. Llama 3.1 with 8 billion weights has 32 query heads and 8 heads for the keys and values.</p>
+<p>DeepSeek found another way, which is called multi-head latent attention. There, the keys and values are squeezed into one short vector, only this vector is stored, and it is unfolded again when it is needed.</p>
+<h2 id="not-everybody-has-to-look-at-everything">Not everybody has to look at everything</h2>
+<p>The attention gets expensive for long texts. But many heads look only at the words nearby anyway. So some models use two kinds of layers. In most layers, each token sees only the last few thousand tokens, which is called <dfn id="term-sliding-window-attention">sliding window attention</dfn>. In every fifth or sixth layer it sees the whole text. In this way information can still travel over long distances, and the cost is much lower. Other models mix attention with layers that work like the recurrent networks from <a href="rnn.html">chapter 55</a>.</p>
+<h2 id="many-experts">Many experts</h2>
+<p>The largest change is the <dfn id="term-mixture-of-experts">mixture of experts</dfn>, or MoE. In an ordinary model, every token goes through all the weights. But why should the knowledge about chemistry be used for a poem?</p>
+<p>In a mixture of experts, the MLP of each block is replaced by many small MLPs, the experts, for example 256 of them. In front of them sits a small layer, the <dfn id="term-router">router</dfn>. It looks at each token and chooses the 8 experts that fit best. Only these 8 do any work, and their results are added up, weighted by how sure the router was.</p>
+
+<figure data-fig="experts"><div class="stage"></div><figcaption>Eight experts, of which each token uses two. Tap on a token. The choices in this picture are invented, and in real models it is rarely so easy to say what an expert is good at.</figcaption></figure>
+<p>So such a model has two sizes. DeepSeek-V3 has 671 billion weights, and all of them have to lie in memory. But for each token only 37 billion are used. It knows as much as a large model, and it answers nearly as fast as a small one.</p>
+<p>There is a danger. In the beginning, some experts are a bit better by chance, so the router chooses them more often, so they learn more, and in the end a few of them do all the work. To prevent this, the training contains a rule that rewards an even distribution.</p>
+<p>Two words of warning. The experts don't have subjects like the teachers in a school. When people looked at which tokens go to which expert, they often found simple patterns, such as punctuation, numbers or certain word endings. And a mixture of experts is only cheaper to calculate. You still need enough memory for all the weights.</p>
+<h2 id="old-and-new-side-by-side">Old and new side by side</h2>
+<div class="table"><table><thead>
+<tr>
+<th></th>
+<th>GPT-2 small, 2019</th>
+<th>Llama 3.1 8B, 2024</th>
+<th>DeepSeek-V3, 2024</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>weights</td>
+<td>124 million</td>
+<td>8 billion</td>
+<td>671 billion, 37 in use</td>
+</tr>
+<tr>
+<td>layers</td>
+<td>12</td>
+<td>32</td>
+<td>61</td>
+</tr>
+<tr>
+<td>width</td>
+<td>768</td>
+<td>4,096</td>
+<td>7,168</td>
+</tr>
+<tr>
+<td>vocabulary</td>
+<td>50,257</td>
+<td>128,256</td>
+<td>129,280</td>
+</tr>
+<tr>
+<td>longest text</td>
+<td>1,024</td>
+<td>131,072</td>
+<td>131,072</td>
+</tr>
+<tr>
+<td>normalisation</td>
+<td>LayerNorm</td>
+<td>RMSNorm</td>
+<td>RMSNorm</td>
+</tr>
+<tr>
+<td>MLP</td>
+<td>GELU</td>
+<td>SwiGLU</td>
+<td>SwiGLU, 256 experts</td>
+</tr>
+<tr>
+<td>position</td>
+<td>learned table</td>
+<td>RoPE</td>
+<td>RoPE</td>
+</tr>
+<tr>
+<td>keys and values</td>
+<td>one per head</td>
+<td>shared by 4 heads</td>
+<td>squeezed</td>
+</tr>
+</tbody>
+</table></div><p>Look at the row with the layers. The models didn't get much deeper. They got much wider, and above all they have read far more text.</p>
+<p>You can now work out the size of such a model from its settings, and this is a popular interview question.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">weights</span>(vocab, dim, layers, heads, groups, hidden, tied=<span class="k">False</span>):
+    size = dim // heads
+    attention = dim * heads * size + <span class="d">2</span> * dim * groups * size + dim * dim
+    mlp = <span class="d">3</span> * dim * hidden
+    block = attention + mlp + <span class="d">2</span> * dim             <span class="c"># two RMSNorms</span>
+    <span class="k">return</span> layers * block + dim + vocab * dim * (<span class="d">1</span> <span class="k">if</span> tied <span class="k">else</span> <span class="d">2</span>)
+
+n = <span class="f">weights</span>(vocab=<span class="d">128256</span>, dim=<span class="d">4096</span>, layers=<span class="d">32</span>, heads=<span class="d">32</span>, groups=<span class="d">8</span>,
+            hidden=<span class="d">14336</span>)
+<span class="f">print</span>(<span class="s">f"{n:,}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">8,030,261,248</pre></div>
+<p>This is the exact number of weights of Llama 3.1 8B.</p>
+<h2 id="does-it-matter">Does it matter?</h2>
+<p>Let us train the old and the new kind on Shakespeare. Both get about the same number of weights and the same exercises.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">from</span> urllib.request <span class="k">import</span> urlopen
+url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+text = <span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>()
+letters = <span class="f">sorted</span>(<span class="f">set</span>(text))
+data = torch.<span class="f">tensor</span>([letters.<span class="f">index</span>(c) <span class="k">for</span> c <span class="k">in</span> text])
+learn, test = data[:<span class="d">1_000_000</span>], data[<span class="d">1_000_000</span>:]
+
+<span class="k">class</span> <span class="f">OldBlock</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim, heads):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.heads = heads
+        self.norm1, self.norm2 = nn.<span class="f">LayerNorm</span>(dim), nn.<span class="f">LayerNorm</span>(dim)
+        self.qkv, self.out = nn.<span class="f">Linear</span>(dim, <span class="d">3</span> * dim), nn.<span class="f">Linear</span>(dim, dim)
+        self.mlp = nn.<span class="f">Sequential</span>(nn.<span class="f">Linear</span>(dim, <span class="d">4</span> * dim), nn.<span class="f">GELU</span>(),
+                                 nn.<span class="f">Linear</span>(<span class="d">4</span> * dim, dim))
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        B, T, C = x.shape
+        q, k, v = (t.<span class="f">view</span>(B, T, self.heads, -<span class="d">1</span>).<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>)
+                   <span class="k">for</span> t <span class="k">in</span> self.<span class="f">qkv</span>(self.<span class="f">norm1</span>(x)).<span class="f">chunk</span>(<span class="d">3</span>, dim=-<span class="d">1</span>))
+        y = F.<span class="f">scaled_dot_product_attention</span>(q, k, v, is_causal=<span class="k">True</span>)
+        x = x + self.<span class="f">out</span>(y.<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>).<span class="f">reshape</span>(B, T, C))
+        <span class="k">return</span> x + self.<span class="f">mlp</span>(self.<span class="f">norm2</span>(x))
+
+<span class="k">class</span> <span class="f">Model</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, new, dim=<span class="d">128</span>, heads=<span class="d">4</span>, layers=<span class="d">4</span>, longest=<span class="d">128</span>):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.tokens = nn.<span class="f">Embedding</span>(<span class="d">65</span>, dim)
+        self.places = <span class="k">None</span> <span class="k">if</span> new <span class="k">else</span> nn.<span class="f">Embedding</span>(longest, dim)
+        self.blocks = nn.<span class="f">Sequential</span>(*[
+            <span class="f">ModernBlock</span>(dim, heads, <span class="d">2</span>, <span class="d">368</span>) <span class="k">if</span> new <span class="k">else</span> <span class="f">OldBlock</span>(dim, heads)
+            <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(layers)])
+        self.norm = <span class="f">RMSNorm</span>(dim) <span class="k">if</span> new <span class="k">else</span> nn.<span class="f">LayerNorm</span>(dim)
+        self.scores = nn.<span class="f">Linear</span>(dim, <span class="d">65</span>, bias=<span class="k">False</span>)
+        <span class="k">for</span> w <span class="k">in</span> self.<span class="f">parameters</span>():
+            <span class="k">if</span> w.<span class="f">dim</span>() == <span class="d">2</span>:
+                nn.init.<span class="f">normal_</span>(w, std=<span class="d">0.02</span>)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, ids):
+        x = self.<span class="f">tokens</span>(ids)
+        <span class="k">if</span> self.places <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+            x = x + self.<span class="f">places</span>(torch.<span class="f">arange</span>(ids.shape[<span class="d">1</span>]))
+        <span class="k">return</span> self.<span class="f">scores</span>(self.<span class="f">norm</span>(self.<span class="f">blocks</span>(x)))
+
+<span class="k">def</span> <span class="f">batch</span>(data, n=<span class="d">32</span>, length=<span class="d">128</span>):
+    s = torch.<span class="f">randint</span>(<span class="d">0</span>, <span class="f">len</span>(data) - length - <span class="d">1</span>, (n,))
+    rows = torch.<span class="f">stack</span>([data[i:i + length + <span class="d">1</span>] <span class="k">for</span> i <span class="k">in</span> s])
+    <span class="k">return</span> rows[:, :-<span class="d">1</span>], rows[:, <span class="d">1</span>:]
+
+<span class="k">for</span> new <span class="k">in</span> (<span class="k">False</span>, <span class="k">True</span>):
+    torch.<span class="f">manual_seed</span>(<span class="d">0</span>)
+    model = <span class="f">Model</span>(new)
+    opt = torch.optim.<span class="f">AdamW</span>(model.<span class="f">parameters</span>(), lr=<span class="d">1e-3</span>)
+    row = []
+    <span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">801</span>):
+        x, y = <span class="f">batch</span>(learn)
+        loss = F.<span class="f">cross_entropy</span>(<span class="f">model</span>(x).<span class="f">flatten</span>(<span class="d">0</span>, <span class="d">1</span>), y.<span class="f">flatten</span>())
+        opt.<span class="f">zero_grad</span>(); loss.<span class="f">backward</span>()
+        nn.utils.<span class="f">clip_grad_norm_</span>(model.<span class="f">parameters</span>(), <span class="d">1.0</span>)
+        opt.<span class="f">step</span>()
+        <span class="k">if</span> step % <span class="d">200</span> == <span class="d">0</span>:
+            <span class="k">with</span> torch.<span class="f">no_grad</span>():
+                t = [F.<span class="f">cross_entropy</span>(<span class="f">model</span>(x).<span class="f">flatten</span>(<span class="d">0</span>, <span class="d">1</span>), y.<span class="f">flatten</span>())
+                     <span class="k">for</span> x, y <span class="k">in</span> (<span class="f">batch</span>(test) <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">20</span>))]
+            row.<span class="f">append</span>(torch.<span class="f">stack</span>(t).<span class="f">mean</span>().<span class="f">item</span>())
+    size = <span class="f">sum</span>(w.<span class="f">numel</span>() <span class="k">for</span> w <span class="k">in</span> model.<span class="f">parameters</span>())
+    <span class="f">print</span>(<span class="s">"new"</span> <span class="k">if</span> new <span class="k">else</span> <span class="s">"old"</span>, <span class="s">f"{size:,} weights  test loss after"</span>,
+          <span class="s">"200, 400, 600, 800 steps:"</span>, [<span class="f">round</span>(v, <span class="d">2</span>) <span class="k">for</span> v <span class="k">in</span> row])</code></pre><pre class="out">old 826,368 weights  test loss after 200, 400, 600, 800 steps: [2.36, 2.13, 2.0, 1.9]
+new 779,648 weights  test loss after 200, 400, 600, 800 steps: [1.96, 1.79, 1.71, 1.65]</pre></div>
+<p>The new model learns much faster here, although it even has a few weights less. This is a small experiment with a short training, so you shouldn't take the size of the difference too seriously. But it points in the same direction as the results of the large laboratories. If you want to know which of the changes helps the most, take them out one by one, as in the ablation studies of <a href="reading-papers.html">chapter 60</a>.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A model has 80 layers, a width of 8,192, 64 query heads, 8 key and value heads, a hidden size of 28,672 and a vocabulary of 128,256. How many weights does it have? And how much memory does its KV cache need for a text with 10,000 tokens, if each number takes 2 bytes?</p>
+<details><summary>Show one answer</summary><p>Each head has <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8192</mn><mi mathvariant="normal">/</mi><mn>64</mn><mo>=</mo><mn>128</mn></mrow><annotation encoding="application/x-tex">8192 / 64 = 128</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">8192/64</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">128</span></span></span></span> numbers. For each token, every layer stores 8 keys and 8 values of this size.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="s">f"{weights(128256, 8192, 80, 64, 8, 28672):,}"</span>)
+per_token = <span class="d">2</span> * <span class="d">80</span> * <span class="d">8</span> * <span class="d">128</span> * <span class="d">2</span>
+<span class="f">print</span>(per_token, <span class="s">"bytes for each token,"</span>,
+      per_token * <span class="d">10_000</span> / <span class="d">1e9</span>, <span class="s">"GB for 10,000 tokens"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">70,553,706,496
+327680 bytes for each token, 3.2768 GB for 10,000 tokens</pre></div>
+<p>This is Llama 3 with 70 billion weights. If every query head had its own keys and values, the cache would be eight times as large.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does grouped-query attention save?</p><ul><li><button type="button" class="opt" data-ok="1">Memory for the keys and values in the cache</button><p class="why" hidden>Yes. Several query heads share the same ones.</p></li><li><button type="button" class="opt" data-ok="0">Memory for the vocabulary</button><p class="why" hidden>The table of the tokens isn't changed.</p></li><li><button type="button" class="opt" data-ok="0">Layers</button><p class="why" hidden>The number of layers stays the same.</p></li></ul></div><div class="q"><p>2. A mixture-of-experts model has 671 billion weights and uses 37 billion for each token. What do you need to run it?</p><ul><li><button type="button" class="opt" data-ok="0">As much work as for an ordinary model with 671 billion weights</button><p class="why" hidden>The unused experts do no work.</p></li><li><button type="button" class="opt" data-ok="1">Memory for all 671 billion, but only the work of about 37 billion for each token</button><p class="why" hidden>Yes. Any expert may be needed for the next token.</p></li><li><button type="button" class="opt" data-ok="0">Memory for 37 billion</button><p class="why" hidden>The router chooses again for every token, so all the experts have to be ready.</p></li></ul></div><div class="q"><p>3. What is the difference between LayerNorm and RMSNorm?</p><ul><li><button type="button" class="opt" data-ok="1">RMSNorm doesn't subtract the mean</button><p class="why" hidden>Yes. It only divides by the typical size, and this works just as well.</p></li><li><button type="button" class="opt" data-ok="0">RMSNorm has no learned weights</button><p class="why" hidden>It still has one learned factor for each entry.</p></li><li><button type="button" class="opt" data-ok="0">RMSNorm averages over the batch</button><p class="why" hidden>This would be batch normalisation.</p></li></ul></div><div class="q"><p>4. Why is the hidden layer of SwiGLU usually narrower than in the old MLP?</p><ul><li><button type="button" class="opt" data-ok="0">Narrow layers learn faster</button><p class="why" hidden>This isn't the reason.</p></li><li><button type="button" class="opt" data-ok="0">The activation function only works with few numbers</button><p class="why" hidden>It is applied to each number separately and works with any width.</p></li><li><button type="button" class="opt" data-ok="1">It has three matrices, and the number of weights should stay about the same</button><p class="why" hidden>Yes. That makes the comparison fair and keeps the cost equal.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="pretraining-data.html"><span>Next chapter</span><b>Where the training text comes from</b></a><a class="prev" href="generating-text.html">Previous: Generating text and the KV cache</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/modern-llms.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
