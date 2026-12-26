@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How a GPU works | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="how-gpus-work">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">85</span> How a GPU works</h1>
+<p class="needs">Read first: <a href="inside-the-machine.html">Memory, caches, processes and threads</a>, <a href="matrices.html">Matrices</a></p>
+<p>Graphics cards were made for games. To show a picture sixty times per second, a computer has to calculate the colour of millions of pixels, and the calculation is the same for each of them. So the engineers built a chip with thousands of small calculating units that all work at the same time. Around 2007, NVIDIA opened these chips for other purposes with a system called <dfn id="term-cuda">CUDA</dfn>. A few years later, people noticed that neural networks consist almost entirely of the kind of work that such a chip loves. Without this accident of history, there would be no large language models today.</p>
+<p>If you want to write fast programs, or only understand why some are slow, you have to know how this chip thinks. It thinks very differently from the processor that you met in <a href="inside-the-machine.html">chapter 18</a>.</p>
+<h2 id="few-professors-or-many-children">Few professors or many children</h2>
+<p>Imagine that you have ten thousand simple additions to do. You could ask eight professors. Each of them is very fast, can work alone, and understands even complicated instructions. Or you could ask five thousand schoolchildren. Each child is slow and can only follow simple orders. But there are so many of them that they finish long before the professors.</p>
+<p>Now take another task, a detective story in which each clue leads to the next one. Here the professors win, because five thousand children can't read one book faster than one child.</p>
+<p>The normal processor, the <dfn id="term-cpu">CPU</dfn>, has a few strong cores, perhaps 8 or 64. The graphics card, the <dfn id="term-gpu">GPU</dfn>, has thousands of weak ones.</p>
+
+<figure data-fig="race"><div class="stage"></div><figcaption>The same amount of work for both. Choose whether the tasks can be done at the same time or only one after another.</figcaption></figure>
+<p>So the first question is always whether the parts of the work are independent of each other. In a matrix multiplication each number of the result can be calculated without the others. That is why neural networks fit so well.</p>
+<h2 id="how-the-chip-is-built">How the chip is built</h2>
+<p>Let us look at the H100 from NVIDIA, which has been the workhorse of many data centres since 2022. The chip has 132 small processors, and each of them is called a <dfn id="term-streaming-multiprocessor">streaming multiprocessor</dfn>, or SM. You can imagine an SM as a classroom.</p>
+<p>In each classroom there are 128 simple calculating units, which are called CUDA cores. That makes 16,896 in the whole chip. There are also four <dfn id="term-tensor-cores">tensor cores</dfn>. These are special units that can do nothing except multiply small matrices, but they do it extremely fast, and nearly all the work of a neural network is done by them.</p>
+<p>Every classroom has its own small blackboard, which is a fast memory that all the children in the room can see. It is called the <dfn id="term-shared-memory">shared memory</dfn>. Outside, in the corridor, there is a larger memory for the whole chip, and next to the chip there is the main memory of the card with 80 GB.</p>
+<h2 id="warps-the-rows-of-children">Warps, the rows of children</h2>
+<p>Now comes the rule that surprises everybody at first. The children don't work alone. They sit in rows of 32, and a row is called a <dfn id="term-warp">warp</dfn>. The teacher gives an order, and all 32 children of a row do the same thing at the same moment, each with its own numbers. Such a way of working is called <dfn id="term-simt">SIMT</dfn>, which stands for &quot;single instruction, multiple threads&quot;.</p>
+<p>What happens when the program contains an <code>if</code>? Suppose that half of the children have a positive number and half have a negative one. The teacher can't give two orders at once. So first the children with the positive numbers work, and the others sit still. Then it is the other way round.</p>
+
+<figure data-fig="warp"><div class="stage"></div><figcaption>A row of 16 threads goes through a program with an <code>if</code>. Grey threads are waiting.</figcaption></figure>
+<p>This is called <dfn id="term-divergence">divergence</dfn>. The row needs the time for both ways, although each child goes only one of them. If all the children of a row take the same way, nothing is lost. So on a GPU you avoid branches, or you make sure that neighbours decide in the same way.</p>
+<h2 id="waiting-without-wasting-time">Waiting without wasting time</h2>
+<p>The main memory of the card is far away from the children. When a row asks for numbers from there, it takes several hundred steps until they arrive. A CPU tries to avoid such waiting with large caches and clever guessing. A GPU does something simpler. It puts this row aside and lets another row work, which has all its numbers already. When the numbers have arrived, the first row goes on.</p>
+<p>For this to work, there must be many more rows than can work at the same time. So a GPU is only happy when it has tens of thousands of threads. We can even calculate how many. The memory of the H100 delivers 3,350 billion bytes per second, and each request is on its way for roughly half a microsecond.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">bandwidth = <span class="d">3.35e12</span>            <span class="c"># bytes per second</span>
+waiting = <span class="d">500e-9</span>               <span class="c"># seconds, roughly</span>
+on_the_way = bandwidth * waiting
+<span class="f">print</span>(<span class="s">f"{on_the_way / 1e6:.1f} MB must be on the way at any moment,"</span>)
+<span class="f">print</span>(<span class="s">f"which is {on_the_way / 4:,.0f} numbers with 4 bytes each"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1.7 MB must be on the way at any moment,
+which is 418,750 numbers with 4 bytes each</pre></div>
+<p>If fewer numbers are requested at the same time, the memory isn't fully used. A small task with a thousand numbers is therefore often slower on a GPU than on a CPU. The card only shows what it can do when it gets a lot of work at once.</p>
+<h2 id="the-memory-ladder">The memory ladder</h2>
+<p>As in a normal computer, there are several kinds of memory, and the fast ones are small.</p>
+
+<figure data-fig="ladder"><div class="stage"></div><figcaption>The memories of an H100 and the way to the rest of the computer. The bars show how many bytes per second they can deliver. The scale is logarithmic, and the values for the memories inside the chip are rough.</figcaption></figure>
+<p>The most important number in this picture is the relation between the calculating units and the main memory. The H100 can do nearly <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>10</mn><mn>15</mn></msup></mrow><annotation encoding="application/x-tex">10^{15}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span></span></span></span> calculations per second with 16-bit numbers, but its memory delivers only about <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.7</mn><mo>⋅</mo><msup><mn>10</mn><mn>12</mn></msup></mrow><annotation encoding="application/x-tex">1.7 \cdot 10^{12}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">12</span></span></span></span></span></span></span></span></span></span></span></span> such numbers per second. So for each number that comes from the memory, the chip could do almost 600 calculations. If your program does only one, the chip is bored for most of the time.</p>
+<p>This explains one of the most important rules for fast programs. Moving numbers is expensive, and calculating is cheap. A good program brings a number into the fast memory once and then uses it as often as possible. You will see this again in <a href="cuda-memory.html">chapter 88</a> and in <a href="profiling-gpus.html">chapter 93</a>.</p>
+<p>The slowest step of all is the way from the memory of the computer to the card. If your program sends small pieces back and forth all the time, even the best card is useless.</p>
+<h2 id="the-generations">The generations</h2>
+<p>New cards appear nearly every year. The names change quickly, but look at the trend.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Card</th>
+<th>Year</th>
+<th>Memory</th>
+<th>Bytes per second</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A100</td>
+<td>2020</td>
+<td>40 or 80 GB</td>
+<td>1.6 to 2.0 trillion</td>
+</tr>
+<tr>
+<td>H100</td>
+<td>2022</td>
+<td>80 GB</td>
+<td>3.35 trillion</td>
+</tr>
+<tr>
+<td>H200</td>
+<td>2023</td>
+<td>141 GB</td>
+<td>4.8 trillion</td>
+</tr>
+<tr>
+<td>B200</td>
+<td>2024</td>
+<td>192 GB</td>
+<td>8 trillion</td>
+</tr>
+<tr>
+<td>B300</td>
+<td>2025</td>
+<td>288 GB</td>
+<td>8 trillion</td>
+</tr>
+</tbody>
+</table></div><p>In 2026 NVIDIA introduced the next generation with the name Rubin. AMD makes similar cards, for example the MI300X, and Google builds its own chips, which are called TPUs. The ideas in this chapter apply to all of them.</p>
+<p>A card for games, such as the ones with RTX in their name, has the same architecture with less memory. It is a perfect tool for learning CUDA. And if you have none, you can use one for free for a few hours in Google Colab.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>You want to add up a million numbers. On the CPU this takes about 0.2 milliseconds. On the GPU, the calculation itself would take about 0.01 milliseconds. The numbers are in the memory of the computer, and the connection to the card delivers about 50 GB per second. Is it worth it?</p>
+<details><summary>Show one answer</summary><p>A million numbers with 4 bytes each are 4 MB. To send them takes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>⋅</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>50</mn><mo>⋅</mo><msup><mn>10</mn><mn>9</mn></msup><mo stretchy="false">)</mo><mo>=</mo><mn>0.08</mn></mrow><annotation encoding="application/x-tex">4 \cdot 10^6 / (50 \cdot 10^9) = 0.08</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span><span class="mord">/</span><span class="mopen">(</span><span class="mord">50</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">9</span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.08</span></span></span></span> milliseconds. Together with the calculation this makes 0.09 milliseconds, plus a little time to start the work on the card. So the GPU would be about twice as fast, and most of its time would be spent on the transport.</p>
+<p>If the numbers are already on the card, the calculation is 20 times faster. This is why programs send everything to the card once at the beginning and bring back only the result. If you do only one small thing with each number, the transport costs more than you can ever win.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. For which task is a GPU a bad choice?</p><ul><li><button type="button" class="opt" data-ok="0">A multiplication of two large matrices</button><p class="why" hidden>This is what it does best.</p></li><li><button type="button" class="opt" data-ok="0">The same formula for ten million pixels</button><p class="why" hidden>This is what it was made for.</p></li><li><button type="button" class="opt" data-ok="1">A calculation in which every step needs the result of the step before</button><p class="why" hidden>Yes. Thousands of workers can't help if only one of them has something to do.</p></li></ul></div><div class="q"><p>2. A row of 32 threads meets an <code>if</code>, and one single thread goes the other way. What does it cost?</p><ul><li><button type="button" class="opt" data-ok="0">The program stops with an error</button><p class="why" hidden>It works correctly, only more slowly.</p></li><li><button type="button" class="opt" data-ok="1">The time for both ways</button><p class="why" hidden>Yes. The 31 others have to wait while the one is working.</p></li><li><button type="button" class="opt" data-ok="0">Almost nothing</button><p class="why" hidden>If all 32 go the same way, it costs nothing. One exception is enough to spoil it.</p></li></ul></div><div class="q"><p>3. Why does a GPU need so many threads?</p><ul><li><button type="button" class="opt" data-ok="0">Each thread is assigned to one CUDA core for ever</button><p class="why" hidden>There are many more threads than cores, and they take turns.</p></li><li><button type="button" class="opt" data-ok="1">While some of them wait for the memory, others can work</button><p class="why" hidden>Yes. In this way the long waiting times are hidden.</p></li><li><button type="button" class="opt" data-ok="0">To use up all the memory</button><p class="why" hidden>The threads need memory, but this isn't their purpose.</p></li></ul></div><div class="q"><p>4. Each number that comes from the memory is used for only one addition. What limits the speed?</p><ul><li><button type="button" class="opt" data-ok="1">The memory</button><p class="why" hidden>Yes. The calculating units are waiting most of the time.</p></li><li><button type="button" class="opt" data-ok="0">The size of the memory</button><p class="why" hidden>The size decides whether the data fits, and not how fast it moves.</p></li><li><button type="button" class="opt" data-ok="0">The number of CUDA cores</button><p class="why" hidden>They have far too little to do.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="cpp.html"><span>Next chapter</span><b>Enough C++ to read and write CUDA</b></a><a class="prev" href="system-design.html">Previous: Designing a whole machine learning system</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/how-gpus-work.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
