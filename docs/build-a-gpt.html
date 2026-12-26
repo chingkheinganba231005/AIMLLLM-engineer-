@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building a small GPT | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="build-a-gpt">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">63</span> Building a small GPT</h1>
+<p class="needs">Read first: <a href="transformer.html">The transformer</a>, <a href="tokenisation.html">Cutting text into tokens</a>, <a href="embeddings-and-position.html">Embeddings and position</a>, <a href="debugging-training.html">When training goes wrong</a></p>
+<p>In this chapter you build your own language model, from the first line to the finished text. It will be very small, about ten thousand times smaller than the models that you can talk to on the internet. But it has the same parts, and it is trained in the same way. If you understand this chapter, there is no magic left in the word GPT.</p>
+<p>GPT stands for &quot;generative pre-trained transformer&quot;. Generative means that it writes, pre-trained means that it has first read a lot of text, and the transformer you already know.</p>
+<h2 id="the-text">The text</h2>
+<p>Our model will read the plays of Shakespeare, about a million letters. To keep things simple, we don't use a tokeniser. Every letter is a token, and there are only 65 different ones, including the punctuation and the sign for a new line.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/build-a-gpt.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> math
+<span class="k">import</span> torch
+<span class="k">from</span> torch <span class="k">import</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+<span class="k">from</span> urllib.request <span class="k">import</span> urlopen
+
+url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+text = <span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>()
+letters = <span class="f">sorted</span>(<span class="f">set</span>(text))
+number = {c: i <span class="k">for</span> i, c <span class="k">in</span> <span class="f">enumerate</span>(letters)}
+data = torch.<span class="f">tensor</span>([number[c] <span class="k">for</span> c <span class="k">in</span> text])
+
+cut = <span class="f">int</span>(<span class="d">0.9</span> * <span class="f">len</span>(data))
+train, test = data[:cut], data[cut:]
+<span class="f">print</span>(<span class="f">len</span>(text), <span class="s">"letters,"</span>, <span class="f">len</span>(letters), <span class="s">"different ones"</span>)
+<span class="f">print</span>(<span class="f">repr</span>(text[:<span class="d">75</span>]))
+<span class="f">print</span>(data[:<span class="d">20</span>].<span class="f">tolist</span>())</code></pre><pre class="out">1115394 letters, 65 different ones
+'First Citizen:\nBefore we proceed any further, hear me speak.\n\nAll:\nSpeak, s'
+[18, 47, 56, 57, 58, 1, 15, 47, 58, 47, 64, 43, 52, 10, 0, 14, 43, 44, 53, 56]</pre></div>
+<p>The last tenth of the text is the test set. The model will never be trained on it, so we can use it to see whether the model has learned something general or only knows the text by heart.</p>
+<h2 id="a-very-simple-rival">A very simple rival</h2>
+<p>Before we build anything large, we need a baseline, as we said in <a href="debugging-training.html">chapter 59</a>. The simplest language model looks only at the last letter. We count how often each letter follows each other letter, and that is the whole model. After a q there is nearly always a u, and after a comma there is nearly always a space.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code>V = <span class="f">len</span>(letters)
+counts = torch.<span class="f">ones</span>(V, V)
+counts.<span class="f">index_put_</span>((train[:-<span class="d">1</span>], train[<span class="d">1</span>:]), torch.<span class="f">tensor</span>(<span class="d">1.0</span>),
+                  accumulate=<span class="k">True</span>)
+p = counts / counts.<span class="f">sum</span>(dim=<span class="d">1</span>, keepdim=<span class="k">True</span>)
+loss = -p[test[:-<span class="d">1</span>], test[<span class="d">1</span>:]].<span class="f">log</span>().<span class="f">mean</span>()
+<span class="f">print</span>(<span class="s">f"pure guessing         {math.log(V):.2f}"</span>)
+<span class="f">print</span>(<span class="s">f"only the last letter  {loss:.2f}"</span>)</code></pre><pre class="out">pure guessing         4.17
+only the last letter  2.48</pre></div>
+<p>These two numbers are our marks on the wall. A loss of 4.17 means that the model knows nothing, and our GPT has to get far below the second number to be worth the effort.</p>
+<h2 id="exercises-for-the-model">Exercises for the model</h2>
+<p>One exercise is a random piece of the text with 129 letters. The first 128 are the input. The wanted output is the same piece, moved by one letter. So each piece contains 128 small exercises: after one letter, guess the second, after two letters, guess the third, and so on.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">def</span> <span class="f">batch</span>(data, n=<span class="d">32</span>, length=<span class="d">128</span>):
+    start = torch.<span class="f">randint</span>(<span class="d">0</span>, <span class="f">len</span>(data) - length - <span class="d">1</span>, (n,))
+    rows = torch.<span class="f">stack</span>([data[s:s + length + <span class="d">1</span>] <span class="k">for</span> s <span class="k">in</span> start])
+    <span class="k">return</span> rows[:, :-<span class="d">1</span>], rows[:, <span class="d">1</span>:]
+
+torch.<span class="f">manual_seed</span>(<span class="d">1</span>)
+x, y = <span class="f">batch</span>(train, n=<span class="d">1</span>, length=<span class="d">24</span>)
+show = <span class="k">lambda</span> ids: <span class="f">repr</span>(<span class="s">""</span>.<span class="f">join</span>(letters[i] <span class="k">for</span> i <span class="k">in</span> ids))
+<span class="f">print</span>(<span class="s">"input "</span>, <span class="f">show</span>(x[<span class="d">0</span>]))
+<span class="f">print</span>(<span class="s">"wanted"</span>, <span class="f">show</span>(y[<span class="d">0</span>]))</code></pre><pre class="out">input  'sovereign?\n\nKING RICHARD'
+wanted 'overeign?\n\nKING RICHARD '</pre></div>
+<h2 id="the-model">The model</h2>
+<p>This is the transformer that you know. We only write it a little shorter, and we choose small random numbers with a spread of 0.02 as starting weights, as GPT-2 did.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">class</span> <span class="f">Attention</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim, heads):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.heads = heads
+        self.qkv = nn.<span class="f">Linear</span>(dim, <span class="d">3</span> * dim, bias=<span class="k">False</span>)
+        self.out = nn.<span class="f">Linear</span>(dim, dim, bias=<span class="k">False</span>)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        B, T, C = x.shape
+        q, k, v = (t.<span class="f">view</span>(B, T, self.heads, -<span class="d">1</span>).<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>)
+                   <span class="k">for</span> t <span class="k">in</span> self.<span class="f">qkv</span>(x).<span class="f">chunk</span>(<span class="d">3</span>, dim=-<span class="d">1</span>))
+        y = F.<span class="f">scaled_dot_product_attention</span>(q, k, v, is_causal=<span class="k">True</span>)
+        <span class="k">return</span> self.<span class="f">out</span>(y.<span class="f">transpose</span>(<span class="d">1</span>, <span class="d">2</span>).<span class="f">reshape</span>(B, T, C))
+
+<span class="k">class</span> <span class="f">Block</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, dim, heads):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.norm1, self.norm2 = nn.<span class="f">LayerNorm</span>(dim), nn.<span class="f">LayerNorm</span>(dim)
+        self.attention = <span class="f">Attention</span>(dim, heads)
+        self.mlp = nn.<span class="f">Sequential</span>(nn.<span class="f">Linear</span>(dim, <span class="d">4</span> * dim), nn.<span class="f">GELU</span>(),
+                                 nn.<span class="f">Linear</span>(<span class="d">4</span> * dim, dim))
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        x = x + self.<span class="f">attention</span>(self.<span class="f">norm1</span>(x))
+        <span class="k">return</span> x + self.<span class="f">mlp</span>(self.<span class="f">norm2</span>(x))
+
+<span class="k">class</span> <span class="f">GPT</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, vocab, dim=<span class="d">192</span>, heads=<span class="d">6</span>, layers=<span class="d">4</span>, longest=<span class="d">128</span>):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.longest = longest
+        self.tokens = nn.<span class="f">Embedding</span>(vocab, dim)
+        self.places = nn.<span class="f">Embedding</span>(longest, dim)
+        self.blocks = nn.<span class="f">Sequential</span>(*[<span class="f">Block</span>(dim, heads)
+                                      <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(layers)])
+        self.norm = nn.<span class="f">LayerNorm</span>(dim)
+        self.scores = nn.<span class="f">Linear</span>(dim, vocab, bias=<span class="k">False</span>)
+        <span class="k">for</span> w <span class="k">in</span> self.<span class="f">parameters</span>():
+            <span class="k">if</span> w.<span class="f">dim</span>() == <span class="d">2</span>:
+                nn.init.<span class="f">normal_</span>(w, std=<span class="d">0.02</span>)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, ids):
+        place = torch.<span class="f">arange</span>(ids.shape[<span class="d">1</span>], device=ids.device)
+        x = self.<span class="f">tokens</span>(ids) + self.<span class="f">places</span>(place)
+        <span class="k">return</span> self.<span class="f">scores</span>(self.<span class="f">norm</span>(self.<span class="f">blocks</span>(x)))
+
+device = <span class="s">"cuda"</span> <span class="k">if</span> torch.cuda.<span class="f">is_available</span>() <span class="k">else</span> <span class="s">"cpu"</span>
+torch.<span class="f">manual_seed</span>(<span class="d">0</span>)
+model = <span class="f">GPT</span>(V).<span class="f">to</span>(device)
+<span class="f">print</span>(<span class="s">f"{sum(w.numel() for w in model.parameters()):,} parameters"</span>)
+x, y = <span class="f">batch</span>(test)
+first = F.<span class="f">cross_entropy</span>(<span class="f">model</span>(x.<span class="f">to</span>(device)).<span class="f">flatten</span>(<span class="d">0</span>, <span class="d">1</span>),
+                        y.<span class="f">to</span>(device).<span class="f">flatten</span>())
+<span class="f">print</span>(<span class="s">f"first loss {first.item():.2f}, expected {math.log(V):.2f}"</span>)</code></pre><pre class="out">1,826,304 parameters
+first loss 4.28, expected 4.17</pre></div>
+<p>The first loss agrees with what we expect from a model that knows nothing. So we can go on.</p>
+<h2 id="training">Training</h2>
+<p>Everything here comes from the earlier chapters. We use AdamW with a warm-up and a cosine schedule from <a href="optimisers.html">chapter 52</a>, and we cut off gradients that are too long. Every few hundred steps we measure the loss on the test text.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code>steps, top = <span class="d">3000</span>, <span class="d">1e-3</span>
+decay = [w <span class="k">for</span> w <span class="k">in</span> model.<span class="f">parameters</span>() <span class="k">if</span> w.<span class="f">dim</span>() == <span class="d">2</span>]
+rest = [w <span class="k">for</span> w <span class="k">in</span> model.<span class="f">parameters</span>() <span class="k">if</span> w.<span class="f">dim</span>() &lt; <span class="d">2</span>]
+opt = torch.optim.<span class="f">AdamW</span>([{<span class="s">"params"</span>: decay, <span class="s">"weight_decay"</span>: <span class="d">0.1</span>},
+                         {<span class="s">"params"</span>: rest, <span class="s">"weight_decay"</span>: <span class="d">0.0</span>}], lr=top)
+
+<span class="k">def</span> <span class="f">rate</span>(step, warm=<span class="d">100</span>):
+    <span class="k">if</span> step &lt; warm:
+        <span class="k">return</span> top * (step + <span class="d">1</span>) / warm
+    done = (step - warm) / (steps - warm)
+    <span class="k">return</span> top * (<span class="d">0.05</span> + <span class="d">0.95</span> * <span class="d">0.5</span> * (<span class="d">1</span> + math.<span class="f">cos</span>(math.pi * done)))
+
+<span class="d">@torch.no_grad</span>()
+<span class="k">def</span> <span class="f">measure</span>(data, times=<span class="d">20</span>):
+    total = <span class="d">0.0</span>
+    <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(times):
+        x, y = <span class="f">batch</span>(data)
+        total += F.<span class="f">cross_entropy</span>(<span class="f">model</span>(x.<span class="f">to</span>(device)).<span class="f">flatten</span>(<span class="d">0</span>, <span class="d">1</span>),
+                                 y.<span class="f">to</span>(device).<span class="f">flatten</span>()).<span class="f">item</span>()
+    <span class="k">return</span> total / times
+
+<span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(steps + <span class="d">1</span>):
+    <span class="k">if</span> step % <span class="d">500</span> == <span class="d">0</span>:
+        <span class="f">print</span>(<span class="s">f"step {step:4}  training {measure(train):.3f}"</span>,
+              <span class="s">f"  test {measure(test):.3f}"</span>)
+    <span class="k">for</span> g <span class="k">in</span> opt.param_groups:
+        g[<span class="s">"lr"</span>] = <span class="f">rate</span>(step)
+    x, y = <span class="f">batch</span>(train)
+    loss = F.<span class="f">cross_entropy</span>(<span class="f">model</span>(x.<span class="f">to</span>(device)).<span class="f">flatten</span>(<span class="d">0</span>, <span class="d">1</span>),
+                           y.<span class="f">to</span>(device).<span class="f">flatten</span>())
+    opt.<span class="f">zero_grad</span>()
+    loss.<span class="f">backward</span>()
+    nn.utils.<span class="f">clip_grad_norm_</span>(model.<span class="f">parameters</span>(), <span class="d">1.0</span>)
+    opt.<span class="f">step</span>()
+
+torch.<span class="f">save</span>(model.<span class="f">state_dict</span>(), <span class="s">"little-gpt.pt"</span>)</code></pre><pre class="out">step    0  training 4.276   test 4.272
+step  500  training 1.768   test 1.913
+step 1000  training 1.489   test 1.672
+step 1500  training 1.368   test 1.576
+step 2000  training 1.272   test 1.536
+step 2500  training 1.218   test 1.516
+step 3000  training 1.179   test 1.492</pre></div>
+<p>On the computer that made this page, which has two processor cores and no graphics card, this took about a quarter of an hour. With a graphics card, for example in Colab, it should be a matter of a minute or two.</p>
+<h2 id="letting-it-write">Letting it write</h2>
+<p>To write, we give the model a beginning, take the probabilities for the next letter, draw one letter at random according to these probabilities, and attach it. Then we do the same again.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="d">@torch.no_grad</span>()
+<span class="k">def</span> <span class="f">write</span>(start, n):
+    ids = torch.<span class="f">tensor</span>([[number[c] <span class="k">for</span> c <span class="k">in</span> start]], device=device)
+    <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(n):
+        scores = <span class="f">model</span>(ids[:, -model.longest:])[:, -<span class="d">1</span>]
+        p = F.<span class="f">softmax</span>(scores, dim=-<span class="d">1</span>)
+        ids = torch.<span class="f">cat</span>([ids, torch.<span class="f">multinomial</span>(p, <span class="d">1</span>)], dim=<span class="d">1</span>)
+    <span class="k">return</span> <span class="s">""</span>.<span class="f">join</span>(letters[i] <span class="k">for</span> i <span class="k">in</span> ids[<span class="d">0</span>].<span class="f">tolist</span>())
+
+torch.<span class="f">manual_seed</span>(<span class="d">5</span>)
+<span class="f">print</span>(<span class="f">write</span>(<span class="s">"KING RICHARD:\n"</span>, <span class="d">450</span>))</code></pre><pre class="out">KING RICHARD:
+Why, what timorous wrong, your mainsals
+Wherewithin these being antices; and to
+As why it is, see me to Romeo to your own spur.
+And if you do perfect it, it is, were let preceness
+and glad so? pury he well and secret me:
+The town beaten and warm, alone peace things
+To enter with deaf two his loving sweets
+Flandivest by and all friwn, let look up command.
+
+Nurse:
+Incannot up it is; If thou wilt not?
+
+Volscvant:
+An hour that cannot he hath been in </pre></div>
+<p>Please think about this for a moment. We never told the model that there are words. It has found out by itself which letters make a word, that a name in capital letters is followed by a colon and a new line, that lines have a certain length, and that sentences begin with a capital letter. Most of the words are real English words, and many small groups of words make sense. The whole doesn't mean anything. For that, the model is too small, and it can only look back 128 letters.</p>
+
+<figure data-fig="growth"><div class="stage"></div><figcaption>What the model writes at different moments of its training. Move the slider and watch how the text slowly comes to life.</figcaption></figure>
+<p>The order in which it learns is interesting. First it learns which letters are frequent, then which letters stand next to each other, then short words, then the shape of a play, and longer words at the end. Large models go through the same stages, and they simply continue much further.</p>
+<h2 id="what-is-different-in-a-large-model">What is different in a large model?</h2>
+<p>Surprisingly little. A large model has tokens instead of letters, a few hundred billion weights instead of 1.8 million, and it reads many trillions of tokens. Some of the parts inside the block are replaced by better ones, and we look at these in <a href="modern-llms.html">chapter 65</a>. The training runs on thousands of graphics cards, which is the subject of the last part of this book. And after the training it goes to a kind of school, where it learns to answer questions and to be useful. You will find this in <a href="fine-tuning.html">chapter 68</a> and <a href="preferences.html">chapter 69</a>.</p>
+<p>But the loop is the same. Take a piece of text, guess the next token, measure the surprise, go one step down the hill.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Our model has learned from only one author. Look at the loss on the training text and on the test text in the table. Is the model overfitting? What would you change if you wanted a better result, and in which order?</p>
+<details><summary>Show one answer</summary><p>The training loss is lower than the test loss, and the gap grows during the training. So the model begins to learn parts of the plays by heart, but the test loss is still falling or flat at the end, and that means that we haven't gone too far.</p>
+<p>The largest improvement would come from more text. A million letters is very little. After that, a larger model with a longer memory would help, and with more weights you would also need dropout, because the text is so short. If you have a graphics card, try <code>dim=384</code>, <code>heads=6</code>, <code>layers=6</code> and <code>longest=256</code> with a dropout of 0.2. This is known to bring the test loss to about 1.47.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. The training pieces have 129 letters. How many exercises are in one piece?</p><ul><li><button type="button" class="opt" data-ok="0">1</button><p class="why" hidden>We would waste the other 127 guesses, which the model calculates anyway.</p></li><li><button type="button" class="opt" data-ok="1">128</button><p class="why" hidden>Yes. After each of the first 128 letters, the model has to guess the next one.</p></li><li><button type="button" class="opt" data-ok="0">129</button><p class="why" hidden>For the last letter there is no next one in the piece.</p></li></ul></div><div class="q"><p>2. Why did we count pairs of letters before we built the GPT?</p><ul><li><button type="button" class="opt" data-ok="0">The GPT needs the counts as starting weights</button><p class="why" hidden>It starts with random weights.</p></li><li><button type="button" class="opt" data-ok="1">To have a simple model as a comparison</button><p class="why" hidden>Yes. Without it we wouldn't know whether our loss is good.</p></li><li><button type="button" class="opt" data-ok="0">To find out how many different letters there are</button><p class="why" hidden>We knew this already from the first cell.</p></li></ul></div><div class="q"><p>3. How does the finished model write a text?</p><ul><li><button type="button" class="opt" data-ok="0">It copies a passage from the plays</button><p class="why" hidden>It could only do this if it had learned the plays by heart.</p></li><li><button type="button" class="opt" data-ok="1">It draws one letter from its probabilities, attaches it, and starts again with the longer text</button><p class="why" hidden>Yes. This is why a long answer takes longer than a short one.</p></li><li><button type="button" class="opt" data-ok="0">It writes all letters at the same time</button><p class="why" hidden>It can only predict what comes directly after the text that is already there.</p></li></ul></div><div class="q"><p>4. What did we have to tell the model about English?</p><ul><li><button type="button" class="opt" data-ok="0">A list of words</button><p class="why" hidden>It has never seen such a list.</p></li><li><button type="button" class="opt" data-ok="0">The rules of grammar</button><p class="why" hidden>It has found some of them by itself.</p></li><li><button type="button" class="opt" data-ok="1">Nothing</button><p class="why" hidden>Yes. Everything it knows comes from guessing the next letter.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="generating-text.html"><span>Next chapter</span><b>Generating text and the KV cache</b></a><a class="prev" href="embeddings-and-position.html">Previous: Embeddings and position</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/build-a-gpt.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
