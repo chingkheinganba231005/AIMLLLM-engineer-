@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kubernetes | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="kubernetes">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">79</span> Kubernetes</h1>
+<p class="needs">Read first: <a href="docker.html">Docker</a></p>
+<p>With Docker you can start a container on one computer. But what do you do when one computer isn't enough? You need twenty copies of your server on six machines. When a machine breaks down in the night, its containers must be started again somewhere else. When you have a new version, it should replace the old one without a single user noticing. You could do all this by hand if you never slept.</p>
+<p><dfn id="term-kubernetes">Kubernetes</dfn> does it for you. It was built at Google and has been free since 2014. The name is Greek and means the person who steers a ship, which fits well to all the containers. People often write K8s, because there are eight letters between the K and the s.</p>
+<h2 id="say-what-you-want-not-what-to-do">Say what you want, not what to do</h2>
+<p>The most important idea is easy to understand if you think of the heating in a room. You don't tell it &quot;now heat for ten minutes&quot;. You set it to 21 degrees. The heating compares again and again how warm it is and how warm it should be, and it does something only when the two are different.</p>
+<p>Kubernetes works in the same way. You write into a file what the world should look like, for example &quot;there should be three copies of this server&quot;. A program compares this with what is really running, all the time. If only two are running, it starts a third one. If there are four, it stops one. This is called the <dfn id="term-desired-state">desired state</dfn>.</p>
+
+<figure data-fig="cluster"><div class="stage"></div><figcaption>Three machines and a wish. Tap on a pod to destroy it, or on a machine to switch it off, and watch what happens.</figcaption></figure>
+<h2 id="the-most-important-words">The most important words</h2>
+<p>A group of machines that is managed by Kubernetes is called a <dfn id="term-cluster">cluster</dfn>, and each of the machines is a node.</p>
+<p>A <dfn id="term-pod">pod</dfn> is the smallest thing that can be started. It usually contains one container. Pods come and go. They can be destroyed at any time, and each new one gets a new address. So you never rely on a single pod.</p>
+<p>A <dfn id="term-deployment">deployment</dfn> is the wish from above. It says which image should run, in how many copies, and how a new version replaces the old one.</p>
+<p>A <dfn id="term-service">service</dfn> is a fixed name with a fixed address in front of all these changing pods. It sends each request to one of the pods that are healthy at the moment. The other programs only have to know the name of the service.</p>
+<p>An ingress, or gateway, is the front door through which requests from the internet come in. It looks at the address and decides which service should get the request.</p>
+<p>You describe these things in files in the format YAML.</p>
+
+<div class="code"><p class="label">predictor.yaml</p><pre tabindex="0"><code><span class="k">apiVersion</span>: apps/v1
+<span class="k">kind</span>: Deployment
+<span class="k">metadata</span>:
+<span class="k">  name</span>: predictor
+<span class="k">spec</span>:
+<span class="k">  replicas</span>: <span class="d">3</span>
+<span class="k">  selector</span>:
+<span class="k">    matchLabels</span>: {app: predictor}
+<span class="k">  template</span>:
+<span class="k">    metadata</span>:
+<span class="k">      labels</span>: {app: predictor}
+<span class="k">    spec</span>:
+<span class="k">      containers</span>:
+<span class="k">        - name</span>: api
+<span class="k">          image</span>: registry.example.org/predictor:<span class="d">1.0</span>
+<span class="k">          ports</span>: [{containerPort: <span class="d">8000</span>}]
+<span class="k">          resources</span>:
+<span class="k">            requests</span>: {cpu: 500m, memory: 1Gi}
+<span class="k">            limits</span>: {memory: 2Gi}
+<span class="k">          readinessProbe</span>:
+<span class="k">            httpGet</span>: {path: /health, port: <span class="d">8000</span>}
+---
+<span class="k">apiVersion</span>: v1
+<span class="k">kind</span>: Service
+<span class="k">metadata</span>:
+<span class="k">  name</span>: predictor
+<span class="k">spec</span>:
+<span class="k">  selector</span>: {app: predictor}
+<span class="k">  ports</span>: [{port: <span class="d">80</span>, targetPort: <span class="d">8000</span>}]</code></pre></div>
+<p>It looks long, but you now know most of the words. The labels connect the parts. The service sends requests to all pods that carry the label <code>app: predictor</code>. With one command you hand the file over, and with a few others you look at what is happening.</p>
+
+<div class="code"><pre tabindex="0"><code>kubectl apply -f predictor.yaml      <span class="c"># this is what I want</span>
+kubectl get pods                     <span class="c"># what is running?</span>
+kubectl describe pod predictor-7d9c  <span class="c"># why doesn't this one start?</span>
+kubectl logs -f predictor-7d9c       <span class="c"># what does it print?</span></code></pre></div>
+<h2 id="how-much-space-does-it-need">How much space does it need?</h2>
+<p>Kubernetes has to decide on which machine a pod should run. To do this, it must know how much the pod needs. This is written under <code>requests</code>. The value <code>500m</code> means 500 thousandths of a processor core, so half a core. Kubernetes looks for a machine that has so much left.</p>
+<p>Under <code>limits</code> you write the most that a pod may use. If it uses more memory than this, it is stopped at once. In the list of the pods you then see the word <code>OOMKilled</code>, which means that it was out of memory. It is one of the most common problems with models, because people forget how much memory the model takes.</p>
+<p>For a graphics card you write <code>nvidia.com/gpu: 1</code> under the limits. A card is normally given to one pod only, and it is the most expensive thing in the cluster, so check whether it is really busy.</p>
+<h2 id="is-it-alive-and-is-it-ready">Is it alive, and is it ready?</h2>
+<p>A container can be running and still be useless, for example because it is loading a model with 20 GB. So Kubernetes asks each pod regularly how it is. These questions are called <dfn id="term-probes">probes</dfn>.</p>
+<p>The readiness probe asks: &quot;Can you take requests now?&quot; As long as the answer is no, the service sends nothing to this pod. The liveness probe asks: &quot;Are you still alive?&quot; If the answer is no several times in a row, the pod is restarted. For a server that needs minutes to load its model, there is also a startup probe, which gives it enough time in the beginning. If you forget this one, Kubernetes may kill your pod again and again before it has finished loading.</p>
+<h2 id="a-new-version-without-a-break">A new version without a break</h2>
+<p>When you change the image from 1.0 to 1.1 and apply the file again, Kubernetes starts a pod with the new version, waits until it is ready, and only then stops an old one. Then comes the next. This is called a <dfn id="term-rolling-update">rolling update</dfn>. If the new version never gets ready, the update stops, and the old pods go on working. And if you notice an hour later that the new version is bad, one command brings back the old one.</p>
+
+<div class="code"><pre tabindex="0"><code>kubectl set image deployment/predictor api=registry.example.org/predictor:1.1
+kubectl rollout status deployment/predictor
+kubectl rollout undo deployment/predictor</code></pre></div>
+<h2 id="more-pods-when-they-are-needed">More pods when they are needed</h2>
+<p>In the evening ten times as many people may use your service as in the morning. A <dfn id="term-horizontal-pod-autoscaler">horizontal pod autoscaler</dfn> watches a number, such as how busy the processors are, and changes the number of copies between a lower and an upper limit. For models on graphics cards, the load of the processor says little. There you take the number of requests that are waiting.</p>
+<p>Adding a pod is quick, but if no machine has any space left, a new machine has to be started, and this takes minutes. Loading a large model takes some more. So don't let the number go down to the absolute minimum when you know that many people will come at eight o'clock.</p>
+<h2 id="do-you-need-it">Do you need it?</h2>
+<p>Kubernetes is a large tool, and running a cluster is a job for several people. It makes sense when you have many services, many machines, or a company that already uses it. For a single model, a simpler service from a cloud provider is often enough. You give it your image, and it does the rest. We look at such services in <a href="cloud.html">chapter 81</a>.</p>
+<p>But you should understand the ideas, because you will meet them everywhere. Many companies run their models on Kubernetes, and tools such as Kubeflow, Ray and KServe build on it.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A pod of your new service is restarted every 90 seconds, and it never becomes ready. The log shows only &quot;loading model ...&quot;. What are the two most likely reasons, and how do you find out which one it is?</p>
+<details><summary>Show one answer</summary><p>The first possibility is a liveness probe without a startup probe. The model needs longer to load than Kubernetes is willing to wait, so the pod is killed in the middle and starts again.</p>
+<p>The second one is the memory. While loading, the program goes over its limit and is stopped.</p>
+<p>The command <code>kubectl describe pod</code> tells you which one it is. In the first case you find the message &quot;Liveness probe failed&quot;, and in the second one the reason <code>OOMKilled</code>. The remedy for the first is a startup probe with enough time, and for the second a higher limit or a smaller model.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. You have asked for three copies, and one machine breaks down with one of them. What happens?</p><ul><li><button type="button" class="opt" data-ok="0">You get a message and have to start it yourself</button><p class="why" hidden>This is just what you don't have to do any more.</p></li><li><button type="button" class="opt" data-ok="1">Kubernetes starts a new copy on another machine</button><p class="why" hidden>Yes. It sees that there are only two, and the wish says three.</p></li><li><button type="button" class="opt" data-ok="0">The other two copies stop as well</button><p class="why" hidden>They go on working and take over the requests.</p></li></ul></div><div class="q"><p>2. Why do we need a service in front of the pods?</p><ul><li><button type="button" class="opt" data-ok="1">Pods come and go and change their addresses, but the name of the service stays the same</button><p class="why" hidden>Yes. It also spreads the requests over the healthy pods.</p></li><li><button type="button" class="opt" data-ok="0">It makes the pods faster</button><p class="why" hidden>It only passes the requests on.</p></li><li><button type="button" class="opt" data-ok="0">It stores the data of the pods</button><p class="why" hidden>Data belongs into volumes or databases.</p></li></ul></div><div class="q"><p>3. A pod shows the status <code>OOMKilled</code>. What does it mean?</p><ul><li><button type="button" class="opt" data-ok="0">Somebody has stopped it by hand</button><p class="why" hidden>Then you wouldn't see this word.</p></li><li><button type="button" class="opt" data-ok="1">It used more memory than its limit allows</button><p class="why" hidden>Yes. OOM stands for &quot;out of memory&quot;.</p></li><li><button type="button" class="opt" data-ok="0">The image couldn't be found</button><p class="why" hidden>This would be shown as <code>ImagePullBackOff</code>.</p></li></ul></div><div class="q"><p>4. What does the readiness probe decide?</p><ul><li><button type="button" class="opt" data-ok="0">Whether the pod is restarted</button><p class="why" hidden>This is decided by the liveness probe.</p></li><li><button type="button" class="opt" data-ok="0">On which machine the pod runs</button><p class="why" hidden>This depends on how much space it asks for.</p></li><li><button type="button" class="opt" data-ok="1">Whether the pod gets any requests</button><p class="why" hidden>Yes. A pod that is still loading its model gets none.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="ci-cd-terraform.html"><span>Next chapter</span><b>Automatic releases and Terraform</b></a><a class="prev" href="docker.html">Previous: Docker</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/kubernetes.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
