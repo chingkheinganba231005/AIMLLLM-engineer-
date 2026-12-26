@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clusters, Slurm and checkpoints | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="clusters">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">98</span> Clusters, Slurm and checkpoints</h1>
+<p class="needs">Read first: <a href="data-parallel.html">Data parallel training</a>, <a href="terminal.html">The terminal, Linux and SSH</a></p>
+<p>A thousand graphics cards don't stand under somebody's desk. They are in a hall, in racks with hundreds of computers, together with a cooling system that is louder than a train. Such an installation is called a <dfn id="term-cluster">cluster</dfn>, and many people want to use it at the same time. In this chapter you will learn how you get your share of it, and what to do about the fact that in such a large machine something is always broken.</p>
+<h2 id="standing-in-line-with-slurm">Standing in line with Slurm</h2>
+<p>In most clusters at universities and in many companies, a program called <dfn id="term-slurm">Slurm</dfn> decides who gets which computers and when. You don't log in to a computer and start your program there. You write down what you need, hand it in, and wait until it is your turn, like at a counter in an office.</p>
+<p>Your request is a small shell script. The lines that begin with <code>#SBATCH</code> say what you need.</p>
+
+<div class="code"><p class="label">train.sh</p><pre tabindex="0"><code><span class="c">#!/bin/bash</span>
+<span class="c">#SBATCH --job-name=little-gpt</span>
+<span class="c">#SBATCH --nodes=4                  # four computers</span>
+<span class="c">#SBATCH --ntasks-per-node=1        # one starter on each of them</span>
+<span class="c">#SBATCH --gpus-per-node=8</span>
+<span class="c">#SBATCH --cpus-per-task=64</span>
+<span class="c">#SBATCH --time=24:00:00            # at most one day</span>
+<span class="c">#SBATCH --output=logs/%j.out       # %j is the number of the job</span>
+
+export MASTER=$(scontrol show hostnames <span class="s">"$SLURM_JOB_NODELIST"</span> | head -n 1)
+srun torchrun --nnodes=4 --nproc_per_node=8 \
+     --rdzv_backend=c10d --rdzv_endpoint=<span class="s">"$MASTER:29500"</span> \
+     train.py</code></pre></div>
+<p>With <code>sbatch train.sh</code> you hand it in, and you get a number. With <code>squeue --me</code> you see whether the job is waiting or running, and with <code>scancel</code> and the number you stop it. For quick tests, <code>srun --gpus=1 --pty bash</code> gives you a shell on a computer with one card.</p>
+<p>The command <code>srun</code> starts <code>torchrun</code> once on each of the four computers. These four find each other through the address of the first one, and each starts eight processes. So there are 32 processes in total, and your <code>train.py</code> from the chapter on data parallel training runs without any change.</p>
+<p>Ask only for the time that you really need. Slurm fills gaps with short jobs, so a job for two hours often starts at once, while one for three days waits until Monday. If your job goes over its time, it is stopped without mercy.</p>
+<p>Other clusters are managed with Kubernetes, which you know from <a href="kubernetes.html">chapter 79</a>. The questions stay the same.</p>
+<h2 id="the-large-and-the-small-storage">The large and the small storage</h2>
+<p>A cluster has a common file system that all the computers can see. It is large, but when a thousand processes open a million small photos at the same moment, it breaks down, and all the other users will be angry with you. So pack small files into a few large ones, and copy the data to the fast disk inside each computer before the training begins.</p>
+<p>Do the slow preparation of the data before you ask for the expensive cards. It is embarrassing, and very common, to reserve 32 cards that wait for two hours while one single processor is unpacking photos.</p>
+<h2 id="something-is-always-broken">Something is always broken</h2>
+<p>A single graphics card runs for years without any trouble. But if you have 16,000 of them, a card will fail every few hours, and in addition there are cables, power supplies and software. When Meta trained its largest Llama 3 model on 16,000 cards, the training was interrupted 419 times in 54 days without having been planned. That is about eight times every day.</p>
+<p>Remember that in data parallel training all the cards wait for each other. If one of them fails, everything stops. So you need a way to go on from where you were.</p>
+<h2 id="saving-the-state">Saving the state</h2>
+<p>At regular intervals, the training writes its complete state to the disk. This is called a <dfn id="term-checkpoint">checkpoint</dfn>. It must contain everything that is needed to go on as if nothing had happened.</p>
+<ul>
+<li>The weights and the averages of the optimiser.</li>
+<li>The number of the step, and with it the learning rate.</li>
+<li>The place in the data, so that nothing is read twice or left out.</li>
+<li>The state of the random numbers.</li>
+</ul>
+<p>People often forget the third point. They only notice it when the loss makes a strange jump after a restart.</p>
+<p>How often should you save? If you do it too rarely, you lose many hours with each failure. If you do it too often, you spend your time with writing. There is a well-known rule of thumb by John Young from 1974. If saving takes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> minutes, and there is a failure every <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span></span> minutes on average, the best interval is about</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msqrt><mrow><mn>2</mn><mtext> </mtext><mi>C</mi><mtext> </mtext><mi>M</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{2\,C\,M}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.04em;vertical-align:-0.0645em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9755em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span></span></span><span style="top:-2.9355em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.0645em;"><span></span></span></span></span></span></span></span></span></span></div>
+<figure data-fig="fail"><div class="stage"></div><figcaption>How much time is lost with different intervals. Change the number of cards, and see how the best interval moves.</figcaption></figure>
+<p>Let us check the rule with a simulation. We let a training that needs 1,000 hours run with random failures.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> math
+<span class="k">import</span> random
+
+<span class="k">def</span> <span class="f">simulate</span>(interval, save=<span class="d">0.05</span>, between=<span class="d">8.0</span>, need=<span class="d">1000.0</span>, restart=<span class="d">0.2</span>):
+    <span class="s">"""All times are in hours. Returns how long the training takes."""</span>
+    random.<span class="f">seed</span>(<span class="d">1</span>)
+    clock = done = <span class="d">0.0</span>
+    failure = random.<span class="f">expovariate</span>(<span class="d">1</span> / between)
+    <span class="k">while</span> done &lt; need:
+        step = <span class="f">min</span>(interval, need - done)
+        <span class="k">if</span> clock + step + save &lt;= failure:      <span class="c"># it went well</span>
+            clock += step + save
+            done += step
+        <span class="k">else</span>:                                   <span class="c"># back to the last checkpoint</span>
+            clock = failure + restart
+            failure = clock + random.<span class="f">expovariate</span>(<span class="d">1</span> / between)
+    <span class="k">return</span> clock
+
+best = math.<span class="f">sqrt</span>(<span class="d">2</span> * <span class="d">0.05</span> * <span class="d">8</span>)
+<span class="k">for</span> interval <span class="k">in</span> (<span class="d">0.1</span>, <span class="d">0.3</span>, best, <span class="d">3</span>, <span class="d">8</span>):
+    <span class="f">print</span>(<span class="s">f"every {interval:4.1f} hours: {simulate(interval):6.0f} hours"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">every  0.1 hours:   1556 hours
+every  0.3 hours:   1231 hours
+every  0.9 hours:   1158 hours
+every  3.0 hours:   1289 hours
+every  8.0 hours:   1831 hours</pre></div>
+<p>The interval of the rule is the third one, and it is close to the best that is possible. You can also see that a small mistake in either direction doesn't matter much.</p>
+<p>A checkpoint of a large model has several terabytes. To write it quickly, each card writes its own part, all at the same time. And the training doesn't have to wait until the disk has finished. The state is first copied into the memory of the computer, which takes a few seconds, and then written in the background. PyTorch has functions for this in <code>torch.distributed.checkpoint</code>.</p>
+<h2 id="living-with-failures">Living with failures</h2>
+<p>A few habits make life easier. Before a large job, run a short test on each computer that checks the cards, their speed and the connections, and leave out the ones that are weak. Let a small program watch whether the number of the step is growing. If it isn't, something hangs, and the job should be started again automatically. Keep the last three checkpoints and not only the last one, because the last one may be damaged or may already contain a <code>nan</code>. And test the restart on the first day. A checkpoint that you have never loaded is only a hope.</p>
+<p>Now and then a card doesn't fail but calculates wrongly, without any message. Large companies run test calculations regularly to find such cards.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>You train on 512 cards. A single card fails once in five years on average, and everything else in the computer about equally often. Saving a checkpoint takes 2 minutes. How often does your training fail, and how often should you save?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">hours = <span class="d">5</span> * <span class="d">365</span> * <span class="d">24</span>
+between = hours / (<span class="d">512</span> * <span class="d">2</span>)               <span class="c"># cards and the rest</span>
+interval = math.<span class="f">sqrt</span>(<span class="d">2</span> * (<span class="d">2</span> / <span class="d">60</span>) * between)
+<span class="f">print</span>(<span class="s">f"a failure every {between:.0f} hours,"</span>,
+      <span class="s">f"save every {interval:.1f} hours"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">a failure every 43 hours, save every 1.7 hours</pre></div>
+<p>You will have about one failure in two days. If you save every one or two hours, you lose less than an hour with each failure, and the writing takes less than 3% of the time.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What do the lines with <code>#SBATCH</code> in a Slurm script do?</p><ul><li><button type="button" class="opt" data-ok="1">They say how many computers, cards and how much time you need</button><p class="why" hidden>Yes. Slurm reads them before the job starts.</p></li><li><button type="button" class="opt" data-ok="0">They are comments for other people</button><p class="why" hidden>They look like comments, but Slurm reads them.</p></li><li><button type="button" class="opt" data-ok="0">They start the training</button><p class="why" hidden>This is done by the commands below them.</p></li></ul></div><div class="q"><p>2. Why does a training with 16,000 cards fail several times a day?</p><ul><li><button type="button" class="opt" data-ok="0">Cards in clusters have a lower quality</button><p class="why" hidden>They are the best cards that you can buy.</p></li><li><button type="button" class="opt" data-ok="0">The programs contain more mistakes</button><p class="why" hidden>They may, but most of the failures come from the hardware.</p></li><li><button type="button" class="opt" data-ok="1">Each part fails very rarely, but there are so many parts, and one failure stops everything</button><p class="why" hidden>Yes. It is only a question of numbers.</p></li></ul></div><div class="q"><p>3. What belongs into a checkpoint besides the weights?</p><ul><li><button type="button" class="opt" data-ok="1">The state of the optimiser, the number of the step and the place in the data</button><p class="why" hidden>Yes. Without them, the training doesn't go on as before.</p></li><li><button type="button" class="opt" data-ok="0">All the training data</button><p class="why" hidden>It is already on the disk. Only the place in it is needed.</p></li><li><button type="button" class="opt" data-ok="0">Nothing</button><p class="why" hidden>The averages of Adam would start from zero, and the loss would jump.</p></li></ul></div><div class="q"><p>4. Saving takes longer than you thought. What happens to the best interval between two checkpoints?</p><ul><li><button type="button" class="opt" data-ok="0">It stays the same</button><p class="why" hidden>It depends on both the time for saving and the time between failures.</p></li><li><button type="button" class="opt" data-ok="0">It gets shorter</button><p class="why" hidden>Then even more time would be spent on writing.</p></li><li><button type="button" class="opt" data-ok="1">It gets longer</button><p class="why" hidden>Yes. If saving is expensive, you do it less often.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="serving-llms.html"><span>Next chapter</span><b>Serving a language model</b></a><a class="prev" href="model-parallel.html">Previous: Splitting the model itself</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/clusters.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
