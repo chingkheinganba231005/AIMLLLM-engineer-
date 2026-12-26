@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prompts, structured output and tool calls | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="prompting">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">71</span> Prompts, structured output and tool calls</h1>
+<p class="needs">Read first: <a href="generating-text.html">Generating text and the KV cache</a>, <a href="fine-tuning.html">Fine-tuning, LoRA and QLoRA</a></p>
+<p>You can change what a model does in two ways. You can change its weights, which takes days, or you can change the text that you send to it, which takes a minute. The text is called the <dfn id="term-prompt">prompt</dfn>. For most real projects a good prompt is all you need, and even if you need more, it is always the first step.</p>
+<p>Some people sell secret formulas for prompts. There are none. A model is a reader that knows a lot about the world and nothing about you. If you write to it as clearly as you would write to a new colleague on the first day, you will do well. In this chapter we look at how to write such texts, and then at how a program can work with the answers.</p>
+<h2 id="a-conversation-is-a-list">A conversation is a list</h2>
+<p>When your program talks to a model, it sends a list of messages. Each message has a role. The <dfn id="term-system-prompt">system prompt</dfn> comes first. It says how the model should behave in the whole conversation, and the user normally doesn't see it. Then the messages of the user and the assistant follow in turn.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> openai <span class="k">import</span> OpenAI
+
+client = <span class="f">OpenAI</span>(base_url=<span class="s">"http://localhost:8000/v1"</span>, api_key=<span class="s">"none"</span>)
+
+answer = client.chat.completions.<span class="f">create</span>(
+    model=<span class="s">"Qwen/Qwen2.5-7B-Instruct"</span>,
+    messages=[
+        {<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: <span class="s">"You answer in one sentence."</span>},
+        {<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"What is the capital of Manipur?"</span>},
+    ],
+    temperature=<span class="d">0</span>,
+)
+<span class="f">print</span>(answer.choices[<span class="d">0</span>].message.content)</code></pre></div>
+<p>This form was introduced by OpenAI, and many other services and programs understand it as well. The address in this example belongs to a model that runs on your own machine. You will learn how to start such a server in <a href="batching-and-paging.html">chapter 100</a>.</p>
+<p>The model doesn't remember anything between two calls. If the conversation goes on, your program has to send the whole list again, with the new message at the end. So a long conversation gets more expensive with every message.</p>
+<h2 id="what-a-good-prompt-contains">What a good prompt contains</h2>
+
+<figure data-fig="parts"><div class="stage"></div><figcaption>A prompt that gets better step by step. Press Next to add one part at a time.</figcaption></figure>
+<p>Say what the text is for and who will read it. Say how long it should be and in which form. If there is a special case, say what to do then. And always leave a way out. If you ask for the date of the contract, and the contract has no date, a model that has been told nothing will often invent one. Add a sentence such as &quot;If the date isn't in the text, answer: not found.&quot;</p>
+<p>Tell it what to do, and not only what to avoid. &quot;Don't be so complicated&quot; is hard to follow. &quot;Write for a twelve-year-old and use sentences with fewer than fifteen words&quot; is easy to follow. It also helps to give the reason for a rule. If the model knows that the text will be read aloud by a machine, it will understand by itself that it should avoid tables and abbreviations.</p>
+<p>If the prompt contains a long document, put clear marks around it, for example <code>&lt;document&gt;</code> at the beginning and <code>&lt;/document&gt;</code> at the end. Then the model can tell your instructions apart from the text that it should work on. Put the question after the document and not before it.</p>
+<h2 id="showing-is-better-than-telling">Showing is better than telling</h2>
+<p>Some things are hard to describe and easy to show. If you want a certain style or format, put two or three examples into the prompt, each with an input and the output that you would like to have. This is called <dfn id="term-few-shot-prompting">few-shot prompting</dfn>. The model has learned to continue patterns, and here you give it a pattern.</p>
+<p>Choose examples that differ from each other, and include a difficult case. If all your examples are friendly reviews, the model will find every review friendly.</p>
+<h2 id="time-to-think">Time to think</h2>
+<p>If a question needs several steps, let the model write down the steps before it gives the answer. Each token that it writes becomes part of the input for the next one, so a written step is a kind of memory. A model that has to give the result in the first word must do the whole calculation in one pass through its layers. This method is known as <dfn id="term-chain-of-thought">chain of thought</dfn>.</p>
+<p>Reasoning models, which you met in <a href="preferences.html">chapter 69</a>, do this without being told. For them, you should describe the goal and the conditions, and not the single steps, because they usually find a better way than the one that you would tell them.</p>
+<h2 id="answers-for-a-program">Answers for a program</h2>
+<p>If a person reads the answer, any form is fine. If a program reads it, one friendly sentence such as &quot;Here is the result you asked for&quot; breaks everything. So we ask for <dfn id="term-json">JSON</dfn>, a text format that every programming language can read, and we describe exactly which fields we want. This description is called a schema.</p>
+
+<div class="code"><pre tabindex="0"><code>schema = {
+    <span class="s">"type"</span>: <span class="s">"object"</span>,
+    <span class="s">"properties"</span>: {
+        <span class="s">"name"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>},
+        <span class="s">"amount"</span>: {<span class="s">"type"</span>: <span class="s">"number"</span>},
+        <span class="s">"paid"</span>: {<span class="s">"type"</span>: <span class="s">"boolean"</span>},
+    },
+    <span class="s">"required"</span>: [<span class="s">"name"</span>, <span class="s">"amount"</span>, <span class="s">"paid"</span>],
+    <span class="s">"additionalProperties"</span>: <span class="k">False</span>,
+}
+answer = client.chat.completions.<span class="f">create</span>(
+    model=<span class="s">"Qwen/Qwen2.5-7B-Instruct"</span>,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Read this invoice: "</span> + text}],
+    response_format={<span class="s">"type"</span>: <span class="s">"json_schema"</span>, <span class="s">"json_schema"</span>: {
+        <span class="s">"name"</span>: <span class="s">"invoice"</span>, <span class="s">"schema"</span>: schema, <span class="s">"strict"</span>: <span class="k">True</span>}},
+)</code></pre></div>
+<p>How can a service promise that the answer will always have this form? It uses what you learned in <a href="generating-text.html">chapter 64</a>. The model gives a score to every token, and the program chooses. Before it chooses, it checks which tokens are allowed at this place, and sets the scores of all the others to minus infinity. After an opening bracket, for example, only a quotation mark is possible. This is called <dfn id="term-constrained-decoding">constrained decoding</dfn>.</p>
+<p>We can build a small version. Our &quot;model&quot; gives completely random scores, so without help it writes rubbish. But we allow only signs that fit the form of a date.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+rng = np.random.<span class="f">default_rng</span>(<span class="d">4</span>)
+signs = <span class="f">list</span>(<span class="s">"0123456789-abcxyz "</span>)
+
+<span class="k">def</span> <span class="f">allowed</span>(text):
+    <span class="s">"""Which signs may come next in a date like 2026-04-17?"""</span>
+    n = <span class="f">len</span>(text)
+    <span class="k">if</span> n <span class="k">in</span> (<span class="d">4</span>, <span class="d">7</span>):
+        <span class="k">return</span> <span class="s">"-"</span>
+    <span class="k">if</span> n == <span class="d">5</span>:                                   <span class="c"># first digit of the month</span>
+        <span class="k">return</span> <span class="s">"01"</span>
+    <span class="k">if</span> n == <span class="d">6</span>:
+        <span class="k">return</span> <span class="s">"012"</span> <span class="k">if</span> text[<span class="d">5</span>] == <span class="s">"1"</span> <span class="k">else</span> <span class="s">"123456789"</span>
+    <span class="k">if</span> n == <span class="d">8</span>:                                   <span class="c"># first digit of the day</span>
+        <span class="k">return</span> <span class="s">"012"</span>
+    <span class="k">if</span> n == <span class="d">9</span>:
+        <span class="k">return</span> <span class="s">"123456789"</span> <span class="k">if</span> text[<span class="d">8</span>] == <span class="s">"0"</span> <span class="k">else</span> <span class="s">"0123456789"</span>
+    <span class="k">return</span> <span class="s">"0123456789"</span>
+
+<span class="k">def</span> <span class="f">write</span>(use_rules):
+    text = <span class="s">""</span>
+    <span class="k">while</span> <span class="f">len</span>(text) &lt; <span class="d">10</span>:
+        scores = rng.<span class="f">normal</span>(size=<span class="f">len</span>(signs))     <span class="c"># the model</span>
+        <span class="k">if</span> use_rules:
+            ok = np.<span class="f">array</span>([s <span class="k">in</span> <span class="f">allowed</span>(text) <span class="k">for</span> s <span class="k">in</span> signs])
+            scores[~ok] = -np.inf
+        text += signs[scores.<span class="f">argmax</span>()]
+    <span class="k">return</span> text
+
+<span class="f">print</span>(<span class="s">"without rules:"</span>, [<span class="f">write</span>(<span class="k">False</span>) <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">3</span>)])
+<span class="f">print</span>(<span class="s">"with rules:   "</span>, [<span class="f">write</span>(<span class="k">True</span>) <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">3</span>)])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">without rules: ['y6bza4y282', '5 52xb4y76', '6xyz1x-bc4']
+with rules:    ['6497-12-05', '0769-10-04', '3776-03-06']</pre></div>
+<p>The rules guarantee the form, but not the content. The date is always a possible date, and it can still be the wrong one. So check the answer in your program before you use it. Is the amount larger than zero? Does this customer exist? The library <code>pydantic</code> is made for such checks.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> pydantic <span class="k">import</span> BaseModel, Field, ValidationError
+
+<span class="k">class</span> <span class="f">Invoice</span>(BaseModel):
+    name: str = <span class="f">Field</span>(min_length=<span class="d">1</span>)
+    amount: float = <span class="f">Field</span>(gt=<span class="d">0</span>)
+    paid: bool
+
+<span class="k">for</span> reply <span class="k">in</span> [<span class="s">'{"name": "Leima", "amount": 450, "paid": true}'</span>,
+              <span class="s">'{"name": "Tomba", "amount": -20, "paid": false}'</span>]:
+    <span class="k">try</span>:
+        <span class="f">print</span>(Invoice.<span class="f">model_validate_json</span>(reply))
+    <span class="k">except</span> ValidationError <span class="k">as</span> error:
+        <span class="f">print</span>(<span class="s">"rejected:"</span>, error.<span class="f">errors</span>()[<span class="d">0</span>][<span class="s">"loc"</span>], error.<span class="f">errors</span>()[<span class="d">0</span>][<span class="s">"msg"</span>])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">name='Leima' amount=450.0 paid=True
+rejected: ('amount',) Input should be greater than 0</pre></div>
+<p>If the answer is rejected, you can send it back to the model together with the error message and ask for a corrected one. This often works at the first attempt.</p>
+<h2 id="letting-the-model-use-tools">Letting the model use tools</h2>
+<p>A language model can't know today's weather, and it is bad at long calculations. But your program can look up the weather and calculate. So we tell the model which functions exist, what they do, and which inputs they need. When the model needs one, it doesn't answer the user but writes a request. Your program runs the function and sends the result back. This is known as a <dfn id="term-tool-call">tool call</dfn> or function calling.</p>
+
+<figure data-fig="tool"><div class="stage"></div><figcaption>The way of a question that needs a tool. The model never runs anything itself. It only asks.</figcaption></figure>
+<div class="code"><pre tabindex="0"><code>tools = [{<span class="s">"type"</span>: <span class="s">"function"</span>, <span class="s">"function"</span>: {
+    <span class="s">"name"</span>: <span class="s">"weather"</span>,
+    <span class="s">"description"</span>: <span class="s">"The weather in a city right now."</span>,
+    <span class="s">"parameters"</span>: {<span class="s">"type"</span>: <span class="s">"object"</span>,
+                   <span class="s">"properties"</span>: {<span class="s">"city"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>}},
+                   <span class="s">"required"</span>: [<span class="s">"city"</span>]}}}]
+
+messages = [{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Do I need a jacket in Imphal?"</span>}]
+<span class="k">while</span> <span class="k">True</span>:
+    reply = client.chat.completions.<span class="f">create</span>(
+        model=<span class="s">"Qwen/Qwen2.5-7B-Instruct"</span>, messages=messages, tools=tools,
+    ).choices[<span class="d">0</span>].message
+    messages.<span class="f">append</span>(reply)
+    <span class="k">if</span> <span class="k">not</span> reply.tool_calls:
+        <span class="k">break</span>                                    <span class="c"># the final answer</span>
+    <span class="k">for</span> call <span class="k">in</span> reply.tool_calls:
+        args = json.<span class="f">loads</span>(call.function.arguments)
+        messages.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"tool"</span>, <span class="s">"tool_call_id"</span>: call.id,
+                         <span class="s">"content"</span>: <span class="f">weather</span>(**args)})
+<span class="f">print</span>(reply.content)</code></pre></div>
+<p>This loop is short, and it is the heart of every agent, as you will see in <a href="agents.html">chapter 73</a>. The model chooses a tool by reading its description, so write the descriptions as carefully as the prompt. And since the model chooses the inputs, your function must check them. Never give it a function that can do harm without asking a person first.</p>
+<h2 id="treating-prompts-like-code">Treating prompts like code</h2>
+<p>A prompt is a part of your program. Keep it in Git, write down why you have changed it, and test it. A change that repairs one case often breaks three others, and you won't notice this by trying two examples. How to test prompts properly is the subject of <a href="evals.html">chapter 74</a>.</p>
+<p>One more thing for the budget. The service has to read the whole prompt for every request. If many requests begin with the same text, it can keep the KV cache of this part and use it again, and many services give you a discount for this. So put the parts that never change at the beginning, and the question of the user at the end.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Here is a prompt that a friend has written: &quot;Summarise this customer email. Keep it short and professional, not too long, don't miss anything important!!&quot; Find three problems, and write a better version.</p>
+<details><summary>Show one answer</summary><p>&quot;Short&quot;, &quot;not too long&quot; and &quot;don't miss anything&quot; pull in different directions, and nobody knows what &quot;important&quot; means. The prompt doesn't say who will read the summary. And it doesn't say what should happen if the email isn't a complaint or a question at all.</p>
+<p>A better version could be: &quot;You help the support team of an online shop. Read the email between the marks and write at most three sentences. Say what the customer wants, which order it is about, and by when an answer is needed. If one of these things isn't in the email, write that it is missing. The summary is read by a colleague who hasn't seen the email.&quot;</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. A model invents an answer when the document doesn't contain one. What helps most?</p><ul><li><button type="button" class="opt" data-ok="1">Tell it what to say if the answer isn't there</button><p class="why" hidden>Yes. Without a way out, it will try to please you.</p></li><li><button type="button" class="opt" data-ok="0">Raise the temperature</button><p class="why" hidden>This would make inventions more likely.</p></li><li><button type="button" class="opt" data-ok="0">Write the question in capital letters</button><p class="why" hidden>This changes the tone and not the task.</p></li></ul></div><div class="q"><p>2. How does constrained decoding work?</p><ul><li><button type="button" class="opt" data-ok="0">The model is trained again for each form</button><p class="why" hidden>It happens while the model writes, without any training.</p></li><li><button type="button" class="opt" data-ok="1">Tokens that don't fit the form get a score of minus infinity before the choice</button><p class="why" hidden>Yes. So the output always has the right form.</p></li><li><button type="button" class="opt" data-ok="0">The answer is repaired afterwards</button><p class="why" hidden>It never contains a mistake in the form, so nothing has to be repaired.</p></li></ul></div><div class="q"><p>3. Who runs the function in a tool call?</p><ul><li><button type="button" class="opt" data-ok="0">The model itself, inside its layers</button><p class="why" hidden>A model can only produce tokens.</p></li><li><button type="button" class="opt" data-ok="0">The user</button><p class="why" hidden>The user doesn't have to do anything, except perhaps give permission.</p></li><li><button type="button" class="opt" data-ok="1">Your program</button><p class="why" hidden>Yes. The model only writes down which function it wants and with which inputs.</p></li></ul></div><div class="q"><p>4. Why should the fixed part of a prompt stand at the beginning?</p><ul><li><button type="button" class="opt" data-ok="0">Otherwise the roles get mixed up</button><p class="why" hidden>The roles are marked by special tokens.</p></li><li><button type="button" class="opt" data-ok="0">The model reads only the first part carefully</button><p class="why" hidden>It reads everything, even if it doesn't use all parts equally well.</p></li><li><button type="button" class="opt" data-ok="1">The service can keep its KV cache and use it again for the next request</button><p class="why" hidden>Yes. This is faster and often cheaper.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="rag.html"><span>Next chapter</span><b>Giving a model your documents</b></a><a class="prev" href="distillation.html">Previous: Teaching a small model from a big one</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/prompting.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

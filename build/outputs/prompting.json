@@ -1,0 +1,1 @@
+{"hash":"70efad9c5563","results":[{"ok":true,"out":"without rules: ['y6bza4y282', '5 52xb4y76', '6xyz1x-bc4']\nwith rules:    ['6497-12-05', '0769-10-04', '3776-03-06']"},{"ok":true,"out":"name='Leima' amount=450.0 paid=True\nrejected: ('amount',) Input should be greater than 0"}]}
