@@ -1,0 +1,1 @@
+{"hash":"f9cb8f316c7d","results":[{"ok":true,"out":"step    0  loss 0.6931\nstep  250  loss 0.4814\nstep  500  loss 0.4814\nstep  750  loss 0.4814\nstep 1000  loss 0.4814\nweights in the original units: [-0.12  0.83]"},{"ok":true,"out":"[-0.12  0.81]\n[0.939 0.047]"},{"ok":true,"out":"(1797, 64) pictures of 8 by 8 dots\nweights: (10, 64)\ntest accuracy: 0.96"}]}
