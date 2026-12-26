@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asking a database questions with SQL | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="sql">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">17</span> Asking a database questions with SQL</h1>
+<p class="needs">Read first: <a href="collections.html">Lists, dictionaries, sets and tuples</a></p>
+<p>Every shop, bank, hospital and website keeps its information in a <dfn id="term-database">database</dfn>. When you begin a job that has anything to do with data, one of your first questions will be &quot;how do I get it out?&quot;, and the answer is nearly always SQL. The name stands for Structured Query Language, and many people say it like &quot;sequel&quot;. It is about fifty years old, and it has outlived hundreds of fashions, because it is easy to read and it does its job well.</p>
+<p>SQL is different from Python. In Python you say how something is done, step by step. In SQL you say what you would like to have, and the database works out how to get it.</p>
+<h2 id="tables">Tables</h2>
+<p>A database keeps its data in tables. Each table has columns with names, and each row describes one thing. We will use a small shop with two tables, one for the customers and one for their orders. The first box below makes the tables, and all the other boxes on this page use them. You can change every question and run it again.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">CREATE</span> <span class="k">TABLE</span> customers (id <span class="k">INTEGER</span> <span class="k">PRIMARY</span> <span class="k">KEY</span>, name <span class="k">TEXT</span>, city <span class="k">TEXT</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> customers <span class="k">VALUES</span>
+  (<span class="d">1</span>, <span class="s">'Leima'</span>, <span class="s">'Imphal'</span>), (<span class="d">2</span>, <span class="s">'Sana'</span>, <span class="s">'Delhi'</span>), (<span class="d">3</span>, <span class="s">'Tomba'</span>, <span class="s">'Imphal'</span>),
+  (<span class="d">4</span>, <span class="s">'Chaoba'</span>, <span class="s">'Hong Kong'</span>), (<span class="d">5</span>, <span class="s">'Memcha'</span>, <span class="k">NULL</span>);
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> orders (id <span class="k">INTEGER</span>, customer_id <span class="k">INTEGER</span>, day <span class="k">TEXT</span>, amount <span class="k">INTEGER</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> orders <span class="k">VALUES</span>
+  (<span class="d">101</span>, <span class="d">1</span>, <span class="s">'2026-01-03'</span>, <span class="d">250</span>), (<span class="d">102</span>, <span class="d">2</span>, <span class="s">'2026-01-04'</span>, <span class="d">90</span>),
+  (<span class="d">103</span>, <span class="d">1</span>, <span class="s">'2026-01-09'</span>, <span class="d">120</span>), (<span class="d">104</span>, <span class="d">4</span>, <span class="s">'2026-01-12'</span>, <span class="d">560</span>),
+  (<span class="d">105</span>, <span class="d">2</span>, <span class="s">'2026-02-01'</span>, <span class="d">300</span>), (<span class="d">106</span>, <span class="d">1</span>, <span class="s">'2026-02-02'</span>, <span class="d">80</span>),
+  (<span class="d">107</span>, <span class="d">3</span>, <span class="s">'2026-02-07'</span>, <span class="d">150</span>), (<span class="d">108</span>, <span class="d">4</span>, <span class="s">'2026-02-15'</span>, <span class="d">40</span>);
+
+<span class="k">SELECT</span> * <span class="k">FROM</span> customers;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">id  name    city
+--  ------  ---------
+ 1  Leima   Imphal
+ 2  Sana    Delhi
+ 3  Tomba   Imphal
+ 4  Chaoba  Hong Kong
+ 5  Memcha  NULL</pre></div>
+<p>The last line asks for everything in the table <code>customers</code>. The star means all columns. One city is <code>NULL</code>, which is the way a database says &quot;we don't know&quot;.</p>
+<p>You may be asking yourself why people don't use a spreadsheet or a CSV file. For a hundred rows they could. A database can hold billions of rows and still find one of them in a few milliseconds. Hundreds of people can read and change it at the same time without spoiling each other's work. And if the power fails in the middle of a change, the database is not left half changed.</p>
+<h2 id="choosing-columns-and-rows">Choosing columns and rows</h2>
+<p>After <code>SELECT</code> you list the columns that you want, and after <code>WHERE</code> you say which rows. The result can be sorted with <code>ORDER BY</code>, and <code>LIMIT</code> cuts it off after a number of rows.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> day, amount
+<span class="k">FROM</span> orders
+<span class="k">WHERE</span> amount &gt; <span class="d">100</span>
+<span class="k">ORDER</span> <span class="k">BY</span> amount <span class="k">DESC</span>
+<span class="k">LIMIT</span> <span class="d">3</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">day         amount
+----------  ------
+2026-01-12     560
+2026-02-01     300
+2026-01-03     250</pre></div>
+<p><code>DESC</code> means from large to small. The words in capitals are the words of the language itself. You could write them in small letters, but the capitals make a question easier to read.</p>
+<p>You can join conditions with <code>AND</code> and <code>OR</code>, ask for a range with <code>BETWEEN 50 AND 100</code>, for a few values with <code>IN ('Delhi', 'Imphal')</code>, and for a pattern with <code>LIKE 'L%'</code>, where the percent sign stands for any letters.</p>
+<p>Be careful with <code>NULL</code>. Since it means &quot;unknown&quot;, a comparison with it gives neither yes nor no. The question <code>WHERE city = NULL</code> never finds anything, and <code>WHERE city &lt;&gt; 'Imphal'</code> leaves out Memcha, because the database can't know that she isn't from Imphal. You have to ask with <code>IS NULL</code> or <code>IS NOT NULL</code>.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> name, city <span class="k">FROM</span> customers <span class="k">WHERE</span> city &lt;&gt; <span class="s">'Imphal'</span>;
+<span class="k">SELECT</span> name, city <span class="k">FROM</span> customers <span class="k">WHERE</span> city <span class="k">IS</span> <span class="k">NULL</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">name    city
+------  ---------
+Sana    Delhi
+Chaoba  Hong Kong
+name    city
+------  ----
+Memcha  NULL</pre></div>
+<h2 id="adding-things-up">Adding things up</h2>
+<p>Usually you don't want to see single rows. You want to know how many there are, or their sum or average.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> <span class="f">COUNT</span>(*) <span class="k">AS</span> orders, <span class="f">SUM</span>(amount) <span class="k">AS</span> total, <span class="f">AVG</span>(amount) <span class="k">AS</span> average
+<span class="k">FROM</span> orders;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">orders  total  average
+------  -----  -------
+     8   1590   198.75</pre></div>
+<p>The word <code>AS</code> gives a column a new name. If you want one result for each customer, you add <code>GROUP BY</code>. The database puts the rows into piles, one pile for each customer, and does the sum in each pile.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> customer_id, <span class="f">COUNT</span>(*) <span class="k">AS</span> orders, <span class="f">SUM</span>(amount) <span class="k">AS</span> total
+<span class="k">FROM</span> orders
+<span class="k">GROUP</span> <span class="k">BY</span> customer_id
+<span class="k">HAVING</span> <span class="f">SUM</span>(amount) &gt; <span class="d">200</span>
+<span class="k">ORDER</span> <span class="k">BY</span> total <span class="k">DESC</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">customer_id  orders  total
+-----------  ------  -----
+          4       2    600
+          1       3    450
+          2       2    390</pre></div>
+<p>There are two words for choosing here, and people mix them up. <code>WHERE</code> throws out single rows before the piles are made. <code>HAVING</code> throws out whole piles after the sums are known. It helps to know the order in which a database thinks. First comes <code>FROM</code>, then <code>WHERE</code>, then <code>GROUP BY</code>, then <code>HAVING</code>, then <code>SELECT</code>, then <code>ORDER BY</code>, and <code>LIMIT</code> is last. It isn't the order in which we write them, and this explains why some things that look right give an error.</p>
+<h2 id="putting-two-tables-together">Putting two tables together</h2>
+<p>The table of orders knows only the number of each customer. The names are in the other table. To get both, we use a <dfn id="term-join">join</dfn>. For each order, the database looks for the customer whose <code>id</code> is equal to the <code>customer_id</code> of the order, and glues the two rows together.</p>
+
+<figure data-fig="join"><div class="stage"></div><figcaption>Each order is connected with its customer by the number. Memcha has no orders, and what happens to her depends on the kind of join.</figcaption></figure>
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> c.name, o.day, o.amount
+<span class="k">FROM</span> orders <span class="k">AS</span> o
+<span class="k">JOIN</span> customers <span class="k">AS</span> c <span class="k">ON</span> c.id = o.customer_id
+<span class="k">WHERE</span> c.city = <span class="s">'Imphal'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> o.day;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">name   day         amount
+-----  ----------  ------
+Leima  2026-01-03     250
+Leima  2026-01-09     120
+Leima  2026-02-02      80
+Tomba  2026-02-07     150</pre></div>
+<p>The letters <code>o</code> and <code>c</code> are short names for the tables, so that we can say from which one a column comes.</p>
+<p>An ordinary <code>JOIN</code> keeps only the rows that have a partner. A customer without any orders doesn't appear at all. If you want to keep every customer, use a <code>LEFT JOIN</code>. It keeps all the rows of the first table, and where there is no partner it fills the columns with <code>NULL</code>. That gives us an easy way to find the customers who have never ordered anything.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> c.name, <span class="f">COUNT</span>(o.id) <span class="k">AS</span> orders
+<span class="k">FROM</span> customers <span class="k">AS</span> c
+<span class="k">LEFT</span> <span class="k">JOIN</span> orders <span class="k">AS</span> o <span class="k">ON</span> o.customer_id = c.id
+<span class="k">GROUP</span> <span class="k">BY</span> c.id
+<span class="k">ORDER</span> <span class="k">BY</span> orders <span class="k">DESC</span>;
+
+<span class="k">SELECT</span> c.name
+<span class="k">FROM</span> customers <span class="k">AS</span> c
+<span class="k">LEFT</span> <span class="k">JOIN</span> orders <span class="k">AS</span> o <span class="k">ON</span> o.customer_id = c.id
+<span class="k">WHERE</span> o.id <span class="k">IS</span> <span class="k">NULL</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">name    orders
+------  ------
+Leima        3
+Sana         2
+Chaoba       2
+Tomba        1
+Memcha       0
+name
+------
+Memcha</pre></div>
+<p>Joins can also surprise you. If a customer has three orders, that customer will appear three times in the result. If you then add up something that belongs to the customer, such as a yearly fee, you count it three times. Whenever a sum looks too large, check whether a join has multiplied your rows.</p>
+<p>Why do we keep two tables, if we have to put them together all the time? Imagine that the name and the city were written into each order. Then Leima's city would be stored three times, and if she moved to another city, somebody would have to change all three rows and might forget one. It is safer to store each fact in one place only.</p>
+<h2 id="asking-in-steps">Asking in steps</h2>
+<p>A long question becomes easier when you cut it into parts and give each part a name. The word for this is <code>WITH</code>.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">WITH</span> totals <span class="k">AS</span> (
+  <span class="k">SELECT</span> customer_id, <span class="f">SUM</span>(amount) <span class="k">AS</span> total
+  <span class="k">FROM</span> orders
+  <span class="k">GROUP</span> <span class="k">BY</span> customer_id
+)
+<span class="k">SELECT</span> c.name, t.total
+<span class="k">FROM</span> totals <span class="k">AS</span> t
+<span class="k">JOIN</span> customers <span class="k">AS</span> c <span class="k">ON</span> c.id = t.customer_id
+<span class="k">WHERE</span> t.total &gt; (<span class="k">SELECT</span> <span class="f">AVG</span>(total) <span class="k">FROM</span> totals);</code></pre><div class="bar"></div><pre class="out" aria-live="polite">name    total
+------  -----
+Leima     450
+Chaoba    600</pre></div>
+<p>The first part makes a small table with the total of each customer. The second part uses it as if it were a real table, and finds the customers who spent more than the average. The question in brackets, inside the other question, is called a subquery.</p>
+<h2 id="looking-at-neighbouring-rows">Looking at neighbouring rows</h2>
+<p>With <code>GROUP BY</code> the single rows disappear into their piles. Sometimes you want to keep every row and add something that is calculated from the rows around it, such as a running total, a rank, or the difference from the time before. A <dfn id="term-window-function">window function</dfn> does this, and interviewers love to ask about them.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> customer_id, day, amount,
+  <span class="f">SUM</span>(amount) <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> day) <span class="k">AS</span> so_far,
+  <span class="f">ROW_NUMBER</span>() <span class="k">OVER</span> (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> amount <span class="k">DESC</span>) <span class="k">AS</span> place
+<span class="k">FROM</span> orders
+<span class="k">ORDER</span> <span class="k">BY</span> customer_id, day;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">customer_id  day         amount  so_far  place
+-----------  ----------  ------  ------  -----
+          1  2026-01-03     250     250      1
+          1  2026-01-09     120     370      2
+          1  2026-02-02      80     450      3
+          2  2026-01-04      90      90      2
+          2  2026-02-01     300     390      1
+          3  2026-02-07     150     150      1
+          4  2026-01-12     560     560      1
+          4  2026-02-15      40     600      2</pre></div>
+<p><code>PARTITION BY customer_id</code> means that each customer is treated separately, and <code>ORDER BY</code> inside the brackets says in which order the rows are taken. The column <code>so_far</code> grows from order to order and starts again with each new customer. The column <code>place</code> numbers the orders of each customer from the largest to the smallest.</p>
+<p>This gives you the answer to a question that is asked in almost every SQL interview: find the largest order of every customer. Number the rows as above, put the whole thing into a <code>WITH</code>, and keep the rows where the number is 1.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">WITH</span> ranked <span class="k">AS</span> (
+  <span class="k">SELECT</span> *, <span class="f">ROW_NUMBER</span>() <span class="k">OVER</span>
+    (<span class="k">PARTITION</span> <span class="k">BY</span> customer_id <span class="k">ORDER</span> <span class="k">BY</span> amount <span class="k">DESC</span>) <span class="k">AS</span> place
+  <span class="k">FROM</span> orders
+)
+<span class="k">SELECT</span> customer_id, day, amount <span class="k">FROM</span> ranked <span class="k">WHERE</span> place = <span class="d">1</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">customer_id  day         amount
+-----------  ----------  ------
+          1  2026-01-03     250
+          2  2026-02-01     300
+          3  2026-02-07     150
+          4  2026-01-12     560</pre></div>
+<h2 id="why-the-database-is-so-quick">Why the database is so quick</h2>
+<p>If a table has a hundred million rows and you ask for one customer, does the database read all of them? It does, unless there is an <dfn id="term-index">index</dfn>. An index is like the one at the back of a book. It is a separate sorted list that tells the database where to find each value. Inside, it is a very wide and shallow tree, a relative of the one in <a href="trees-and-graphs.html">chapter 15</a>, so it finds a value among a hundred million rows with a handful of steps.</p>
+<p>You can ask the database how it is going to answer a question. In this database you put <code>EXPLAIN QUERY PLAN</code> in front.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> orders <span class="k">WHERE</span> customer_id = <span class="d">2</span>;
+<span class="k">CREATE</span> <span class="k">INDEX</span> orders_by_customer <span class="k">ON</span> orders (customer_id);
+<span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> orders <span class="k">WHERE</span> customer_id = <span class="d">2</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">id  parent  notused  detail
+--  ------  -------  -----------
+ 2       0      216  SCAN orders
+id  parent  notused  detail
+--  ------  -------  ------------------------------------------------------------
+ 3       0       61  SEARCH orders USING INDEX orders_by_customer (customer_id=?)</pre></div>
+<p>The word <code>SCAN</code> means that the whole table is read, and <code>SEARCH</code> means that the index is used. You should have an index on the columns that you often search or join by. But don't put one on everything, because each index takes up space, and it has to be updated whenever a row is added.</p>
+<h2 id="all-or-nothing">All or nothing</h2>
+<p>Suppose somebody moves 500 dollars from one account to another. That takes two changes. The first account loses 500 and the second gains 500. If the computer stops between the two, the money is gone. A <dfn id="term-transaction">transaction</dfn> prevents this. You write <code>BEGIN</code>, make your changes, and write <code>COMMIT</code>. Either all of them happen, or none of them do. If you notice a problem on the way, you write <code>ROLLBACK</code>, and everything is as it was before.</p>
+<h2 id="sql-from-python">SQL from Python</h2>
+<p>You will often send a question to a database from a Python program. There is one rule that you must never break. Do not build the question by gluing text together with something that a user typed.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> sqlite3
+db = sqlite3.<span class="f">connect</span>(<span class="s">":memory:"</span>)
+db.<span class="f">execute</span>(<span class="s">"CREATE TABLE users (name TEXT, secret TEXT)"</span>)
+db.<span class="f">execute</span>(<span class="s">"INSERT INTO users VALUES ('Sana', 'blue'), ('Leima', 'red')"</span>)
+
+typed = <span class="s">"x' OR 'a' = 'a"</span>
+
+bad = <span class="s">f"SELECT secret FROM users WHERE name = '{typed}'"</span>
+<span class="f">print</span>(<span class="s">"glued: "</span>, db.<span class="f">execute</span>(bad).<span class="f">fetchall</span>())
+
+good = <span class="s">"SELECT secret FROM users WHERE name = ?"</span>
+<span class="f">print</span>(<span class="s">"passed:"</span>, db.<span class="f">execute</span>(good, (typed,)).<span class="f">fetchall</span>())</code></pre><div class="bar"></div><pre class="out" aria-live="polite">glued:  [('blue',), ('red',)]
+passed: []</pre></div>
+<p>Somebody typed a very odd name. When we glued it into the question, it became a part of the question, and the database handed over the secrets of everybody. This attack is called <dfn id="term-sql-injection">SQL injection</dfn>, and it has cost companies enormous amounts of money. In the second version the question has a gap, marked with <code>?</code>, and the value is handed over separately, so it can only ever be a value. Always use this way.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>For each month, find the total of all orders and the change from the month before. The function <code>substr(day, 1, 7)</code> cuts the month out of a date, and <code>LAG(x) OVER (ORDER BY y)</code> gives you the value of <code>x</code> in the row before.</p>
+
+<div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">SELECT</span> <span class="f">substr</span>(day, <span class="d">1</span>, <span class="d">7</span>) <span class="k">AS</span> month, amount <span class="k">FROM</span> orders;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">month    amount
+-------  ------
+2026-01     250
+2026-01      90
+2026-01     120
+2026-01     560
+2026-02     300
+2026-02      80
+2026-02     150
+2026-02      40</pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">WITH</span> months <span class="k">AS</span> (
+  <span class="k">SELECT</span> <span class="f">substr</span>(day, <span class="d">1</span>, <span class="d">7</span>) <span class="k">AS</span> month, <span class="f">SUM</span>(amount) <span class="k">AS</span> total
+  <span class="k">FROM</span> orders
+  <span class="k">GROUP</span> <span class="k">BY</span> month
+)
+<span class="k">SELECT</span> month, total, total - <span class="f">LAG</span>(total) <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> month) <span class="k">AS</span> change
+<span class="k">FROM</span> months;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">month    total  change
+-------  -----  ------
+2026-01   1020    NULL
+2026-02    570    -450</pre></div>
+<p>The first month has no month before it, so its change is <code>NULL</code>.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is the difference between <code>WHERE</code> and <code>HAVING</code>?</p><ul><li><button type="button" class="opt" data-ok="1"><code>WHERE</code> chooses rows before grouping, and <code>HAVING</code> chooses groups afterwards</button><p class="why" hidden>Yes. So a condition on a sum has to go into <code>HAVING</code>, because the sum doesn't exist before the grouping.</p></li><li><button type="button" class="opt" data-ok="0"><code>WHERE</code> is for numbers and <code>HAVING</code> is for text</button><p class="why" hidden>Both can be used with numbers and with text.</p></li><li><button type="button" class="opt" data-ok="0"><code>HAVING</code> is an older word for <code>WHERE</code></button><p class="why" hidden>They work at different moments. If you swap them, you get an error or a different answer.</p></li></ul></div><div class="q"><p>2. A customer without orders should still appear in the result. Which join do you need?</p><ul><li><button type="button" class="opt" data-ok="0"><code>customers JOIN orders</code></button><p class="why" hidden>An ordinary join keeps only the rows that have a partner, so this customer would vanish.</p></li><li><button type="button" class="opt" data-ok="0"><code>orders LEFT JOIN customers</code></button><p class="why" hidden>This keeps every order. A customer without orders is still missing, because the order table comes first.</p></li><li><button type="button" class="opt" data-ok="1"><code>customers LEFT JOIN orders</code></button><p class="why" hidden>Yes. All rows of the first table are kept, and the columns of the order are filled with NULL.</p></li></ul></div><div class="q"><p>3. Why does <code>WHERE city = NULL</code> find nothing?</p><ul><li><button type="button" class="opt" data-ok="1">A comparison with an unknown value is never true</button><p class="why" hidden>Yes. You need <code>IS NULL</code> to ask whether a value is missing.</p></li><li><button type="button" class="opt" data-ok="0"><code>NULL</code> has to be written in quotation marks</button><p class="why" hidden>Then you would search for the text NULL, which is something else.</p></li><li><button type="button" class="opt" data-ok="0">Rows with missing values are not stored</button><p class="why" hidden>They are stored like all the others. You only have to ask for them in the right way.</p></li></ul></div><div class="q"><p>4. A question on a huge table is slow. It looks for one value in the column <code>email</code>. What do you try first?</p><ul><li><button type="button" class="opt" data-ok="1">Make an index on <code>email</code></button><p class="why" hidden>Yes. Then the database can go straight to the right rows and doesn't have to read the whole table.</p></li><li><button type="button" class="opt" data-ok="0">Use <code>GROUP BY email</code></button><p class="why" hidden>Grouping makes more work, not less.</p></li><li><button type="button" class="opt" data-ok="0">Add <code>LIMIT 1</code> at the end</button><p class="why" hidden>If there is no index, the database may still have to read most of the table before it finds the row.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="inside-the-machine.html"><span>Next chapter</span><b>Memory, caches, processes and threads</b></a><a class="prev" href="problem-patterns.html">Previous: Patterns for solving coding problems</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/sql.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
