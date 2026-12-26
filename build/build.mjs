@@ -4,6 +4,7 @@
    Code cells marked "run", "trace" or "torch" are run with Python and their real
    output is stored in build/outputs, so rebuilding does not need to run them again. */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -85,7 +86,7 @@ function runCells(slug, blocks) {
   const hash = createHash('sha1').update(JSON.stringify(job)).digest('hex').slice(0, 12), file = at('build/outputs', slug + '.json');
   let saved = fs.existsSync(file) ? JSON.parse(read(file)) : {};
   if (saved.hash !== hash) {
-    const r = spawnSync(process.env.PYTHON || 'python3', [at('build/run_cells.py')], { input: JSON.stringify(job), encoding: 'utf8', maxBuffer: 1 << 28 });
+    const r = spawnSync(process.env.PYTHON || 'python3', [at('build/run_cells.py')], { input: JSON.stringify(job), encoding: 'utf8', maxBuffer: 1 << 28, cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'cells-')) });
     if (r.status !== 0) throw new Error(`Python failed in ${slug}\n${r.stderr.slice(-1500)}`);
     saved = { hash, results: JSON.parse(r.stdout) };
     cells.forEach((c, i) => { if (saved.results[i].ok === false && !c.opts.includes('err')) throw new Error(`A cell in ${slug} failed:\n${c.body}\n${saved.results[i].out}`); });

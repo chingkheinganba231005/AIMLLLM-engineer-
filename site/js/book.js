@@ -45,7 +45,7 @@
 
   /* Run buttons. Cells on a page share their variables, so running one also runs
      any earlier cell that has not been run yet. */
-  const cells = $('.cell');
+  const cells = $('.cell[data-kind]');
   let worker, now;
   const here = document.currentScript.src;
   const boot = () => {
