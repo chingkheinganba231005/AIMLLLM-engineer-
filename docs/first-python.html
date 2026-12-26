@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your first Python | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="first-python">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">2</span>Your first Python</h1>
+<p class="needs">Read first: <a href="what-a-computer-does.html">What a computer does when it runs a program</a></p>
+<p>In this chapter you will write your first lines of Python. Every grey box below is a real program that you can run and change. Please run each one, and before you press the button, try to guess what it will print. Guessing first sounds like a small thing, but it is how you find out whether you have understood something or have only read it.</p>
+<h2 id="showing-something-on-the-screen">Showing something on the screen</h2>
+<p>The first thing most people learn is how to make the computer show something.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="s">"Hello"</span>)
+<span class="f">print</span>(<span class="d">7</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Hello
+7</pre></div>
+<p><code>print</code> is a <dfn id="term-function">function</dfn>, which means it is a piece of work that has a name. You ask for the work to be done by writing the name and then a pair of brackets, and inside the brackets you put whatever the function needs. Here <code>print</code> needs to know what to show. Python did the first line, then the second line, and then it stopped because there was nothing left to do.</p>
+<p>The word Hello is inside quotation marks and the 7 is not. The marks tell Python that this is a piece of text and that it should be left alone. If you remove them, Python thinks that Hello is the name of something, goes looking for it, and complains when it can't find it. Try it in the box above so that you have seen the complaint once.</p>
+<h2 id="python-as-a-calculator">Python as a calculator</h2>
+<p>Python can do arithmetic. The signs are mostly the ones you already know, except that people use a star for times and a slash for divide, because those are the signs that were on the keyboard.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="d">3</span> + <span class="d">4</span>)
+<span class="f">print</span>(<span class="d">10</span> - <span class="d">2.5</span>)
+<span class="f">print</span>(<span class="d">6</span> * <span class="d">7</span>)
+<span class="f">print</span>(<span class="d">9</span> / <span class="d">2</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">7
+7.5
+42
+4.5</pre></div>
+<p>There are three more signs that come up often in programming. Two stars mean &quot;to the power of&quot;, so <code>2 ** 5</code> is 2 multiplied by itself five times. A double slash divides and throws away whatever is after the decimal point. The percent sign gives you what is left over after dividing, which is called the <dfn id="term-remainder">remainder</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="d">2</span> ** <span class="d">5</span>)
+<span class="f">print</span>(<span class="d">17</span> // <span class="d">5</span>)
+<span class="f">print</span>(<span class="d">17</span> % <span class="d">5</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">32
+3
+2</pre></div>
+<p>Imagine that you have 17 sweets and five children. Each child gets three sweets, and that is the <code>17 // 5</code>. Two sweets are left on the table, and those are the <code>17 % 5</code>. The remainder looks like a strange thing to want, but programmers use it all the time. For example, a number is even when its remainder after dividing by 2 is zero.</p>
+<p>When a line has several signs in it, Python follows the same order that you learned at school. Powers come first, then times and divide, then plus and minus. You can use brackets to change the order, and it is a good habit to add them whenever you are not sure, because they also help the next person who reads your code.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="d">2</span> + <span class="d">3</span> * <span class="d">4</span>)
+<span class="f">print</span>((<span class="d">2</span> + <span class="d">3</span>) * <span class="d">4</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">14
+20</pre></div>
+<h2 id="giving-names-to-things">Giving names to things</h2>
+<p>A program would not be much use if it forgot every answer as soon as it was worked out. To keep something, you give it a name.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">price = <span class="d">40</span>
+count = <span class="d">3</span>
+bill = price * count
+<span class="f">print</span>(bill)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">120</pre></div>
+<p>A name that refers to a value is called a <dfn id="term-variable">variable</dfn>. The equals sign here does not mean what it means in a maths class. In maths, <code>price = 40</code> says that the two sides are the same. In Python it is an instruction, and it says: work out what is on the right, and then put the name on the left onto the result. This is called <dfn id="term-assignment">assignment</dfn>.</p>
+<p>It helps to picture a value as a parcel and a name as a sticky label. The line <code>price = 40</code> makes a parcel with 40 inside and sticks the label <code>price</code> on it. A label can be taken off one parcel and put on another one later, and this is the reason we call it a variable. The program below does that. Step through it and look at what each name refers to after every line.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln">apples = <span class="d">5</span></span><span class="ln">apples = apples + <span class="d">2</span></span><span class="ln">pears = apples</span><span class="ln">apples = <span class="d">0</span></span><span class="ln"><span class="f">print</span>(apples, pears)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[2,[["",[["apples","5"]]]],0],[3,[["",[["apples","7"]]]],0],[4,[["",[["apples","7"],["pears","7"]]]],0],[5,[["",[["apples","0"],["pears","7"]]]],0],[0,[["",[["apples","0"],["pears","7"]]]],4]],"out":"0 7\n"}</script></div>
+<p>The second line, <code>apples = apples + 2</code>, looks impossible if you read it as maths, since no number is equal to itself plus two. Read it as an instruction and it is quite ordinary. Python first works out the right side, where <code>apples</code> is still 5, and gets 7. Then it moves the label <code>apples</code> onto the 7.</p>
+<p>Look at the end as well. We set <code>apples</code> back to 0, and <code>pears</code> stayed at 7. The line <code>pears = apples</code> did not tie the two names together for ever. It put a second label on the parcel that <code>apples</code> was on at that moment, and when <code>apples</code> moved to another parcel, <code>pears</code> stayed where it was.</p>
+<p>You can choose almost any name you like. A name can use letters, digits and the underscore sign <code>_</code>, but it cannot start with a digit and it cannot contain a space. Python treats capital and small letters as different, so <code>Price</code> and <code>price</code> are two names. Most Python programmers write names in small letters with underscores between the words, like <code>price_per_cup</code>. A clear name is worth the extra typing, because in three weeks you will not remember what <code>x2</code> was.</p>
+<h2 id="different-kinds-of-values">Different kinds of values</h2>
+<p>Every value in Python has a <dfn id="term-type">type</dfn>, which says what kind of thing it is and what you can do with it. You can ask for it with the function <code>type</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="f">type</span>(<span class="d">12</span>))
+<span class="f">print</span>(<span class="f">type</span>(<span class="d">12.5</span>))
+<span class="f">print</span>(<span class="f">type</span>(<span class="s">"twelve"</span>))
+<span class="f">print</span>(<span class="f">type</span>(<span class="k">True</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">&lt;class 'int'&gt;
+&lt;class 'float'&gt;
+&lt;class 'str'&gt;
+&lt;class 'bool'&gt;</pre></div>
+<p>These are the four types you will use most in the beginning. An <code>int</code> (short for integer) is a whole number. A <code>float</code> is a number with a decimal point. A <code>str</code> (short for string) is a piece of text, and it got its name because it is a string of characters, like beads on a thread. A <code>bool</code> can only be <code>True</code> or <code>False</code>, and we will need it in the next chapter to make decisions.</p>
+<p>The type matters because the same sign can do different work for different types.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="d">3</span> + <span class="d">4</span>)
+<span class="f">print</span>(<span class="s">"3"</span> + <span class="s">"4"</span>)
+<span class="f">print</span>(<span class="s">"ha"</span> * <span class="d">3</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">7
+34
+hahaha</pre></div>
+<p>When you add two numbers, you get their sum. When you add two pieces of text, Python joins them, so <code>&quot;3&quot; + &quot;4&quot;</code> gives the text <code>34</code>. And if you mix the two, Python stops, because it can't tell whether you want to add or to join.</p>
+
+<div class="cell" data-kind="py" data-err="1"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">age = <span class="d">18</span>
+<span class="f">print</span>(<span class="s">"I am "</span> + age)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Traceback (most recent call last):
+  File &quot;example.py&quot;, line 2, in &lt;module&gt;
+    print(&quot;I am &quot; + age)
+          ~~~~~~~~^~~~~
+TypeError: can only concatenate str (not &quot;int&quot;) to str</pre></div>
+<p>You can turn one type into another by using the name of the type as a function. <code>str(18)</code> gives the text <code>&quot;18&quot;</code>, <code>int(&quot;18&quot;)</code> gives the number 18, and <code>float(&quot;2.5&quot;)</code> gives 2.5. When a program reads numbers from a file or a web page, they nearly always arrive as text, so you will use <code>int</code> and <code>float</code> on them often.</p>
+<h2 id="putting-values-inside-text">Putting values inside text</h2>
+<p>Joining pieces of text with plus signs gets tiring. There is a nicer way. Put the letter <code>f</code> in front of the quotation marks, and then anything you write inside curly brackets is worked out and put into the text.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">name = <span class="s">"Tombi"</span>
+score = <span class="d">47</span>
+total = <span class="d">60</span>
+<span class="f">print</span>(<span class="s">f"{name} got {score} out of {total}"</span>)
+<span class="f">print</span>(<span class="s">f"That is {score / total} of the marks"</span>)
+<span class="f">print</span>(<span class="s">f"That is {100 * score / total:.1f} percent"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Tombi got 47 out of 60
+That is 0.7833333333333333 of the marks
+That is 78.3 percent</pre></div>
+<p>This is called an f-string. In the last line, the part after the colon says how the number should look, and <code>.1f</code> means one digit after the decimal point. You will see <code>.2f</code> and <code>.4f</code> everywhere in machine learning code, because people print a lot of numbers and nobody wants to read sixteen digits of each.</p>
+<h2 id="why-0-1-0-2-is-not-quite-0-3">Why 0.1 + 0.2 is not quite 0.3</h2>
+<p>Here is something that surprises almost everybody.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="d">0.1</span> + <span class="d">0.2</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0.30000000000000004</pre></div>
+<p>Python hasn't made a mistake in the adding. The trouble starts earlier, when we write down 0.1. Think about writing one third as a decimal. You write 0.3333 and at some point you have to stop, so what you have written is very close to one third, but it is a little too small. A computer has the same problem with one tenth, because it writes numbers with ones and zeros, and in that system one tenth goes on for ever. The computer stores the closest number it can, and the tiny errors show up when you add.</p>
+<p>The error is about one part in a thousand million million, so for most work it does no harm. What you should not do is ask whether two floats are equal, because two sums that ought to give the same answer may differ in the last digit. Ask whether they are very close to each other, and Python has a function for that called <code>math.isclose</code>. In chapter 91 we will open up a float and look at every bit of it, because machine learning engineers save a lot of time and memory by using even less exact numbers on purpose.</p>
+<h2 id="notes-for-people">Notes for people</h2>
+<p>If a line has a <code>#</code> in it, Python ignores everything after that sign. You use this to leave a note for the person who reads your code, and most of the time that person will be you.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">minutes = <span class="d">135</span>
+hours = minutes // <span class="d">60</span>       <span class="c"># whole hours</span>
+left = minutes % <span class="d">60</span>         <span class="c"># minutes that are left over</span>
+<span class="f">print</span>(<span class="s">f"{hours} h {left} min"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">2 h 15 min</pre></div>
+<p>A note like this is called a <dfn id="term-comment">comment</dfn>. Good comments explain why something is done, or say something that the code can't say for itself.</p>
+<h2 id="when-python-complains">When Python complains</h2>
+<p>You will see many error messages, and everybody else who writes programs does too. New programmers often feel that an error message is a telling-off, and they look away from it. It is much better to treat it as a letter from Python that says where it got stuck. Run this one.</p>
+
+<div class="cell" data-kind="py" data-err="1"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">price = <span class="d">40</span>
+<span class="f">print</span>(prise * <span class="d">2</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Traceback (most recent call last):
+  File &quot;example.py&quot;, line 2, in &lt;module&gt;
+    print(prise * 2)
+          ^^^^^
+NameError: name 'prise' is not defined. Did you mean: 'price'?</pre></div>
+<p>Read it from the bottom. The last line tells you what went wrong. <code>NameError</code> is the kind of error, and the words after it say that Python knows nothing called <code>prise</code>. It even suggests the name you may have meant. The lines above the last one tell you where it happened, with the line number and a copy of the line.</p>
+<p>These are the ones you will meet in your first weeks:</p>
+<ul>
+<li><code>NameError</code> means that Python doesn't know the name. Usually it is a spelling mistake, or you used the name before giving it a value.</li>
+<li><code>TypeError</code> means that you tried to do something with a value of the wrong type, like adding text to a number.</li>
+<li><code>ValueError</code> means that the type was right but the value makes no sense there, like <code>int(&quot;hello&quot;)</code>.</li>
+<li><code>SyntaxError</code> means that Python can't even read the line. Look for a bracket or a quotation mark that was opened and never closed, and look at the line above as well, because that is often where it was left open.</li>
+</ul>
+
+<section class="try"><h3>Try it yourself</h3><p>A phone plan costs 98 dollars every month, and there is a joining fee of 150 dollars that you pay once. Write a program that prints how much you pay in total for the first year, and how much that comes to per month, with two digits after the decimal point.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">monthly = <span class="d">98</span>
+joining_fee = <span class="d">150</span>
+<span class="c"># write your lines here</span></code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">year = <span class="d">12</span> * monthly + joining_fee
+<span class="f">print</span>(<span class="s">f"The first year costs {year} dollars"</span>)
+<span class="f">print</span>(<span class="s">f"That is {year / 12:.2f} dollars a month"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">The first year costs 1326 dollars
+That is 110.50 dollars a month</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does this print? <code>x = 10</code>, then <code>x = x - 3</code>, then <code>print(x)</code></p><ul><li><button type="button" class="opt" data-ok="0">An error, because x can't be equal to x minus 3</button><p class="why" hidden>It would be impossible in maths. In Python the equals sign is an instruction to give the name a new value, so it is fine.</p></li><li><button type="button" class="opt" data-ok="1">7</button><p class="why" hidden>Yes. Python works out the right side first, while x is still 10, and then moves the name x onto the result.</p></li><li><button type="button" class="opt" data-ok="0">10</button><p class="why" hidden>The second line gives x a new value. It replaces the old one.</p></li></ul></div><div class="q"><p>2. What is <code>&quot;5&quot; + &quot;5&quot;</code>?</p><ul><li><button type="button" class="opt" data-ok="0">A <code>TypeError</code></button><p class="why" hidden>You get a TypeError when you mix text and a number. Here both sides are text.</p></li><li><button type="button" class="opt" data-ok="0">The number 10</button><p class="why" hidden>The quotation marks make each 5 a piece of text, so nothing is added up. Without the marks you would get 10.</p></li><li><button type="button" class="opt" data-ok="1">The text 55</button><p class="why" hidden>Yes. Both values are text, and adding text joins it.</p></li></ul></div><div class="q"><p>3. What is <code>23 % 5</code>?</p><ul><li><button type="button" class="opt" data-ok="1">3</button><p class="why" hidden>Yes. Five goes into 23 four times, which makes 20, and 3 is left over.</p></li><li><button type="button" class="opt" data-ok="0">4.6</button><p class="why" hidden>That is the result of <code>23 / 5</code>. The percent sign gives only what is left over.</p></li><li><button type="button" class="opt" data-ok="0">4</button><p class="why" hidden>Four is how many times 5 fits into 23, and that would be <code>23 // 5</code>.</p></li></ul></div><div class="q"><p>4. A program stops with <code>NameError: name 'totl' is not defined</code>. What is the first thing to check?</p><ul><li><button type="button" class="opt" data-ok="0">Whether the program has enough memory</button><p class="why" hidden>Running out of memory gives a different error, called MemoryError.</p></li><li><button type="button" class="opt" data-ok="0">Whether the value of <code>totl</code> is too large</button><p class="why" hidden>Python never got as far as a value. It does not know the name at all.</p></li><li><button type="button" class="opt" data-ok="1">Whether the name is spelled in the same way everywhere</button><p class="why" hidden>Yes. Most NameErrors are spelling mistakes, and this one looks like <code>total</code> with a letter missing.</p></li></ul></div><div class="q"><p>5. After <code>a = 3</code>, <code>b = a</code> and <code>a = 8</code>, what is <code>b</code>?</p><ul><li><button type="button" class="opt" data-ok="0">Nothing, because <code>a</code> was taken away from it</button><p class="why" hidden>The label <code>b</code> is still on the 3. Moving <code>a</code> does not take anything away from <code>b</code>.</p></li><li><button type="button" class="opt" data-ok="1">3</button><p class="why" hidden>Yes. <code>b = a</code> put a second label on the 3. Moving the label <code>a</code> to 8 later does not move <code>b</code>.</p></li><li><button type="button" class="opt" data-ok="0">8</button><p class="why" hidden>That would be true if the two names were tied together. They only pointed at the same value for a moment.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Making decisions and repeating work</b></div><a class="prev" href="what-a-computer-does.html">Previous: What a computer does when it runs a program</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
