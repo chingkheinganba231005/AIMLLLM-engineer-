@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory on the GPU | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="cuda-memory">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">88</span> Memory on the GPU</h1>
+<p class="needs">Read first: <a href="first-cuda.html">Your first CUDA programs</a></p>
+<p>The matrix multiplication from the last chapter is correct, and on a good card it uses only a few percent of what the card could do. The reason isn't the calculation. Nearly all of the time, the threads are waiting for numbers from the memory. So if you want to write fast programs for a GPU, you don't have to become clever at calculating. You have to become clever at moving data.</p>
+<p>In this chapter we look at the different kinds of memory, at the way in which you should walk through them, and then we rewrite the multiplication with a method that is used in every serious library.</p>
+<h2 id="which-memory-is-where">Which memory is where</h2>
+<div class="table"><table><thead>
+<tr>
+<th>Memory</th>
+<th>Who can see it</th>
+<th>Size</th>
+<th>Speed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>registers</td>
+<td>one thread</td>
+<td>a few hundred bytes</td>
+<td>at once</td>
+</tr>
+<tr>
+<td>shared memory</td>
+<td>all threads of one block</td>
+<td>up to about 200 KB</td>
+<td>very fast</td>
+</tr>
+<tr>
+<td>global memory</td>
+<td>all threads</td>
+<td>the whole memory of the card</td>
+<td>several hundred steps</td>
+</tr>
+<tr>
+<td>constant memory</td>
+<td>all threads, only for reading</td>
+<td>64 KB</td>
+<td>fast if it is already in the cache</td>
+</tr>
+</tbody>
+</table></div><p>The normal variables in your kernel, such as <code>sum</code>, are in the <dfn id="term-registers">registers</dfn>. Everything that you get from <code>cudaMalloc</code> is <dfn id="term-global-memory">global memory</dfn>, and this is the slow one. The shared memory lies between the two. It is empty at the beginning, and your program decides what comes in.</p>
+<p>There is also something with the misleading name &quot;local memory&quot;. If a thread needs more registers than there are, the compiler puts the surplus into the global memory. It is as slow as everything there, so avoid large arrays inside a kernel.</p>
+<h2 id="reading-in-whole-lines">Reading in whole lines</h2>
+<p>The global memory never delivers a single number. It delivers pieces of 32 bytes, which is enough for eight numbers with 4 bytes each, and the cache works with lines of 128 bytes. When a row of 32 threads reads 32 numbers that lie next to each other, they fit exactly into one line, and everything arrives with one single request. This is called <dfn id="term-coalescing">coalescing</dfn>.</p>
+<p>If the numbers lie far apart, the card has to fetch a new piece for each thread, and most of what arrives is thrown away.</p>
+
+<figure data-fig="coalesce"><div class="stage"></div><figcaption>A row of 32 threads reads from the memory. Each box is one number, and the coloured pieces have to be fetched. Change the distance between the numbers.</figcaption></figure>
+<p>So neighbouring threads should read neighbouring numbers. This has a consequence for the way in which you store your data. Suppose you have a million particles, and each has a position and a mass. In normal programs you would make a structure with four numbers for each particle.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">struct</span> Particle { <span class="k">float</span> x, y, z, mass; };
+Particle particles[N];                <span class="c">// x y z m x y z m x y z m ...</span>
+
+<span class="k">struct</span> Particles {                    <span class="c">// the other way round</span>
+    <span class="k">float</span> x[N], y[N], z[N], mass[N];  <span class="c">// x x x x ... y y y y ...</span>
+};</code></pre></div>
+<p>If a kernel needs only the masses, then in the first form three quarters of everything that is fetched is useless. In the second form, all the masses lie side by side. People call the first one an array of structures and the second one a structure of arrays. For the GPU, the second one is nearly always better.</p>
+<h2 id="using-a-number-more-than-once">Using a number more than once</h2>
+<p>In our matrix multiplication, each thread needs a whole row of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span> and a whole column of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>. With matrices of size <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> there are <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">n^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> threads, and each reads <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">2n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span></span></span></span> numbers. That makes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msup><mi>n</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">2n^3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">2</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span> numbers from the slow memory for <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">n^3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span> multiplications. For <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>4096</mn></mrow><annotation encoding="application/x-tex">n = 4096</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4096</span></span></span></span>, these are 137 billion numbers, although the two matrices together have only 34 million. So each number is fetched 4,096 times.</p>
+<p>The remedy is called <dfn id="term-tiling">tiling</dfn>. We cut the matrices into small squares, for example 32 by 32, and give each block of threads one square of the result. The block fetches one square of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span> and one square of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> into its shared memory. Then all of its threads use these numbers together. After that it fetches the next two squares, and so on.</p>
+
+<figure data-fig="tile"><div class="stage"></div><figcaption>One block calculates one square of the result. In each step it brings one square from A and one from B into the fast memory.</figcaption></figure>
+<p>If the squares are 32 by 32, each number that is fetched is used 32 times. So the slow memory has 32 times less to do, while the number of multiplications stays the same.</p>
+
+<p class="label">These programs need a graphics card from NVIDIA. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/cuda-memory.ipynb">Open this chapter's code in Google Colab</a>, choose a GPU in the menu under "Change runtime type", and run it there.</p><div class="cell static"><p class="label">tiled.cu</p><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+<span class="d">#define T 16                                    // size of a square</span>
+
+<span class="k">__global__</span> <span class="k">void</span> <span class="f">matmul</span>(<span class="k">const</span> <span class="k">float</span>* A, <span class="k">const</span> <span class="k">float</span>* B, <span class="k">float</span>* C, <span class="k">int</span> n) {
+    <span class="k">__shared__</span> <span class="k">float</span> a[T][T], b[T][T];          <span class="c">// one copy for each block</span>
+    <span class="k">int</span> y = threadIdx.y, x = threadIdx.x;
+    <span class="k">int</span> row = blockIdx.y * T + y;
+    <span class="k">int</span> col = blockIdx.x * T + x;
+    <span class="k">float</span> sum = <span class="d">0.0f</span>;
+
+    <span class="k">for</span> (<span class="k">int</span> t = <span class="d">0</span>; t &lt; n / T; t++) {           <span class="c">// go through the squares</span>
+        a[y][x] = A[row * n + (t * T + x)];     <span class="c">// each thread brings one</span>
+        b[y][x] = B[(t * T + y) * n + col];     <span class="c">// number of each square</span>
+        <span class="f">__syncthreads</span>();                        <span class="c">// wait until all are there</span>
+        <span class="k">for</span> (<span class="k">int</span> k = <span class="d">0</span>; k &lt; T; k++)
+            sum += a[y][k] * b[k][x];           <span class="c">// only fast memory</span>
+        <span class="f">__syncthreads</span>();                        <span class="c">// wait before overwriting</span>
+    }
+    C[row * n + col] = sum;
+}
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> n = <span class="d">64</span>;                           <span class="c">// a multiple of T</span>
+    std::vector&lt;<span class="k">float</span>&gt; <span class="f">A</span>(n * n), <span class="f">B</span>(n * n), <span class="f">C</span>(n * n);
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n * n; i++) { A[i] = i % <span class="d">7</span>; B[i] = i % <span class="d">5</span>; }
+    <span class="k">size_t</span> bytes = n * n * <span class="k">sizeof</span>(<span class="k">float</span>);
+    <span class="k">float</span> *dA, *dB, *dC;
+    <span class="f">cudaMalloc</span>(&amp;dA, bytes); <span class="f">cudaMalloc</span>(&amp;dB, bytes); <span class="f">cudaMalloc</span>(&amp;dC, bytes);
+    <span class="f">cudaMemcpy</span>(dA, A.<span class="f">data</span>(), bytes, cudaMemcpyHostToDevice);
+    <span class="f">cudaMemcpy</span>(dB, B.<span class="f">data</span>(), bytes, cudaMemcpyHostToDevice);
+    matmul&lt;&lt;&lt;<span class="f">dim3</span>(n / T, n / T), <span class="f">dim3</span>(T, T)&gt;&gt;&gt;(dA, dB, dC, n);
+    <span class="f">cudaMemcpy</span>(C.<span class="f">data</span>(), dC, bytes, cudaMemcpyDeviceToHost);
+
+    <span class="k">int</span> wrong = <span class="d">0</span>;
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n; i++)
+        <span class="k">for</span> (<span class="k">int</span> j = <span class="d">0</span>; j &lt; n; j++) {
+            <span class="k">float</span> s = <span class="d">0</span>;
+            <span class="k">for</span> (<span class="k">int</span> k = <span class="d">0</span>; k &lt; n; k++) s += A[i * n + k] * B[k * n + j];
+            wrong += s != C[i * n + j];
+        }
+    <span class="f">printf</span>(<span class="s">"%d of %d elements are wrong\n"</span>, wrong, n * n);
+    <span class="f">cudaFree</span>(dA); <span class="f">cudaFree</span>(dB); <span class="f">cudaFree</span>(dC);
+}</code></pre></div>
+<pre class="out">0 of 4096 elements are wrong</pre>
+<p>Let us look at the new things. A variable with <code>__shared__</code> exists once for each block, and all its threads can read and write it. This is the blackboard of the classroom.</p>
+<p>The function <code>__syncthreads()</code> is a meeting point. No thread goes on until all the threads of the block have arrived there. We need it, because a thread uses numbers that other threads have written. Without the first meeting, some threads would read places on the blackboard that nobody has filled in yet. Without the second one, a fast thread could already overwrite a number that a slow one still needs. More about this in the next chapter.</p>
+<h2 id="how-far-can-you-go">How far can you go?</h2>
+<p>Tiling helps in the same way on every level. The large libraries cut the matrices into big squares for the cache of the chip, these into smaller squares for the shared memory, and these again into very small ones for the registers. On top of that they use the tensor cores, which multiply small squares in one go.</p>
+<p>This is a lot of work, and you will hardly ever do it yourself. For a normal matrix multiplication you call the library cuBLAS, which we meet in <a href="gpu-libraries.html">chapter 90</a>. But the idea is worth knowing, because the same thought solves many other problems. The famous FlashAttention is nothing else than tiling for the attention of a transformer, as you will see in <a href="fast-pytorch.html">chapter 92</a>.</p>
+<h2 id="between-the-computer-and-the-card">Between the computer and the card</h2>
+<p>The slowest way of all is the one between the two worlds. The normal memory of a computer can be moved around by the operating system at any time. So before the data can be sent, it has to be copied into a special region that stays where it is. You can ask for such memory yourself. It is called <dfn id="term-pinned-memory">pinned memory</dfn>, and the transport from there is about twice as fast.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">float</span>* h;
+<span class="f">cudaMallocHost</span>(&amp;h, bytes);       <span class="c">// pinned memory on the host</span>
+<span class="f">cudaMemcpy</span>(d, h, bytes, cudaMemcpyHostToDevice);
+<span class="f">cudaFreeHost</span>(h);</code></pre></div>
+<p>In PyTorch you get the same thing with <code>pin_memory=True</code> in the DataLoader. Don't use too much of it, since the system can't use this memory for anything else.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A picture is stored as <code>r g b r g b ...</code>, with one byte for each colour. Your kernel turns it into a grey picture, so it needs all three colours of each pixel. Is a structure of arrays better here? And what about a kernel that only makes the red part brighter?</p>
+<details><summary>Show one answer</summary><p>For the grey picture, it doesn't matter much. All three bytes of each pixel are needed, so nothing that is fetched is wasted. With 32 threads and 3 bytes each, 96 bytes are read, and they lie next to each other.</p>
+<p>For the red part alone, only every third byte is needed, and two thirds of the transport are useless. If all the red values lay in a row, the kernel would need a third of the requests. So there is no layout that is always the best. Ask which parts are used together, and put those next to each other.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Thirty-two threads read 32 numbers that lie next to each other. How often does the card have to go to the slow memory?</p><ul><li><button type="button" class="opt" data-ok="0">Never</button><p class="why" hidden>The numbers have to come from somewhere.</p></li><li><button type="button" class="opt" data-ok="0">32 times</button><p class="why" hidden>This happens if the numbers are far apart from each other.</p></li><li><button type="button" class="opt" data-ok="1">Once, for a line of 128 bytes</button><p class="why" hidden>Yes. This is the best case.</p></li></ul></div><div class="q"><p>2. Who can see a variable with <code>__shared__</code>?</p><ul><li><button type="button" class="opt" data-ok="0">Only one thread</button><p class="why" hidden>This is true for normal variables in a kernel.</p></li><li><button type="button" class="opt" data-ok="1">All threads of the same block</button><p class="why" hidden>Yes. Each block has its own copy.</p></li><li><button type="button" class="opt" data-ok="0">All threads of all blocks</button><p class="why" hidden>For this you need global memory.</p></li></ul></div><div class="q"><p>3. What does tiling improve in a matrix multiplication?</p><ul><li><button type="button" class="opt" data-ok="1">Each number that is fetched from the slow memory is used many times</button><p class="why" hidden>Yes. The number of multiplications stays the same.</p></li><li><button type="button" class="opt" data-ok="0">The matrices need less space</button><p class="why" hidden>They have the same size, and a little shared memory is needed in addition.</p></li><li><button type="button" class="opt" data-ok="0">Fewer multiplications are needed</button><p class="why" hidden>There are exactly as many as before.</p></li></ul></div><div class="q"><p>4. Why does the tiled program need <code>__syncthreads()</code>?</p><ul><li><button type="button" class="opt" data-ok="0">To start the next kernel</button><p class="why" hidden>Kernels are started by the normal program.</p></li><li><button type="button" class="opt" data-ok="1">The threads use numbers that other threads have to bring first</button><p class="why" hidden>Yes. Without the meeting, some would read empty places.</p></li><li><button type="button" class="opt" data-ok="0">To send the result to the computer</button><p class="why" hidden>This is done by <code>cudaMemcpy</code>.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="cuda-sync.html"><span>Next chapter</span><b>Making threads and streams wait for each other</b></a><a class="prev" href="first-cuda.html">Previous: Your first CUDA programs</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/cuda-memory.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
