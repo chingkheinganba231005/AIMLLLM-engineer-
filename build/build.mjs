@@ -182,7 +182,7 @@ function buildHome() {
   write(at('index.html'), home.replace('<head>', '<head><base href="docs/">'));
   write(at('.nojekyll'), '');
   const seen = new Map();
-  for (const c of chapters.filter(c => c.ready)) for (const [t, id] of JSON.parse(read(at('build/terms', c.slug + '.json')))) if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), [t, c, id]);
+  for (const c of chapters.filter(c => c.ready && fs.existsSync(at('build/terms', c.slug + '.json')))) for (const [t, id] of JSON.parse(read(at('build/terms', c.slug + '.json')))) if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), [t, c, id]);
   const list = [...seen.values()].sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()));
   write(at('docs/terms.html'), shell({
     title: 'Index of terms | ' + book.title,
@@ -192,6 +192,7 @@ function buildHome() {
 
 function copyAssets() {
   for (const f of ['css/book.css', 'js/highlight.js', 'js/figure.js', 'js/book.js', 'js/home.js', 'js/py-worker.js', 'py/support.py']) write(at('docs', f), read(at('site', f)));
+  fs.cpSync(at('site/data'), at('docs/data'), { recursive: true });
   const font = (pkg, from, to) => { fs.mkdirSync(at('docs/fonts'), { recursive: true }); fs.copyFileSync(at('node_modules/@fontsource-variable', pkg, 'files', from), at('docs/fonts', to)); };
   font('literata', 'literata-latin-wght-normal.woff2', 'literata.woff2'); font('literata', 'literata-latin-wght-italic.woff2', 'literata-italic.woff2');
   font('atkinson-hyperlegible-next', 'atkinson-hyperlegible-next-latin-wght-normal.woff2', 'atkinson-next.woff2'); font('atkinson-hyperlegible-mono', 'atkinson-hyperlegible-mono-latin-wght-normal.woff2', 'atkinson-mono.woff2');
