@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classes and objects | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="classes">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">7</span> Classes and objects</h1>
+<p class="needs">Read first: <a href="text-files-errors.html">Text, files and errors</a></p>
+<p>Think of everything your phone knows about one song. It has a title, a singer, a length and a number that says how often you have played it. There are also things that you can do with a song, such as play it, pause it or add it to a playlist. The facts and the actions belong together, and it would be awkward to keep them in separate places.</p>
+<p>A <dfn id="term-class">class</dfn> lets you describe such a thing once, with its facts and its actions, and after that you can make as many of them as you like. Python itself is full of classes. Every string and every list you have used was made from a class, and the methods like <code>append</code> and <code>split</code> are the actions that the class describes. In machine learning, a model is almost always written as a class, because it has facts to remember (the numbers it has learned) and things to do (making a prediction).</p>
+<h2 id="a-form-and-the-filled-in-copies">A form and the filled-in copies</h2>
+<p>Imagine an office with a printed form for bank accounts. The form has a line for the owner's name and a line for the balance. The form itself is not an account. When somebody opens an account, the clerk takes a fresh copy and fills it in, and from then on that copy is changed whenever money comes in or goes out. The class is the form, and each filled-in copy is called an <dfn id="term-object">object</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Account:
+    <span class="k">def</span> <span class="f">__init__</span>(self, owner, balance=<span class="d">0</span>):
+        self.owner = owner
+        self.balance = balance
+
+    <span class="k">def</span> <span class="f">deposit</span>(self, amount):
+        self.balance = self.balance + amount
+
+    <span class="k">def</span> <span class="f">report</span>(self):
+        <span class="f">print</span>(<span class="s">f"{self.owner} has {self.balance}"</span>)
+
+a = <span class="f">Account</span>(<span class="s">"Leima"</span>, <span class="d">100</span>)
+b = <span class="f">Account</span>(<span class="s">"Sana"</span>)
+a.<span class="f">deposit</span>(<span class="d">50</span>)
+a.<span class="f">report</span>()
+b.<span class="f">report</span>()</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Leima has 150
+Sana has 0</pre></div>
+<p>There is a lot that is new here, so let us go through it slowly.</p>
+<p>The functions inside the class are its methods. The one with the odd name <code>__init__</code> is run by Python every time a new object is made, and its job is to fill in the form. When you write <code>Account(&quot;Leima&quot;, 100)</code>, Python makes an empty object and calls <code>__init__</code> with it, together with the name and the 100.</p>
+<p>The first parameter of every method is called <code>self</code>, and it stands for the object that the method was called on. When you write <code>a.deposit(50)</code>, Python runs <code>deposit</code> with <code>self</code> being <code>a</code> and <code>amount</code> being 50. When you write <code>b.report()</code>, <code>self</code> is <code>b</code>. This is how one piece of code can work for a thousand accounts.</p>
+<p>The names with <code>self.</code> in front, such as <code>self.balance</code>, are kept inside the object. They are called <dfn id="term-attributes">attributes</dfn>. A normal local variable disappears when the function ends, but an attribute stays as long as the object is there, so the object remembers its balance from one call to the next.</p>
+<p>Step through a shorter version and watch the two objects change.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln"><span class="k">class</span> Account:</span><span class="ln">    <span class="k">def</span> <span class="f">__init__</span>(self, owner):</span><span class="ln">        self.owner = owner</span><span class="ln">        self.balance = <span class="d">0</span></span><span class="ln"> </span><span class="ln">    <span class="k">def</span> <span class="f">deposit</span>(self, amount):</span><span class="ln">        self.balance += amount</span><span class="ln"> </span><span class="ln">a = <span class="f">Account</span>(<span class="s">"Leima"</span>)</span><span class="ln">b = <span class="f">Account</span>(<span class="s">"Sana"</span>)</span><span class="ln">a.<span class="f">deposit</span>(<span class="d">50</span>)</span><span class="ln">b.<span class="f">deposit</span>(<span class="d">20</span>)</span><span class="ln">a.<span class="f">deposit</span>(<span class="d">5</span>)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[1,[["",[]],["Account",[]]],0],[2,[["",[]],["Account",[]]],0],[6,[["",[]],["Account",[]]],0],[6,[["",[]],["Account",[]]],0,"None"],[9,[["",[]]],0],[3,[["",[]],["__init__",[["self","Account()"],["owner","'Leima'"]]]],0],[4,[["",[]],["__init__",[["self","Account(owner='Leima')"],["owner","'Leima'"]]]],0],[4,[["",[]],["__init__",[["self","Account(owner='Leima', balance=0)"],["owner","'Leima'"]]]],0,"None"],[10,[["",[["a","Account(owner='Leima', balance=0)"]]]],0],[3,[["",[["a","Account(owner='Leima', balance=0)"]]],["__init__",[["self","Account()"],["owner","'Sana'"]]]],0],[4,[["",[["a","Account(owner='Leima', balance=0)"]]],["__init__",[["self","Account(owner='Sana')"],["owner","'Sana'"]]]],0],[4,[["",[["a","Account(owner='Leima', balance=0)"]]],["__init__",[["self","Account(owner='Sana', balance=0)"],["owner","'Sana'"]]]],0,"None"],[11,[["",[["a","Account(owner='Leima', balance=0)"],["b","Account(owner='Sana', balance=0)"]]]],0],[7,[["",[["a","Account(owner='Leima', balance=0)"],["b","Account(owner='Sana', balance=0)"]]],["deposit",[["self","Account(owner='Leima', balance=0)"],["amount","50"]]]],0],[7,[["",[["a","Account(owner='Leima', balance=50)"],["b","Account(owner='Sana', balance=0)"]]],["deposit",[["self","Account(owner='Leima', balance=50)"],["amount","50"]]]],0,"None"],[12,[["",[["a","Account(owner='Leima', balance=50)"],["b","Account(owner='Sana', balance=0)"]]]],0],[7,[["",[["a","Account(owner='Leima', balance=50)"],["b","Account(owner='Sana', balance=0)"]]],["deposit",[["self","Account(owner='Sana', balance=0)"],["amount","20"]]]],0],[7,[["",[["a","Account(owner='Leima', balance=50)"],["b","Account(owner='Sana', balance=20)"]]],["deposit",[["self","Account(owner='Sana', balance=20)"],["amount","20"]]]],0,"None"],[13,[["",[["a","Account(owner='Leima', balance=50)"],["b","Account(owner='Sana', balance=20)"]]]],0],[7,[["",[["a","Account(owner='Leima', balance=50)"],["b","Account(owner='Sana', balance=20)"]]],["deposit",[["self","Account(owner='Leima', balance=50)"],["amount","5"]]]],0],[7,[["",[["a","Account(owner='Leima', balance=55)"],["b","Account(owner='Sana', balance=20)"]]],["deposit",[["self","Account(owner='Leima', balance=55)"],["amount","5"]]]],0,"None"],[0,[["",[["a","Account(owner='Leima', balance=55)"],["b","Account(owner='Sana', balance=20)"]]]],0]],"out":""}</script></div>
+<figure data-fig="objects"><div class="stage"></div><figcaption>One class and the objects made from it. Every object has the same lines on its form, but the values are its own. Tap an object to put 10 into it.</figcaption></figure>
+<h2 id="why-this-is-better-than-loose-variables">Why this is better than loose variables</h2>
+<p>You could do all of this with dictionaries and ordinary functions, and for a small program that is fine. The advantage of a class shows when the program grows. All the code that is allowed to change a balance is in one place. If the bank decides that nobody may take out more than they have, you add the rule in one method, and it holds for the whole program.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Account:
+    <span class="k">def</span> <span class="f">__init__</span>(self, owner, balance=<span class="d">0</span>):
+        self.owner = owner
+        self.balance = balance
+
+    <span class="k">def</span> <span class="f">withdraw</span>(self, amount):
+        <span class="k">if</span> amount &gt; self.balance:
+            <span class="k">raise</span> <span class="f">ValueError</span>(<span class="s">f"{self.owner} has only {self.balance}"</span>)
+        self.balance -= amount
+
+a = <span class="f">Account</span>(<span class="s">"Leima"</span>, <span class="d">100</span>)
+a.<span class="f">withdraw</span>(<span class="d">30</span>)
+<span class="f">print</span>(a.balance)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">70</pre></div>
+<p>Another advantage is that the people who use your class don't need to know how it works inside. They can read the names of the methods and get on with their work, in the same way that you use <code>append</code> without knowing how a list is stored.</p>
+<h2 id="teaching-your-objects-to-behave-like-python-s-own">Teaching your objects to behave like Python's own</h2>
+<p>If you print an object, you get something ugly like <code>&lt;__main__.Account object at 0x7f...&gt;</code>. Python doesn't know what you would like to see, so you have to tell it. There is a set of methods with two underscores on each side of the name, and Python calls them at special moments.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Playlist:
+    <span class="k">def</span> <span class="f">__init__</span>(self, songs):
+        self.songs = songs
+
+    <span class="k">def</span> <span class="f">__repr__</span>(self):
+        <span class="k">return</span> <span class="s">f"Playlist of {len(self.songs)} songs"</span>
+
+    <span class="k">def</span> <span class="f">__len__</span>(self):
+        <span class="k">return</span> <span class="f">len</span>(self.songs)
+
+    <span class="k">def</span> <span class="f">__getitem__</span>(self, i):
+        <span class="k">return</span> self.songs[i]
+
+p = <span class="f">Playlist</span>([<span class="s">"Sanaleibak"</span>, <span class="s">"Yaosang"</span>, <span class="s">"Thabal"</span>])
+<span class="f">print</span>(p)
+<span class="f">print</span>(<span class="f">len</span>(p))
+<span class="f">print</span>(p[<span class="d">1</span>])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Playlist of 3 songs
+3
+Yaosang</pre></div>
+<p><code>print(p)</code> uses <code>__repr__</code>, <code>len(p)</code> uses <code>__len__</code>, and <code>p[1]</code> uses <code>__getitem__</code>. Later on, when you write a dataset for PyTorch, you will write a class with exactly those last two methods, and PyTorch will use them to find out how many examples there are and to fetch them one by one.</p>
+<p>Another one that you will meet is <code>__call__</code>. If a class has it, you can use its objects as if they were functions. This is how PyTorch lets you write <code>model(x)</code>, even though <code>model</code> is an object.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Adder:
+    <span class="k">def</span> <span class="f">__init__</span>(self, n):
+        self.n = n
+
+    <span class="k">def</span> <span class="f">__call__</span>(self, x):
+        <span class="k">return</span> x + self.n
+
+add_five = <span class="f">Adder</span>(<span class="d">5</span>)
+<span class="f">print</span>(<span class="f">add_five</span>(<span class="d">10</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">15</pre></div>
+<h2 id="a-class-that-builds-on-another-one">A class that builds on another one</h2>
+<p>Sometimes one thing is a special kind of another thing. A savings account is an account that also earns interest. You don't want to write all the account code a second time, so you let the new class take over everything from the old one, and then you add what is different. This is called <dfn id="term-inheritance">inheritance</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> <span class="f">Savings</span>(Account):
+    <span class="k">def</span> <span class="f">__init__</span>(self, owner, balance=<span class="d">0</span>, rate=<span class="d">0.03</span>):
+        <span class="f">super</span>().<span class="f">__init__</span>(owner, balance)
+        self.rate = rate
+
+    <span class="k">def</span> <span class="f">add_interest</span>(self):
+        self.balance += self.balance * self.rate
+
+s = <span class="f">Savings</span>(<span class="s">"Tomba"</span>, <span class="d">200</span>)
+s.<span class="f">withdraw</span>(<span class="d">100</span>)
+s.<span class="f">add_interest</span>()
+<span class="f">print</span>(s.balance)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">103.0</pre></div>
+<p>The name in brackets after <code>class Savings</code> says which class it builds on. <code>Savings</code> never mentions <code>withdraw</code>, but it has it, because it got it from <code>Account</code>. The line with <code>super()</code> calls the <code>__init__</code> of the older class, so that the owner and the balance are filled in as before. If you forget that line, the object has no balance, and the first method that needs one will fail. Many people have spent time looking for a strange error in their neural network that came from a missing <code>super().__init__()</code>.</p>
+<p>If the new class has a method with the same name as one in the old class, the new one is used. This makes something useful possible. You can write several classes that all have a method with the same name, and then the rest of the program doesn't need to know which one it is dealing with.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> AlwaysMean:
+    <span class="k">def</span> <span class="f">fit</span>(self, y):
+        self.guess = <span class="f">sum</span>(y) / <span class="f">len</span>(y)
+    <span class="k">def</span> <span class="f">predict</span>(self):
+        <span class="k">return</span> self.guess
+
+<span class="k">class</span> AlwaysLast:
+    <span class="k">def</span> <span class="f">fit</span>(self, y):
+        self.guess = y[-<span class="d">1</span>]
+    <span class="k">def</span> <span class="f">predict</span>(self):
+        <span class="k">return</span> self.guess
+
+<span class="k">for</span> model <span class="k">in</span> [<span class="f">AlwaysMean</span>(), <span class="f">AlwaysLast</span>()]:
+    model.<span class="f">fit</span>([<span class="d">10</span>, <span class="d">12</span>, <span class="d">17</span>])
+    <span class="f">print</span>(<span class="f">type</span>(model).__name__, model.<span class="f">predict</span>())</code></pre><div class="bar"></div><pre class="out" aria-live="polite">AlwaysMean 13.0
+AlwaysLast 17</pre></div>
+<p>These are two very simple models that try to guess the next number. The loop treats both of them in the same way, because both have <code>fit</code> and <code>predict</code>. The library scikit-learn, which you will use in part 3, has more than a hundred models, and nearly all of them have these two methods. Once you know how to use one, you know how to use the rest.</p>
+<p>Inheritance is easy to overdo. If you find yourself building a class on a class on a class, it becomes hard to see where anything comes from. Often it is better for an object to have another object as one of its attributes. A car has an engine, and it isn't a kind of engine.</p>
+<h2 id="a-shorter-way-for-plain-records">A shorter way for plain records</h2>
+<p>Many classes only hold a few values together, and writing the <code>__init__</code> for them is dull work. Python can write it for you.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+<span class="d">@dataclass</span>
+<span class="k">class</span> Settings:
+    learning_rate: float = <span class="d">0.001</span>
+    batch_size: int = <span class="d">32</span>
+    epochs: int = <span class="d">10</span>
+
+s = <span class="f">Settings</span>(batch_size=<span class="d">64</span>)
+<span class="f">print</span>(s)
+<span class="f">print</span>(s.epochs)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Settings(learning_rate=0.001, batch_size=64, epochs=10)
+10</pre></div>
+<p>The word after each colon says which type the value should have, and the value after the equals sign is used when you don't give one. You also get a sensible <code>__repr__</code> for free. The settings of a training run are often kept in a class like this, because a misspelled name gives an error straight away, while a misspelled key in a dictionary may go unnoticed.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Write a class <code>Counter2</code> that counts things. It should have a method <code>add(thing)</code>, and a method <code>most_common()</code> that returns the thing that was added most often. Then use it to find the most common letter in a sentence.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Counter2:
+    <span class="k">def</span> <span class="f">__init__</span>(self):
+        self.counts = {}
+    <span class="c"># your methods here</span></code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Counter2:
+    <span class="k">def</span> <span class="f">__init__</span>(self):
+        self.counts = {}
+
+    <span class="k">def</span> <span class="f">add</span>(self, thing):
+        self.counts[thing] = self.counts.<span class="f">get</span>(thing, <span class="d">0</span>) + <span class="d">1</span>
+
+    <span class="k">def</span> <span class="f">most_common</span>(self):
+        best = <span class="k">None</span>
+        <span class="k">for</span> thing, n <span class="k">in</span> self.counts.<span class="f">items</span>():
+            <span class="k">if</span> best <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> n &gt; self.counts[best]:
+                best = thing
+        <span class="k">return</span> best
+
+c = <span class="f">Counter2</span>()
+<span class="k">for</span> letter <span class="k">in</span> <span class="s">"the rain in spain"</span>:
+    <span class="k">if</span> letter != <span class="s">" "</span>:
+        c.<span class="f">add</span>(letter)
+<span class="f">print</span>(c.<span class="f">most_common</span>(), c.counts[c.<span class="f">most_common</span>()])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">i 3</pre></div>
+<p>Python already has a class like this, called <code>collections.Counter</code>, and in your own work you should use that one.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is <code>self</code> in a method?</p><ul><li><button type="button" class="opt" data-ok="0">A copy of the object, so that the original is safe</button><p class="why" hidden>It is the object itself. That is why a change to <code>self.balance</code> is still there after the method has ended.</p></li><li><button type="button" class="opt" data-ok="0">The class that the method was written in</button><p class="why" hidden>The class is the form. <code>self</code> is one of the filled-in copies.</p></li><li><button type="button" class="opt" data-ok="1">The object that the method was called on</button><p class="why" hidden>Yes. In <code>a.deposit(50)</code>, <code>self</code> is <code>a</code>, so the method changes the balance of <code>a</code> and of nobody else.</p></li></ul></div><div class="q"><p>2. When does Python run <code>__init__</code>?</p><ul><li><button type="button" class="opt" data-ok="0">Once, when Python reads the class</button><p class="why" hidden>Reading the class only teaches Python what the form looks like. No object exists yet.</p></li><li><button type="button" class="opt" data-ok="1">Every time a new object is made</button><p class="why" hidden>Yes. It fills in the attributes of the fresh object.</p></li><li><button type="button" class="opt" data-ok="0">Every time a method is called on the object</button><p class="why" hidden>If it did, the balance would be set back to its first value again and again.</p></li></ul></div><div class="q"><p>3. A class <code>B(A)</code> has no <code>save</code> method, but <code>A</code> has one. What does <code>B().save()</code> do?</p><ul><li><button type="button" class="opt" data-ok="0">It gives an error, because <code>B</code> has no <code>save</code></button><p class="why" hidden>Python looks in <code>B</code> first, doesn't find it, and then looks in <code>A</code>.</p></li><li><button type="button" class="opt" data-ok="0">It makes an object of <code>A</code> and saves that one</button><p class="why" hidden>No second object is made. The method from <code>A</code> runs with the <code>B</code> object as <code>self</code>.</p></li><li><button type="button" class="opt" data-ok="1">It runs the <code>save</code> method from <code>A</code></button><p class="why" hidden>Yes. A class gets all the methods of the class it builds on, unless it has its own version.</p></li></ul></div><div class="q"><p>4. Which method lets you write <code>len(thing)</code> for your own objects?</p><ul><li><button type="button" class="opt" data-ok="0"><code>__getitem__</code></button><p class="why" hidden>That one is for square brackets, as in <code>thing[0]</code>.</p></li><li><button type="button" class="opt" data-ok="0"><code>length</code></button><p class="why" hidden>You may write such a method, but <code>len()</code> will not know about it.</p></li><li><button type="button" class="opt" data-ok="1"><code>__len__</code></button><p class="why" hidden>Yes. Python calls it whenever somebody uses <code>len</code> on the object.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>The Python you will meet in machine learning code</b></div><a class="prev" href="text-files-errors.html">Previous: Text, files and errors</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/classes.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

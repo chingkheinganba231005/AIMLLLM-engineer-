@@ -158,7 +158,7 @@ function buildChapter(c) {
   const nav = `<nav class="after">${next ? (next.ready ? `<a class="nextlink" href="${next.slug}.html"><span>Next chapter</span><b>${esc(next.title)}</b></a>` : `<div class="nextlink"><span>Next chapter, coming soon</span><b>${esc(next.title)}</b></div>`) : '<a class="nextlink" href="index.html"><span>You have reached the end</span><b>Back to the contents</b></a>'}${prev ? `<a class="prev" href="${prev.slug}.html">Previous: ${esc(prev.title)}</a>` : ''}</nav>`;
   write(at('docs', c.slug + '.html'), shell({
     title: `${c.title} | ${book.title}`, slug: c.slug, math: html.includes('class="katex'), scripts: hasJs ? ['c/' + c.slug] : [],
-    body: `<header class="top"><a href="index.html">Contents</a></header>\n<main>\n<h1><span class="n">${c.n}</span>${esc(c.title)}</h1>\n${needs.length ? `<p class="needs">Read first: ${needs.map(k => (k.ready ? `<a href="${k.slug}.html">${esc(k.title)}</a>` : esc(k.title))).join(', ')}</p>` : ''}\n${html}\n</main>\n${nav}`,
+    body: `<header class="top"><a href="index.html">Contents</a></header>\n<main>\n<h1><span class="n">${c.n}</span> ${esc(c.title)}</h1>\n${needs.length ? `<p class="needs">Read first: ${needs.map(k => (k.ready ? `<a href="${k.slug}.html">${esc(k.title)}</a>` : esc(k.title))).join(', ')}</p>` : ''}\n${html}\n</main>\n${nav}`,
   }));
   write(at('build/terms', c.slug + '.json'), JSON.stringify(page.terms));
   if (page.torch) {
@@ -174,7 +174,7 @@ function buildHome() {
   const parts = book.parts.map((p, i) => `<section class="part"><h2>Part ${i + 1}. ${esc(p.title)}</h2><p>${esc(p.about)}</p><ul class="toc">${chapters.filter(c => c.part === i).map(c => (c.ready ? `<li data-slug="${c.slug}" data-n="${c.n}"><span class="n">${c.n}</span><a href="${c.slug}.html">${esc(c.title)}</a></li>` : `<li class="soon"><span class="n">${c.n}</span><span>${esc(c.title)}</span></li>`)).join('')}</ul></section>`).join('\n');
   const home = shell({
     title: book.title, cls: 'home', scripts: ['home'],
-    body: `<main>\n<h1>${esc(book.title)}</h1>\n${md.render(book.intro)}\n<figure data-fig="home"><div class="stage"></div><figcaption>${esc(book.figure)}</figcaption></figure>\n${first ? `<p class="start"><a href="${first.slug}.html">Start with chapter ${first.n}</a></p>` : ''}\n${parts}\n<p style="margin-top:3rem"><a href="terms.html">Index of terms</a></p>\n</main>`,
+    body: `<main>\n<h1>${esc(book.title)}</h1>\n${md.render(book.intro)}\n${first ? `<p class="start"><a href="${first.slug}.html">Start with chapter ${first.n}</a></p>` : ''}\n<figure data-fig="home"><div class="stage"></div><figcaption>${esc(book.figure)}</figcaption></figure>\n${parts}\n<p style="margin-top:3rem"><a href="terms.html">Index of terms</a></p>\n</main>`,
   });
   write(at('docs/index.html'), home);
   // GitHub Pages serves the top folder of the repository, so the contents page lives there too.
