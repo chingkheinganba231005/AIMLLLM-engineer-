@@ -1,0 +1,1 @@
+{"hash":"8d39c3ebd928","results":[{"ok":true,"out":"(0.804, 0.936)\n(0.863, 0.877)"},{"ok":true,"out":"median: 5.5\nrange: [ 3.5 10.5]"},{"ok":true,"out":""},{"ok":true,"out":"bootstrap: [0.68 0.9 ]\nformula:   0.689 0.911"}]}
