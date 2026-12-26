@@ -63,7 +63,7 @@ There are two reasons why logarithms are so useful for us. The first is that the
 
 $$\log(a \cdot b) = \log a + \log b$$
 
-A logarithm turns a multiplication into an addition. Now think about a language model that gives every word in a text a probability. The probability of the whole text is the product of a thousand numbers, each smaller than one. The result is so tiny that a computer can't store it and rounds it to zero. If you add the logarithms, you get an ordinary number such as −3,200, and nothing is lost.
+A logarithm turns a multiplication into an addition. Now think about a language model that gives every word in a text a probability. The probability of the whole text is the product of a thousand numbers, each smaller than one. The result is so tiny that a computer can't store it and rounds it to zero. If you add the logarithms, you get an ordinary number such as −3,000, and nothing is lost.
 
 ```py run
 import math

@@ -108,9 +108,8 @@ input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--pen
 input[type=range]::-moz-range-track{height:3px;background:var(--pencil);border-radius:2px}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9.5px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--ink)}
 input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--ink)}
-.pick{display:flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden}
-.pick button{background:none;border:0;border-right:1.5px solid var(--ink);padding:.45rem .8rem;cursor:pointer;font-size:.86rem;line-height:1.2}
-.pick button:last-child{border-right:0}
+.pick{display:flex;flex-wrap:wrap;gap:.4rem}
+.pick button{background:var(--paper);border:1.5px solid var(--ink);border-radius:5px;padding:.45rem .75rem;cursor:pointer;font-size:.86rem;line-height:1.2;touch-action:manipulation}
 .pick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .controls input[type=text]{flex:1 1 100%;font:inherit;font-size:1rem;color:inherit;background:var(--paper);border:1.5px solid var(--pencil);border-radius:5px;padding:.5rem .7rem;min-width:0}
 .note{max-width:30rem;margin:.7rem auto 0;font-family:var(--sans);font-size:.92rem;line-height:1.5;min-height:1.5em}
