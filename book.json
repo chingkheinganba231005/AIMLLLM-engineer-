@@ -1,0 +1,161 @@
+{
+  "title": "AI and machine learning engineering, starting from zero",
+  "repo": "chingkheinganba231005/AIMLLLM-engineer-",
+  "site": "https://chingkheinganba231005.github.io/AIMLLLM-engineer-/",
+  "about": "A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.",
+  "intro": "This book begins with what a computer does when it runs a program, and it ends with training and serving large language models on many GPUs. You don't need to know any programming or any maths before you open it. What you do need is to read it in order, because every chapter is built on the ones before it.\n\nTake your time with it. Most pages have code that you can change and run inside the page, and most figures move when you touch them, so please play with them before you read on. At the end of each chapter there are a few questions. If you get one wrong, the answer tells you why, and it is usually a sign that one part of the chapter deserves a second reading.",
+  "figure": "Move any blue point with your finger or mouse. The amber line keeps looking for the place where the red gaps are smallest, and that small search is what most of machine learning is made of.",
+  "parts": [
+    {
+      "title": "Programming",
+      "about": "Python from the first line, and then the everyday tools and ideas that working programmers use.",
+      "chapters": [
+        ["what-a-computer-does", "What a computer does when it runs a program"],
+        ["first-python", "Your first Python"],
+        ["decisions-and-loops", "Making decisions and repeating work"],
+        ["functions", "Functions"],
+        ["collections", "Lists, dictionaries, sets and tuples"],
+        ["text-files-errors", "Text, files and errors"],
+        ["classes", "Classes and objects"],
+        ["more-python", "The Python you will meet in machine learning code"],
+        ["projects-and-tests", "Setting up a real project and testing it"],
+        ["terminal", "The terminal, Linux and SSH"],
+        ["git", "Git and GitHub"],
+        ["speed-of-programs", "Why some programs are slow"],
+        ["stacks-queues-hashing", "Stacks, queues, linked lists and hash tables"],
+        ["trees-and-graphs", "Trees, heaps and graphs"],
+        ["recursion-and-dp", "Recursion and dynamic programming"],
+        ["problem-patterns", "Patterns for solving coding problems"],
+        ["sql", "Asking a database questions with SQL"],
+        ["inside-the-machine", "Memory, caches, processes and threads"],
+        ["async-and-profiling", "Waiting well, and finding the slow part"],
+        ["networks", "How computers talk to each other"]
+      ]
+    },
+    {
+      "title": "Maths",
+      "about": "The algebra, calculus and probability that machine learning is written in, taught from the beginning.",
+      "chapters": [
+        ["functions-and-graphs", "Functions, graphs and the signs used in maths"],
+        ["vectors", "Vectors"],
+        ["matrices", "Matrices"],
+        ["solving-equations", "Solving equations with matrices"],
+        ["eigenvectors-and-svd", "Eigenvectors and the SVD"],
+        ["derivatives", "Derivatives, or how steep a curve is"],
+        ["gradients", "Gradients and the chain rule"],
+        ["gradient-descent", "Gradient descent"],
+        ["probability", "Probability"],
+        ["distributions", "Random numbers and their distributions"],
+        ["bayes-and-likelihood", "Bayes' rule and maximum likelihood"],
+        ["statistics", "Learning about many from a few"],
+        ["hypothesis-tests", "Hypothesis tests and A/B tests"],
+        ["information", "Entropy, cross-entropy and KL divergence"]
+      ]
+    },
+    {
+      "title": "Classical machine learning and data",
+      "about": "How a program can learn from a table of examples, and how to find out whether it has really learned anything.",
+      "chapters": [
+        ["numpy", "NumPy"],
+        ["pandas", "Tables of data with pandas"],
+        ["learning-from-data", "What it means for a machine to learn"],
+        ["linear-regression", "Linear regression"],
+        ["logistic-regression", "Logistic regression"],
+        ["overfitting", "Overfitting and how to catch it"],
+        ["metrics", "Measuring how good a model is"],
+        ["features-and-leakage", "Preparing features without cheating"],
+        ["decision-trees", "Decision trees and random forests"],
+        ["boosting", "Gradient boosting and XGBoost"],
+        ["three-more-models", "Nearest neighbours, naive Bayes and support vector machines"],
+        ["clustering", "Finding groups in data"],
+        ["pca", "Squeezing many columns into a few"],
+        ["data-pipelines", "Moving large amounts of data"]
+      ]
+    },
+    {
+      "title": "Deep learning",
+      "about": "Neural networks, built by hand first and then with PyTorch, up to the transformer and beyond.",
+      "chapters": [
+        ["neural-networks", "From one neuron to a network"],
+        ["backpropagation", "Backpropagation"],
+        ["pytorch", "PyTorch"],
+        ["optimisers", "Optimisers and learning rate schedules"],
+        ["healthy-training", "Keeping a deep network healthy"],
+        ["cnn", "Convolutional networks"],
+        ["rnn", "Recurrent networks"],
+        ["attention", "Attention"],
+        ["transformer", "The transformer"],
+        ["diffusion", "Diffusion models"],
+        ["debugging-training", "When training goes wrong"],
+        ["reading-papers", "Reading a paper and reproducing it"]
+      ]
+    },
+    {
+      "title": "Large language models",
+      "about": "How a model like the one behind ChatGPT is made, adjusted, tested and put to work.",
+      "chapters": [
+        ["tokenisation", "Cutting text into tokens"],
+        ["embeddings-and-position", "Embeddings and position"],
+        ["build-a-gpt", "Building a small GPT"],
+        ["generating-text", "Generating text and the KV cache"],
+        ["modern-llms", "What modern language models changed"],
+        ["pretraining-data", "Where the training text comes from"],
+        ["scaling-laws", "Scaling laws and the cost of training"],
+        ["fine-tuning", "Fine-tuning, LoRA and QLoRA"],
+        ["preferences", "Learning from preferences and rewards"],
+        ["distillation", "Teaching a small model from a big one"],
+        ["prompting", "Prompts, structured output and tool calls"],
+        ["rag", "Giving a model your documents"],
+        ["agents", "Agents, memory and MCP"],
+        ["evals", "Testing language model applications"],
+        ["llm-safety", "Guardrails and prompt injection"]
+      ]
+    },
+    {
+      "title": "Production and MLOps",
+      "about": "Getting a model out of your laptop and keeping it running for other people.",
+      "chapters": [
+        ["web-services", "Putting a model behind a web address"],
+        ["databases-and-queues", "Postgres, Redis and queues"],
+        ["docker", "Docker"],
+        ["kubernetes", "Kubernetes"],
+        ["ci-cd-terraform", "Automatic releases and Terraform"],
+        ["cloud", "Working in the cloud with AWS"],
+        ["experiment-tracking", "Keeping track of experiments and models"],
+        ["monitoring", "Monitoring, drift and cost"],
+        ["system-design", "Designing a whole machine learning system"]
+      ]
+    },
+    {
+      "title": "GPUs and performance",
+      "about": "How graphics cards do so much arithmetic, and how to write code that uses them well.",
+      "chapters": [
+        ["how-gpus-work", "How a GPU works"],
+        ["cpp", "Enough C++ to read and write CUDA"],
+        ["first-cuda", "Your first CUDA programs"],
+        ["cuda-memory", "Memory on the GPU"],
+        ["cuda-sync", "Making threads and streams wait for each other"],
+        ["gpu-libraries", "cuBLAS, cuDNN, NCCL and Triton"],
+        ["number-formats", "Number formats and mixed precision"],
+        ["fast-pytorch", "Making PyTorch fast"],
+        ["profiling-gpus", "Profiling and the roofline model"]
+      ]
+    },
+    {
+      "title": "Large-scale training and serving",
+      "about": "What changes when one GPU is no longer enough.",
+      "chapters": [
+        ["gpus-talking", "How GPUs share their work"],
+        ["data-parallel", "Data parallel training"],
+        ["sharded-training", "Fitting a model across GPUs with ZeRO and FSDP"],
+        ["model-parallel", "Splitting the model itself"],
+        ["clusters", "Clusters, Slurm and checkpoints"],
+        ["serving-llms", "Serving a language model"],
+        ["batching-and-paging", "Continuous batching and the paged KV cache"],
+        ["quantisation", "Quantisation"],
+        ["speculative-decoding", "Speculative decoding"],
+        ["where-next", "Projects, interviews and where to go next"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# AI and machine learning engineering, starting from zero
+
+An interactive textbook that begins with what a computer does when it runs a program and ends with training and serving large language models on many GPUs. It assumes no programming and no maths.
+
+Read it here: https://chingkheinganba231005.github.io/AIMLLLM-engineer-/
+
+The book has eight parts, and they are meant to be read in order:
+
+1. Programming
+2. Maths
+3. Classical machine learning and data
+4. Deep learning
+5. Large language models
+6. Production and MLOps
+7. GPUs and performance
+8. Large-scale training and serving
+
+Python and SQL examples run inside the page. Examples that need PyTorch or a GPU are collected in `notebooks/`, and each chapter links to its own notebook in Google Colab.
+
+## How the book is built
+
+The text of each chapter is a Markdown file in `chapters/`, and the figures for that chapter are in the JavaScript file with the same name. `build/build.mjs` turns them into the website in `docs/`. It also runs the code in the chapters and stores what the code really prints, so the output you see on a page was not typed in by hand.
+
+```
+npm install
+node build/build.mjs                  # the whole book
+node build/build.mjs first-python     # one chapter
+cd docs && python3 -m http.server     # then open http://localhost:8000
+```
+
+Python 3 with NumPy, pandas and scikit-learn is needed to run changed examples. The deep learning chapters also need PyTorch.

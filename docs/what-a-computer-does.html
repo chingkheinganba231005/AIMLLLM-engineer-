@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What a computer does when it runs a program | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="what-a-computer-does">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">1</span>What a computer does when it runs a program</h1>
+
+<p>A computer is a machine that follows instructions. You give it a list of small steps, and it carries them out one after another, very quickly and without ever getting bored. That list of steps is called a <dfn id="term-program">program</dfn>.</p>
+<p>This can be hard to believe when you look at what computers do today. They show films, they help to fly planes, and they hold conversations with us. But if you could slow any of them down enough to watch, you would see the same thing every time. A small part of the machine reads one instruction, does what it says, and then reads the next one. The large language models at the end of this book work in this way too, and the only difference is that they need a very large number of instructions.</p>
+<p>In this chapter we will look at the parts of the machine that a programmer needs to know about, and then we will watch a tiny program run. You don't have to remember every name. What I would like you to take away is a picture in your head, so that later on, when one of your programs is slow or runs out of memory, you will know which part of the machine is in trouble.</p>
+<h2 id="the-three-parts-of-the-machine">The three parts of the machine</h2>
+<p>Imagine a cook working in the kitchen of a restaurant. The cook stands at a worktop, and the worktop has room for a few bowls and some ingredients. Behind the kitchen there is a store room, which is much bigger, and that is where all the food is kept. The cook can reach anything on the worktop straight away. Getting something from the store room means walking there and back, which takes a while, so a good cook first brings over what is needed for the next dish and then works from the worktop.</p>
+<p>A computer is arranged in almost the same way.</p>
+
+<figure data-fig="kitchen"><div class="stage"></div><figcaption>The processor works on what is in memory. Anything that is only in storage has to be brought into memory first.</figcaption></figure>
+<p>The cook is the <dfn id="term-processor">processor</dfn>, which people also call the CPU (short for central processing unit). It is the part that follows the instructions. The worktop is the <dfn id="term-memory">memory</dfn>, also called RAM. A program keeps the things it is working on here, because the processor can reach them quickly. The store room is the <dfn id="term-storage">storage</dfn>, which means the disk or the flash chip where your photos, documents and apps are kept. Storage is large and cheap, but it is slow to reach.</p>
+<p>There is one more difference between the worktop and the store room, and it catches everybody out at some point. Memory is wiped clean when the power goes off, while storage keeps whatever you put there. If you write an essay and the computer crashes before you press save, the essay is gone because it was only on the worktop.</p>
+<h2 id="everything-is-stored-as-numbers">Everything is stored as numbers</h2>
+<p>You can picture memory as a very long row of small boxes. Every box has an address, which is its position in the row, in the same way that every house on a street has a number. Every box can hold one small number between 0 and 255, and the space for one such number is called a <dfn id="term-byte">byte</dfn>. A laptop with 16 gigabytes of memory has about 16 billion of these boxes.</p>
+<p>The strange limit of 255 comes from how a box is built. Inside each box there are eight tiny switches, and each switch can only be on or off. We write on as 1 and off as 0, and we call one switch a <dfn id="term-bit">bit</dfn>. Each switch has its own value. The first is worth 128, the next is worth 64, and then come 32, 16, 8, 4, 2 and 1. To find out which number is in the box, you add up the values of all the switches that are on. When every switch is off you get 0, and when every switch is on you get 255.</p>
+
+<figure data-fig="switches"><div class="stage"></div><figcaption>One byte. Tap a switch to turn it on or off. Can you make the number 100?</figcaption></figure>
+<p>This way of writing numbers is called <dfn id="term-binary">binary</dfn>. We people count in tens, most likely because we have ten fingers. A computer counts in twos, because a switch has two positions.</p>
+<p>You may be wondering how a box that only holds a number can store a word or a photo. It works because people sat down and agreed on codes. For letters there is a table which says that capital A is 65, capital B is 66, small a is 97, small b is 98 and so on. So when you type the word Cab, the computer stores the numbers 67, 97 and 98. A photo is stored as a grid of small dots with three numbers for each dot, and those numbers say how much red, green and blue light the dot should give. A song is a long list of numbers that say where the speaker should be at each moment.</p>
+
+<figure data-fig="letters"><div class="stage"></div><figcaption>Type a short word and you will see the number for each letter, with its eight switches underneath.</figcaption></figure>
+<p>This is worth keeping in mind for the rest of the book, because a machine learning model can do nothing except arithmetic. It can work with language and pictures only because they had already been turned into numbers before the model saw them.</p>
+<p>People measure large amounts of memory in thousands, millions and billions of bytes. The table below gives you a rough feeling for the sizes.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Name</th>
+<th>About how many bytes</th>
+<th>What fits in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kilobyte (KB)</td>
+<td>a thousand</td>
+<td>half a page of plain text</td>
+</tr>
+<tr>
+<td>Megabyte (MB)</td>
+<td>a million</td>
+<td>a long book of plain text</td>
+</tr>
+<tr>
+<td>Gigabyte (GB)</td>
+<td>a billion</td>
+<td>a few hundred photos from a phone</td>
+</tr>
+<tr>
+<td>Terabyte (TB)</td>
+<td>a thousand billion</td>
+<td>all the files on a large laptop disk</td>
+</tr>
+</tbody>
+</table></div><p>A language model that you can run on a good laptop takes up around 5 to 20 gigabytes, and the largest ones take up many hundreds. We will work out where those sizes come from in chapter 67.</p>
+<h2 id="what-an-instruction-looks-like">What an instruction looks like</h2>
+<p>The processor doesn't understand English, and it doesn't understand Python either. It only understands a small set of very basic instructions. One of them might say &quot;pick up the number in box 0&quot;. Another might say &quot;add the number in box 1 to the one you are holding&quot;. While it works, the processor keeps a few numbers in places of its own that are called <dfn id="term-registers">registers</dfn>, and you can think of those as the cook's hands.</p>
+<p>Here is a very small machine with six boxes of memory. Box 0 holds the price of a cup of tea and box 1 holds the price of a samosa, and the program adds the two prices together. Press Next to let the processor carry out one instruction at a time, and watch where the numbers go.</p>
+
+<figure data-fig="toycpu"><div class="stage"></div><figcaption>A program is a list of instructions, and the processor works through it from the top.</figcaption></figure>
+<p>Adding two prices took four instructions, and a useful program needs far more than four. This is fine, because a processor gets through a few billion of them every second. It is difficult to imagine how many a billion is, so here is one way to feel it. If you counted out loud, one number every second, and never stopped to eat or sleep, you would reach a billion after almost 32 years. The processor in your phone counts past that before you have finished saying &quot;one&quot;.</p>
+<h2 id="why-we-write-programs-in-python">Why we write programs in Python</h2>
+<p>Writing a program as a list of instructions about boxes is slow work, and it is easy to get wrong. So people invented programming languages, which let us write something much closer to what we mean. In the language called Python, the program from the figure looks like this.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">tea = <span class="d">15</span>
+samosa = <span class="d">12</span>
+total = tea + samosa
+<span class="f">print</span>(total)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">27</pre></div>
+<p>This is a real program, and it runs here on the page. Press the Run button once to see it work. After that, tap on one of the prices, change it to another number, and run it again. You will find small programs like this one all through the book, and changing them is the best way to learn what they do. You can't break anything by trying.</p>
+<p>When you run a Python program, another program called the <dfn id="term-interpreter">interpreter</dfn> reads your lines one at a time and takes care of all the boxes and registers for you. Some other languages, such as C++, use a <dfn id="term-compiler">compiler</dfn>. A compiler translates your whole program into instructions for the processor first, and it gives you a file that you can run later as many times as you like. Python's way is easier to work with, and the C++ way gives you a faster program. We will write Python for most of this book, and we will come back to C++ in chapter 86, when speed becomes the main thing we care about.</p>
+<h2 id="the-program-that-looks-after-all-the-others">The program that looks after all the others</h2>
+<p>At this moment your phone or computer is running many programs together. One is showing you this page, another is listening for new messages, and another is watching the battery. They all have to share one machine, so there has to be somebody in charge. That somebody is a program as well, and it is called the <dfn id="term-operating-system">operating system</dfn>. Windows, macOS, Linux, Android and iOS are all operating systems.</p>
+<p>When you open an app, the operating system copies it from storage into memory, gives it some memory of its own, and lets the processor start on the first instruction. A program that is running like this is called a <dfn id="term-process">process</dfn>. The operating system also takes care that one process cannot write into the memory of another. Without that, a mistake in a game could spoil the letter you were writing.</p>
+<p>Most machine learning work happens on Linux, so we will spend some time with it in chapter 10. Before that you need to learn how to write programs, and that is what the next chapter is about.</p>
+
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. You are typing a letter and have not saved it yet. Where is the letter?</p><ul><li><button type="button" class="opt" data-ok="1">In memory</button><p class="why" hidden>Yes. It moves to storage only when it is saved, and this is why it is lost if the power goes off before that.</p></li><li><button type="button" class="opt" data-ok="0">In the processor</button><p class="why" hidden>The processor holds only a few numbers at a time, in its registers. A letter would not fit there.</p></li><li><button type="button" class="opt" data-ok="0">In storage</button><p class="why" hidden>Storage is where it goes when you save it. Until then it is only in memory.</p></li></ul></div><div class="q"><p>2. Two switches of a byte are on, the one worth 64 and the one worth 1. Every other switch is off. Which number is in the box?</p><ul><li><button type="button" class="opt" data-ok="0">641</button><p class="why" hidden>The values are added together. They are not written next to each other.</p></li><li><button type="button" class="opt" data-ok="0">2</button><p class="why" hidden>Two switches are on, but each one has its own value, so counting them is not enough. You have to add the values, 64 and 1.</p></li><li><button type="button" class="opt" data-ok="1">65</button><p class="why" hidden>Yes. You add the values of the switches that are on, and 64 + 1 is 65. It is also the code for a capital A.</p></li></ul></div><div class="q"><p>3. Why does a computer count in twos?</p><ul><li><button type="button" class="opt" data-ok="0">A processor has two registers for its numbers</button><p class="why" hidden>The number of registers has nothing to do with it. The reason is that each switch has two positions.</p></li><li><button type="button" class="opt" data-ok="1">Its memory is made of switches with two positions</button><p class="why" hidden>Yes. A switch is either on or off, so every number has to be built out of ones and zeros.</p></li><li><button type="button" class="opt" data-ok="0">Counting in twos is faster to read for people</button><p class="why" hidden>It is harder for people to read. It suits the machine because a switch has two positions.</p></li></ul></div><div class="q"><p>4. What does an interpreter do?</p><ul><li><button type="button" class="opt" data-ok="1">It reads your program line by line and carries it out</button><p class="why" hidden>Yes. You write Python, and the interpreter deals with the processor and the memory for you.</p></li><li><button type="button" class="opt" data-ok="0">It translates your whole program into a file before anything runs</button><p class="why" hidden>That describes a compiler, which is what languages like C++ use.</p></li><li><button type="button" class="opt" data-ok="0">It decides which programs may use the processor and the memory</button><p class="why" hidden>That is the job of the operating system.</p></li></ul></div><div class="q"><p>5. A model is said to work with pictures. What does it really receive?</p><ul><li><button type="button" class="opt" data-ok="0">A description of the picture in words</button><p class="why" hidden>Nobody has described it in words. The model gets the numbers for the dots, and a description would have to be turned into numbers too.</p></li><li><button type="button" class="opt" data-ok="1">A long list of numbers</button><p class="why" hidden>Yes. Each dot of the picture is three numbers, for red, green and blue, and a model can do arithmetic with those.</p></li><li><button type="button" class="opt" data-ok="0">The picture itself, in the way that we see it</button><p class="why" hidden>A computer has no such thing. Inside the machine, a picture is stored as numbers and nothing else.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Your first Python</b></div></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/what-a-computer-does.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
