@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setting up a real project and testing it | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="projects-and-tests">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">9</span> Setting up a real project and testing it</h1>
+<p class="needs">Read first: <a href="more-python.html">The Python you will meet in machine learning code</a></p>
+<p>Until now you have written small programs in the boxes on these pages. That is a good way to learn, but nobody builds a real program like this. Real programs live in files on your own computer, they are spread over many files, they use code that other people wrote, and they are checked by tests every time somebody changes them. In this chapter you will set up a project in the way that professional programmers do it.</p>
+<p>You will need a computer for this one. A phone is fine for reading, and you can come back to the practical parts later.</p>
+<h2 id="getting-python-and-an-editor">Getting Python and an editor</h2>
+<p>You can download Python from python.org. On Windows, tick the box that says &quot;Add Python to PATH&quot; while you install it, because without it the computer will not find Python when you ask for it by name. Then get an editor, which is a program for writing code. Most people use Visual Studio Code, which is free. After you install its Python extension, it colours your code, suggests names while you type, and underlines many mistakes before you run anything.</p>
+<p>Make a folder, open it in the editor, and create a file called <code>hello.py</code> with one line in it.</p>
+
+<div class="code"><p class="label">hello.py</p><pre tabindex="0"><code><span class="f">print</span>(<span class="s">"Hello from a file"</span>)</code></pre></div>
+<p>Now open the terminal inside the editor and type this. The terminal is a window where you give commands as text, and the next chapter is all about it.</p>
+
+<div class="code"><pre tabindex="0"><code>python hello.py</code></pre></div>
+<p>On some computers the command is <code>python3</code>. If you see your greeting, everything works.</p>
+<h2 id="splitting-a-program-into-files">Splitting a program into files</h2>
+<p>A program of a few hundred lines is easier to handle when it is cut into several files. Every Python file is a module, and one file can use the functions of another with <code>import</code>. Suppose the file <code>prices.py</code> looks like this.</p>
+
+<div class="code"><p class="label">prices.py</p><pre tabindex="0"><code><span class="k">def</span> <span class="f">with_discount</span>(price, percent):
+    <span class="s">"""Return the price after taking percent off."""</span>
+    <span class="k">return</span> price - price * percent / <span class="d">100</span>
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">print</span>(<span class="f">with_discount</span>(<span class="d">200</span>, <span class="d">10</span>))</code></pre></div>
+<p>Another file in the same folder can use the function in either of two ways.</p>
+
+<div class="code"><p class="label">shop.py</p><pre tabindex="0"><code><span class="k">import</span> prices
+<span class="f">print</span>(prices.<span class="f">with_discount</span>(<span class="d">80</span>, <span class="d">25</span>))
+
+<span class="k">from</span> prices <span class="k">import</span> with_discount
+<span class="f">print</span>(<span class="f">with_discount</span>(<span class="d">80</span>, <span class="d">25</span>))</code></pre></div>
+<p>The odd line at the bottom of <code>prices.py</code> needs an explanation. When Python imports a file, it runs all of its lines once. We want the functions to be learned, but we don't want the test line at the bottom to print something every time another file imports it. Python sets the variable <code>__name__</code> to <code>&quot;__main__&quot;</code> only in the file that you started yourself. So the lines under this <code>if</code> run when you type <code>python prices.py</code>, and they are skipped when the file is imported.</p>
+<p>A folder that holds several modules is called a <dfn id="term-package">package</dfn>. You can put a file named <code>__init__.py</code> into it, which may be empty, and then import from it with a dot, as in <code>from shop.prices import with_discount</code>.</p>
+<h2 id="using-code-that-other-people-wrote">Using code that other people wrote</h2>
+<p>There are hundreds of thousands of Python packages that you can use for free, and they are collected on a website called PyPI. The program <code>pip</code> fetches them for you.</p>
+
+<div class="code"><pre tabindex="0"><code>pip install numpy</code></pre></div>
+<p>Now imagine that you have two projects on your computer. The old one needs version 1 of some package, and the new one needs version 2. If there is only one place where packages are kept, one of your projects will always be broken. The answer is to give each project a place of its own, and this is called a <dfn id="term-virtual-environment">virtual environment</dfn>.</p>
+
+<figure data-fig="envs"><div class="stage"></div><figcaption>Without separate environments, both projects have to share one version. With them, each project keeps its own.</figcaption></figure>
+<p>You make the environment once for each project, and then you switch it on whenever you work there.</p>
+
+<div class="code"><pre tabindex="0"><code>python -m venv .venv              <span class="c"># make it, once</span>
+source .venv/bin/activate         <span class="c"># switch it on (Mac and Linux)</span>
+.venv\Scripts\activate            <span class="c"># switch it on (Windows)</span>
+pip install numpy pandas</code></pre></div>
+<p>When the environment is switched on, its name appears at the start of the line in your terminal. Everything you install now goes into the folder <code>.venv</code> and nowhere else. If you ever make a mess of it, delete the folder and make a new one.</p>
+<p>Your project should also say which packages it needs, so that a colleague, or you on another computer, can get the same ones. The simplest way is a file called <code>requirements.txt</code> with one package on each line, together with its version.</p>
+
+<div class="code"><p class="label">requirements.txt</p><pre tabindex="0"><code>numpy==2.4.6
+pandas==3.0.2</code></pre></div>
+<p>With <code>pip install -r requirements.txt</code> anybody can install all of them. Newer projects write the same information into a file called <code>pyproject.toml</code>, and many people now use a faster tool called <code>uv</code>, which makes the environment, installs the packages and writes down the exact versions for you. The commands are <code>uv init</code>, <code>uv add numpy</code> and <code>uv run hello.py</code>.</p>
+<p>Writing down the exact versions may seem fussy. In machine learning it is worth it, because a new version of a package can change your results a little, and then you can no longer tell whether your idea made the model better or whether the update did.</p>
+<h2 id="what-a-tidy-project-looks-like">What a tidy project looks like</h2>
+<p>There is no law about it, but most projects end up with a shape like this one, and other people will find their way around quickly if you follow it.</p>
+
+<div class="code"><pre tabindex="0"><code>my-project/
+    README.md            what this is and how to run it
+    pyproject.toml       the packages it needs
+    src/shop/            the code itself
+        __init__.py
+        prices.py
+    tests/               code that checks the code
+        test_prices.py
+    notebooks/           experiments and drawings
+    data/                never put this into Git</code></pre></div>
+<h2 id="tests">Tests</h2>
+<p>How do you know that your code is right? You run it and look at the result. Then you change something next week, and now you should run it again and look at everything again. After a month nobody does this any more, and that is when mistakes slip in.</p>
+<p>A <dfn id="term-test">test</dfn> is a small piece of code that does the looking for you. It calls your function with values for which you know the answer, and it complains if the answer is different. The usual tool is called <code>pytest</code>. It searches for files whose names start with <code>test_</code> and runs all the functions in them whose names start with <code>test_</code>.</p>
+
+<div class="code"><p class="label">tests/test prices.py</p><pre tabindex="0"><code><span class="k">import</span> pytest
+<span class="k">from</span> shop.prices <span class="k">import</span> split_bill, with_discount
+
+<span class="k">def</span> <span class="f">test_ten_percent_off</span>():
+    <span class="k">assert</span> <span class="f">with_discount</span>(<span class="d">200</span>, <span class="d">10</span>) == <span class="d">180</span>
+
+<span class="k">def</span> <span class="f">test_no_discount</span>():
+    <span class="k">assert</span> <span class="f">with_discount</span>(<span class="d">99</span>, <span class="d">0</span>) == <span class="d">99</span>
+
+<span class="k">def</span> <span class="f">test_nobody_to_pay</span>():
+    <span class="k">with</span> pytest.<span class="f">raises</span>(ValueError):
+        <span class="f">split_bill</span>(<span class="d">100</span>, <span class="d">0</span>)</code></pre></div>
+<p>The third test says that splitting a bill between zero people should give a <code>ValueError</code>. Here is what happened when I ran it.</p>
+
+<pre class="out">$ pytest -q
+..F
+    def test_nobody_to_pay():
+        with pytest.raises(ValueError):
+&gt;           split_bill(100, 0)
+
+    def split_bill(total, people):
+&gt;       return total / people
+E       ZeroDivisionError: division by zero
+
+FAILED tests/test_prices.py::test_nobody_to_pay
+1 failed, 2 passed in 0.01s</pre>
+<p>Two dots mean that two tests passed, and the F means that one failed. The function does stop with an error, but it is the wrong kind and its message doesn't say what the caller did wrong. So we add two lines to <code>split_bill</code> that check the number of people and raise a <code>ValueError</code>, run the tests again, and see three dots.</p>
+<p>You can't test everything, so think about where mistakes like to hide. They hide at the edges. Try the empty list, the number zero, a negative number, the first and the last item, and text with strange letters in it. And whenever you find a mistake in your program, write a test for it before you mend it. That test will make sure that the same mistake can never come back without somebody noticing.</p>
+<p>You can try the idea on this page, without pytest. The function below should say whether a year is a leap year. A year is a leap year if 4 divides it, but not if 100 divides it, unless 400 divides it too. The first version forgets a part of the rule, and the tests will tell you.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">is_leap</span>(year):
+    <span class="k">return</span> year % <span class="d">4</span> == <span class="d">0</span>
+
+tests = [(<span class="d">2024</span>, <span class="k">True</span>), (<span class="d">2023</span>, <span class="k">False</span>), (<span class="d">1900</span>, <span class="k">False</span>), (<span class="d">2000</span>, <span class="k">True</span>)]
+<span class="k">for</span> year, expected <span class="k">in</span> tests:
+    got = <span class="f">is_leap</span>(year)
+    <span class="f">print</span>(<span class="s">"ok  "</span> <span class="k">if</span> got == expected <span class="k">else</span> <span class="s">"FAIL"</span>, year, got)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">ok   2024 True
+ok   2023 False
+FAIL 1900 True
+ok   2000 True</pre></div>
+<p>Change <code>is_leap</code> until all four lines say ok.</p>
+<h2 id="testing-machine-learning-code">Testing machine learning code</h2>
+<p>People sometimes say that machine learning code can't be tested, because nobody knows the right answer in advance. That is true for the predictions of a model, but a lot around the model can be checked. You can test that a function returns a table of the right shape. You can test that the cleaning step really removes the empty rows. You can test that the model gives the same output twice when you fix the random numbers. And there is one very good test for the training code itself: take ten examples and train on them until the model knows them by heart. If the error doesn't go down to nearly zero on ten examples, something is broken, and you have found out in one minute what would otherwise have cost you a night.</p>
+<h2 id="tools-that-read-your-code-for-you">Tools that read your code for you</h2>
+<p>There are programs that look at your code without running it. A <dfn id="term-linter">linter</dfn> points out things that are probably mistakes, like a variable that is never used. The most common one for Python is <code>ruff</code>, and it can also put your code into a standard layout, so that nobody has to argue about spaces. A <dfn id="term-type-checker">type checker</dfn> reads the type hints from the last chapter and tells you where they don't fit together. Here is <code>mypy</code> looking at a program that calls <code>total(&quot;12&quot;)</code>, although <code>total</code> asks for a list of floats.</p>
+
+<pre class="out">$ mypy bad.py
+bad.py:5: error: Argument 1 to &quot;total&quot; has incompatible
+type &quot;str&quot;; expected &quot;list[float]&quot;
+Found 1 error in 1 file</pre>
+<p>This mistake was found before the program ran even once. Most teams set things up so that the tests, the linter and the type checker run by themselves whenever somebody sends in a change, and you will see how that is done in chapter 80.</p>
+<h2 id="finding-a-mistake">Finding a mistake</h2>
+<p>When a program gives a wrong answer, beginners tend to change things at random until it works. A better way is to find the place where things go wrong first. Look at a point in the middle of the program and check whether the values are still right there. If they are, the mistake is in the second half, and if they are not, it is in the first half. Then look at the middle of that half. With ten such looks you can search a thousand lines.</p>
+<p>You can look by printing values. You can also write <code>breakpoint()</code> in your code. When Python reaches it, the program pauses, and you can type the names of variables to see their values, <code>n</code> to go to the next line, and <code>c</code> to let the program continue. Editors have the same thing with buttons, and it is worth spending half an hour to learn it.</p>
+<p>For programs that run for a long time or on another machine, use the <code>logging</code> module instead of <code>print</code>. Each message gets a time and a level, such as <code>INFO</code> or <code>ERROR</code>, and you can choose later which levels you want to see.</p>
+
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Why should each project have its own virtual environment?</p><ul><li><button type="button" class="opt" data-ok="0">Python runs faster inside an environment</button><p class="why" hidden>The speed is the same. Only the place where the packages are kept is different.</p></li><li><button type="button" class="opt" data-ok="1">Two projects may need different versions of the same package</button><p class="why" hidden>Yes. With separate environments, updating a package for one project can't break the other.</p></li><li><button type="button" class="opt" data-ok="0">Packages can't be installed without one</button><p class="why" hidden>They can, and then all your projects share them, which goes wrong sooner or later.</p></li></ul></div><div class="q"><p>2. What does <code>if __name__ == &quot;__main__&quot;:</code> do?</p><ul><li><button type="button" class="opt" data-ok="0">It makes the file faster to import</button><p class="why" hidden>It has nothing to do with speed. It decides which lines are run.</p></li><li><button type="button" class="opt" data-ok="0">It tells Python which function to run first</button><p class="why" hidden>Python always starts at the top of the file. There is no function that it looks for.</p></li><li><button type="button" class="opt" data-ok="1">It runs the lines under it only when this file is started directly</button><p class="why" hidden>Yes. When another file imports it, those lines are skipped.</p></li></ul></div><div class="q"><p>3. You found and fixed a mistake. What should you do as well?</p><ul><li><button type="button" class="opt" data-ok="1">Add a test that would have caught it</button><p class="why" hidden>Yes. If somebody brings the mistake back in the future, the test will fail and tell them.</p></li><li><button type="button" class="opt" data-ok="0">Delete the old tests, since they did not catch it</button><p class="why" hidden>They still check other things. Add to them and keep them.</p></li><li><button type="button" class="opt" data-ok="0">Write a comment that asks others to be careful</button><p class="why" hidden>A comment is easily overlooked. A test speaks up by itself.</p></li></ul></div><div class="q"><p>4. Which of these is a good quick check for training code?</p><ul><li><button type="button" class="opt" data-ok="1">Train on ten examples until the error is almost zero</button><p class="why" hidden>Yes. If a model can't even learn ten examples by heart, something in the code is broken.</p></li><li><button type="button" class="opt" data-ok="0">Train on all the data for a week and look at the result</button><p class="why" hidden>You would learn about the mistake a week late. Start with something that takes a minute.</p></li><li><button type="button" class="opt" data-ok="0">Check that the model gives different answers each time</button><p class="why" hidden>You want the opposite. With fixed random numbers it should give the same answers.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="terminal.html"><span>Next chapter</span><b>The terminal, Linux and SSH</b></a><a class="prev" href="more-python.html">Previous: The Python you will meet in machine learning code</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/projects-and-tests.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
