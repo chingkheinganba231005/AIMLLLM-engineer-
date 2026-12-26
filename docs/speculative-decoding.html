@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speculative decoding | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="speculative-decoding">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">102</span> Speculative decoding</h1>
+<p class="needs">Read first: <a href="serving-llms.html">Serving a language model</a>, <a href="distillation.html">Teaching a small model from a big one</a></p>
+<p>A large model writes one token after another, and for each of them it has to fetch all of its weights from the memory. But most of the tokens are easy. After &quot;How are&quot;, nearly every model would continue with &quot;you&quot;. It seems a waste to use hundreds of billions of weights for this.</p>
+<p>Imagine an experienced editor and a quick young assistant. The assistant writes the next five words. The editor reads them in one glance, accepts the ones that he would have written himself, and corrects the first one that he doesn't like. Then the assistant goes on from there. The final text is exactly the one that the editor would have written alone, but he had to look at the page far less often. This method is called <dfn id="term-speculative-decoding">speculative decoding</dfn>.</p>
+
+<figure data-fig="play"><div class="stage"></div><figcaption>The small model writes ahead, and the large one checks. Press Next.</figcaption></figure>
+<h2 id="why-checking-is-faster-than-writing">Why checking is faster than writing</h2>
+<p>It isn't obvious that this saves time, since the large model still has to look at every token. The reason is the one from <a href="serving-llms.html">chapter 99</a>. When a token is written, the card fetches all the weights and uses each of them once. When five tokens are checked, the card fetches all the weights once as well, and uses each of them five times. Both take nearly the same time.</p>
+<p>And why can the model check five tokens at once, although it can't write five at once? For checking, all five are already there. This is just like the training, where each position of the text predicts the one after it. A single forward pass gives the opinion of the large model at every position.</p>
+<h2 id="with-our-little-gpt">With our little GPT</h2>
+<p>We play this with the little GPT as the large model. The assistant is much simpler. It is a table that says which letter came most often after the last four letters in the plays of Shakespeare. Looking something up in this table costs almost nothing.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/speculative-decoding.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> sys
+<span class="k">import</span> torch
+<span class="k">from</span> collections <span class="k">import</span> Counter, defaultdict
+<span class="k">from</span> urllib.request <span class="k">import</span> urlopen, urlretrieve
+
+base = (<span class="s">"https://raw.githubusercontent.com/chingkheinganba231005/"</span>
+        <span class="s">"AIMLLLM-engineer-/main/models/"</span>)
+<span class="k">for</span> name <span class="k">in</span> (<span class="s">"little_gpt.py"</span>, <span class="s">"little-gpt.pt"</span>):
+    <span class="f">urlretrieve</span>(base + name, name)
+sys.path.<span class="f">insert</span>(<span class="d">0</span>, <span class="s">"."</span>)
+<span class="k">from</span> little_gpt <span class="k">import</span> load, encode, decode
+
+url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+plays = <span class="f">encode</span>(<span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>()).<span class="f">tolist</span>()
+
+table = <span class="f">defaultdict</span>(Counter)
+<span class="k">for</span> n <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">5</span>):                              <span class="c"># the last 1 to 4 letters</span>
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(n, <span class="f">len</span>(plays)):
+        table[<span class="f">tuple</span>(plays[i - n:i])][plays[i]] += <span class="d">1</span>
+best_next = {k: c.<span class="f">most_common</span>(<span class="d">1</span>)[<span class="d">0</span>][<span class="d">0</span>] <span class="k">for</span> k, c <span class="k">in</span> table.<span class="f">items</span>()}
+
+<span class="k">def</span> <span class="f">assistant</span>(ids):
+    <span class="k">for</span> n <span class="k">in</span> (<span class="d">4</span>, <span class="d">3</span>, <span class="d">2</span>, <span class="d">1</span>):
+        <span class="k">if</span> <span class="f">tuple</span>(ids[-n:]) <span class="k">in</span> best_next:
+            <span class="k">return</span> best_next[<span class="f">tuple</span>(ids[-n:])]
+
+model = <span class="f">load</span>(<span class="s">"little-gpt.pt"</span>)
+
+<span class="d">@torch.no_grad</span>()
+<span class="k">def</span> <span class="f">write</span>(start, n, ahead):
+    ids, looks = <span class="f">encode</span>(start).<span class="f">tolist</span>(), <span class="d">0</span>
+    end = <span class="f">len</span>(ids) + n
+    <span class="k">while</span> <span class="f">len</span>(ids) &lt; end:
+        draft = ids[:]
+        <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(ahead):                     <span class="c"># the assistant writes</span>
+            draft.<span class="f">append</span>(<span class="f">assistant</span>(draft))
+        choice = <span class="f">model</span>(torch.<span class="f">tensor</span>([draft]))[<span class="d">0</span>].<span class="f">argmax</span>(-<span class="d">1</span>).<span class="f">tolist</span>()
+        looks += <span class="d">1</span>                                 <span class="c"># the large model looks</span>
+        k = <span class="f">len</span>(ids)
+        <span class="k">while</span> k &lt; <span class="f">len</span>(draft) <span class="k">and</span> draft[k] == choice[k - <span class="d">1</span>]:
+            k += <span class="d">1</span>                                 <span class="c"># accepted</span>
+        ids = draft[:k] + [choice[k - <span class="d">1</span>]]          <span class="c"># and one of its own</span>
+    <span class="k">return</span> <span class="f">decode</span>(ids[:end]), looks
+
+slow, looks = <span class="f">write</span>(<span class="s">"KING RICHARD:\n"</span>, <span class="d">100</span>, ahead=<span class="d">0</span>)
+<span class="f">print</span>(<span class="s">f"alone:           {looks:3} looks for 100 letters"</span>)
+<span class="k">for</span> ahead <span class="k">in</span> (<span class="d">2</span>, <span class="d">4</span>, <span class="d">8</span>):
+    fast, looks = <span class="f">write</span>(<span class="s">"KING RICHARD:\n"</span>, <span class="d">100</span>, ahead)
+    <span class="f">print</span>(<span class="s">f"{ahead} letters ahead: {looks:3} looks, same text: {fast == slow}"</span>)</code></pre><pre class="out">alone:           100 looks for 100 letters
+2 letters ahead:  42 looks, same text: True
+4 letters ahead:  33 looks, same text: True
+8 letters ahead:  29 looks, same text: True</pre></div>
+<p>Look at the last column. The text is the same, letter by letter. The assistant can be as silly as it likes. It never makes the result worse, only slower.</p>
+<p>Every look of the large model gives at least one token, because at the first place where the two disagree, the large model already knows what it would have written. So even if the assistant is always wrong, we need no more looks than before.</p>
+<h2 id="when-the-dice-are-used">When the dice are used</h2>
+<p>So far the large model has always taken the best token. But usually we draw at random, as in <a href="generating-text.html">chapter 64</a>. Then the question is a different one. How do we make sure that the results have the same probabilities as before?</p>
+<p>The rule is simple and clever. Let <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> be the probability that the assistant gave to its token, and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> the one of the large model. The token is accepted with the probability</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>min</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mn>1</mn><mo separator="true">,</mo><mfrac><mi>p</mi><mi>q</mi></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\min\!\left(1, \frac{p}{q}\right)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mop">min</span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">p</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8804em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span></span></span></span></span></div>
+<p>If the large model likes the token at least as much as the assistant did, it is always accepted. Otherwise, only sometimes. If it is rejected, a new token is drawn from what is missing, which means from the parts where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> is larger than <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span>. One can prove that the result then follows <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> exactly. We can also just try it.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+
+p = np.<span class="f">array</span>([<span class="d">0.50</span>, <span class="d">0.30</span>, <span class="d">0.15</span>, <span class="d">0.05</span>])            <span class="c"># the large model</span>
+q = np.<span class="f">array</span>([<span class="d">0.20</span>, <span class="d">0.60</span>, <span class="d">0.10</span>, <span class="d">0.10</span>])            <span class="c"># the assistant</span>
+missing = np.<span class="f">maximum</span>(p - q, <span class="d">0</span>)
+missing /= missing.<span class="f">sum</span>()
+
+count, accepted = np.<span class="f">zeros</span>(<span class="d">4</span>), <span class="d">0</span>
+<span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">100_000</span>):
+    x = rng.<span class="f">choice</span>(<span class="d">4</span>, p=q)                        <span class="c"># the assistant proposes</span>
+    <span class="k">if</span> rng.<span class="f">random</span>() &lt; <span class="f">min</span>(<span class="d">1</span>, p[x] / q[x]):
+        accepted += <span class="d">1</span>
+    <span class="k">else</span>:
+        x = rng.<span class="f">choice</span>(<span class="d">4</span>, p=missing)
+    count[x] += <span class="d">1</span>
+<span class="f">print</span>(<span class="s">"result:  "</span>, (count / count.<span class="f">sum</span>()).<span class="f">round</span>(<span class="d">3</span>))
+<span class="f">print</span>(<span class="s">"wanted:  "</span>, p)
+<span class="f">print</span>(<span class="s">f"accepted: {accepted / 1000:.0f}%, expected {np.minimum(p, q).sum():.0%}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">result:   [0.499 0.303 0.149 0.05 ]
+wanted:   [0.5  0.3  0.15 0.05]
+accepted: 65%, expected 65%</pre></div>
+<p>Although the assistant has a completely different taste, the result has the probabilities of the large model.</p>
+<h2 id="how-much-is-it-worth">How much is it worth?</h2>
+<p>This depends on how often the assistant is right. If each of its tokens is accepted with the probability <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span>, and it writes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> tokens ahead, one look gives on average</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>a</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{1 - a^{k+1}}{1 - a}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:2.2954em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.5261em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">a</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<p>tokens. The assistant needs time as well, so writing further and further ahead doesn't pay off.</p>
+
+<figure data-fig="gain"><div class="stage"></div><figcaption>How much faster the writing becomes, depending on how many tokens the assistant writes ahead.</figcaption></figure>
+<p>In practice people reach a factor of two or three. It works best for predictable texts, such as program code, translations, or an answer that repeats parts of the question. For poetry with a high temperature it brings little.</p>
+<p>There is one important condition. The trick uses calculating units that would otherwise be bored. If the card already serves a hundred people at the same time, the units are busy, and the tokens that are checked and thrown away cost real time. So speculative decoding helps when few people are using the card, or when each answer has to be as fast as possible.</p>
+<h2 id="where-the-assistant-comes-from">Where the assistant comes from</h2>
+<p>The first possibility is a small model of the same family, with the same tokeniser. A model with 0.6 billion weights can write ahead for one with 70 billion.</p>
+<p>The second one needs no model at all. If the answer will probably repeat parts of the prompt, as in a summary or when a program is changed, the server looks for the last few tokens in the prompt and proposes what came after them there.</p>
+<p>The third one is the most popular for large services today. The large model gets a few small additional layers, which are trained to guess the next tokens from its own inner vectors. The names that you will meet are Medusa, EAGLE and multi-token prediction. Since these layers know what the large model is thinking, they are right very often.</p>
+<p>In vLLM you switch it on with one more setting.</p>
+
+<div class="code"><pre tabindex="0"><code>vllm serve Qwen/Qwen3-4B-Thinking-2507 \
+    --speculative-config '{<span class="s">"model"</span>: <span class="s">"Qwen/Qwen3-0.6B"</span>,
+        <span class="s">"num_speculative_tokens"</span>: 5, <span class="s">"method"</span>: <span class="s">"draft_model"</span>}'</code></pre></div>
+<p>Then measure, with your own requests, whether it really helps.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>The assistant is right in 80% of the cases, and it writes 4 tokens ahead. Each of its tokens costs 10% of the time of one look. How much faster is the whole? What if it is right in only 40%?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">faster</span>(a, k, cost):
+    tokens = (<span class="d">1</span> - a ** (k + <span class="d">1</span>)) / (<span class="d">1</span> - a)
+    <span class="k">return</span> tokens / (<span class="d">1</span> + k * cost)
+
+<span class="k">for</span> a <span class="k">in</span> (<span class="d">0.8</span>, <span class="d">0.4</span>):
+    <span class="f">print</span>(<span class="s">f"right in {a:.0%}: {faster(a, 4, 0.1):.2f} times as fast"</span>,
+          <span class="s">f" (with 1 token ahead: {faster(a, 1, 0.1):.2f})"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">right in 80%: 2.40 times as fast  (with 1 token ahead: 1.64)
+right in 40%: 1.18 times as fast  (with 1 token ahead: 1.27)</pre></div>
+<p>With 80% it is more than twice as fast. With 40% almost nothing is left of the advantage, and it is a bit better to write only one or two tokens ahead. Good servers change this number by themselves while they are running.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Does speculative decoding change the text?</p><ul><li><button type="button" class="opt" data-ok="0">Yes, it gets a little worse</button><p class="why" hidden>Every token that the large model doesn't agree with is replaced.</p></li><li><button type="button" class="opt" data-ok="1">No, the result is the same as from the large model alone</button><p class="why" hidden>Yes. The assistant only makes proposals.</p></li><li><button type="button" class="opt" data-ok="0">Yes, it becomes a mixture of the two models</button><p class="why" hidden>With the rule for accepting, only the large model decides.</p></li></ul></div><div class="q"><p>2. Why is checking five tokens hardly slower than writing one?</p><ul><li><button type="button" class="opt" data-ok="1">The weights have to be fetched only once in both cases</button><p class="why" hidden>Yes. The calculating units have enough spare time.</p></li><li><button type="button" class="opt" data-ok="0">Checking is a simpler calculation</button><p class="why" hidden>It is the same calculation, only for five positions.</p></li><li><button type="button" class="opt" data-ok="0">The small model does the checking</button><p class="why" hidden>The small one writes, and the large one checks.</p></li></ul></div><div class="q"><p>3. The assistant proposes five tokens, and the second one is wrong. How many new tokens are there after this look?</p><ul><li><button type="button" class="opt" data-ok="0">None</button><p class="why" hidden>The first token was right, and the large model gives its own second one.</p></li><li><button type="button" class="opt" data-ok="1">Two, the first one of the assistant and one of the large model</button><p class="why" hidden>Yes. The rest is thrown away, since it was built on the wrong token.</p></li><li><button type="button" class="opt" data-ok="0">Four</button><p class="why" hidden>The tokens after the wrong one can't be used any more.</p></li></ul></div><div class="q"><p>4. When does speculative decoding not help?</p><ul><li><button type="button" class="opt" data-ok="0">When the text is easy to predict</button><p class="why" hidden>This is where it helps the most.</p></li><li><button type="button" class="opt" data-ok="0">When the answers are long</button><p class="why" hidden>It helps with long answers too.</p></li><li><button type="button" class="opt" data-ok="1">When the card is already busy with many users</button><p class="why" hidden>Yes. Then the tokens that are thrown away cost real time.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="where-next.html"><span>Next chapter</span><b>Projects, interviews and where to go next</b></a><a class="prev" href="quantisation.html">Previous: Quantisation</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/speculative-decoding.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
