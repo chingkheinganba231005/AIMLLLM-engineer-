@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number formats and mixed precision | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="number-formats">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">91</span> Number formats and mixed precision</h1>
+<p class="needs">Read first: <a href="how-gpus-work.html">How a GPU works</a>, <a href="optimisers.html">Optimisers and learning rate schedules</a></p>
+<p>A computer can't store most decimal numbers exactly. It has 32 places, or 16, or 8, and each place can only be 0 or 1. So it stores the nearest number that it can write in this way. For a long time nobody in machine learning thought much about this, and everybody used 32 bits. Then it turned out that neural networks don't mind a little roughness, and that numbers with fewer bits make everything faster and smaller. A large part of the speed that graphics cards have gained in the last ten years comes from this.</p>
+<p>But it can also go wrong. If you have ever seen a loss of <code>nan</code> after an hour of training, a number with too few bits was perhaps the reason. In this chapter we open such a number and look inside.</p>
+<h2 id="like-the-notation-in-physics">Like the notation in physics</h2>
+<p>You know the way in which scientists write very large and very small numbers. The mass of the earth is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5.97</mn><mo>⋅</mo><msup><mn>10</mn><mn>24</mn></msup></mrow><annotation encoding="application/x-tex">5.97 \cdot 10^{24}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">5.97</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">24</span></span></span></span></span></span></span></span></span></span></span></span> kilograms. There is a sign, a few digits, and a power of ten that says where the point belongs. A <dfn id="term-floating-point-number">floating point number</dfn> works in the same way, only with powers of two. It has three parts.</p>
+<ul>
+<li>One bit for the sign.</li>
+<li>Some bits for the <dfn id="term-exponent">exponent</dfn>, which says how large or small the number is.</li>
+<li>The rest for the digits, which are called the fraction or mantissa.</li>
+</ul>
+<p>Together they give</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>value</mtext><mo>=</mo><mo>±</mo><mtext> </mtext><mn>1.</mn><mtext>fraction</mtext><mo>×</mo><msup><mn>2</mn><mtext>exponent</mtext></msup></mrow><annotation encoding="application/x-tex">\text{value} = \pm\, 1.\text{fraction} \times 2^{\text{exponent}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">value</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord">±</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1.</span><span class="mord text"><span class="mord">fraction</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8436em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8436em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">exponent</span></span></span></span></span></span></span></span></span></span></span></span></span></span></div>
+<figure data-fig="bits"><div class="stage"></div><figcaption>Type a number and choose a format. You see the bits and the value that is really stored.</figcaption></figure>
+<p>More bits for the exponent mean a larger range. More bits for the fraction mean more digits. With a fixed number of bits, you have to decide what is more important to you, and this is the whole difference between the formats.</p>
+<h2 id="the-usual-formats">The usual formats</h2>
+<div class="table"><table><thead>
+<tr>
+<th>Name</th>
+<th>Exponent</th>
+<th>Fraction</th>
+<th>Largest value</th>
+<th>Digits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP32</td>
+<td>8 bits</td>
+<td>23 bits</td>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.4</mn><mo>⋅</mo><msup><mn>10</mn><mn>38</mn></msup></mrow><annotation encoding="application/x-tex">3.4 \cdot 10^{38}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">3.4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">38</span></span></span></span></span></span></span></span></span></span></span></span></td>
+<td>about 7</td>
+</tr>
+<tr>
+<td>FP16</td>
+<td>5 bits</td>
+<td>10 bits</td>
+<td>65,504</td>
+<td>about 3</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td>8 bits</td>
+<td>7 bits</td>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.4</mn><mo>⋅</mo><msup><mn>10</mn><mn>38</mn></msup></mrow><annotation encoding="application/x-tex">3.4 \cdot 10^{38}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">3.4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">38</span></span></span></span></span></span></span></span></span></span></span></span></td>
+<td>2 to 3</td>
+</tr>
+<tr>
+<td>FP8, called E4M3</td>
+<td>4 bits</td>
+<td>3 bits</td>
+<td>448</td>
+<td>1 to 2</td>
+</tr>
+</tbody>
+</table></div><p><dfn id="term-fp32">FP32</dfn> is the careful one. <dfn id="term-fp16">FP16</dfn> has half the size, but a small range. <dfn id="term-bf16">BF16</dfn> was invented at Google for neural networks. It has the same exponent as FP32, so it can hold equally large and small numbers, but with fewer digits. For training, this is the better choice, because a network can live with rough numbers and not with numbers that overflow. The newest cards also calculate with <dfn id="term-fp8">FP8</dfn> and even with 4 bits.</p>
+<p>Let us see what this means in practice.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+f16, f32 = np.float16, np.float32
+
+<span class="f">print</span>(<span class="s">f"0.1 is really {f32(0.1):.20f}"</span>)
+<span class="f">print</span>(<span class="s">f"with 16 bits  {f16(0.1):.20f}"</span>)
+<span class="f">print</span>(<span class="s">"2048 + 1 ="</span>, <span class="f">float</span>(<span class="f">f16</span>(<span class="d">2048</span>) + <span class="f">f16</span>(<span class="d">1</span>)))
+<span class="k">with</span> np.<span class="f">errstate</span>(over=<span class="s">"ignore"</span>):
+    <span class="f">print</span>(<span class="s">"60000 + 10000 ="</span>, <span class="f">float</span>(<span class="f">f16</span>(<span class="d">60000</span>) + <span class="f">f16</span>(<span class="d">10000</span>)))
+<span class="f">print</span>(<span class="s">"0.00000001 becomes"</span>, <span class="f">f16</span>(<span class="d">1e-8</span>))
+
+s16, s32 = <span class="f">f16</span>(<span class="d">0</span>), <span class="f">f32</span>(<span class="d">0</span>)
+<span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">10_000</span>):
+    s16, s32 = s16 + <span class="f">f16</span>(<span class="d">0.001</span>), s32 + <span class="f">f32</span>(<span class="d">0.001</span>)
+<span class="f">print</span>(<span class="s">"adding 0.001 ten thousand times:"</span>, s32, <span class="s">"and"</span>, s16)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0.1 is really 0.10000000149011611938
+with 16 bits  0.09997558593750000000
+2048 + 1 = 2048.0
+60000 + 10000 = inf
+0.00000001 becomes 0.0
+adding 0.001 ten thousand times: 10.000411 and 4.0</pre></div>
+<p>Go through these lines slowly, because every one of them is a mistake that has cost somebody a week.</p>
+<p>The number 0.1 can't be stored exactly in any of the formats, just as 1/3 can't be written with a few decimal digits. Above 2,048, FP16 can only store every second whole number, so adding 1 changes nothing. Above 65,504 comes infinity. Very small numbers become zero. And in the last line the sum got stuck. When it had grown large enough, 0.001 was smaller than half the distance to the next possible number, and from then on every addition was rounded away.</p>
+<h2 id="mixing-the-formats">Mixing the formats</h2>
+<p>This last effect is important for training. A weight may have the value 0.5, and one step of the optimiser changes it by 0.0001. In BF16 the next number after 0.5 is 0.5039. The change is much too small and is lost every time. So the network doesn't learn, although all the gradients are right.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/number-formats.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> torch
+
+w16 = torch.<span class="f">tensor</span>(<span class="d">0.5</span>, dtype=torch.bfloat16)
+w32 = torch.<span class="f">tensor</span>(<span class="d">0.5</span>, dtype=torch.float32)
+<span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">1000</span>):
+    w16 -= <span class="d">0.0001</span>
+    w32 -= <span class="d">0.0001</span>
+<span class="f">print</span>(<span class="s">"BF16:"</span>, w16.<span class="f">item</span>(), <span class="s">"  FP32:"</span>, <span class="f">round</span>(w32.<span class="f">item</span>(), <span class="d">4</span>))</code></pre><pre class="out">BF16: 0.5   FP32: 0.4</pre></div>
+<p>The solution is called <dfn id="term-mixed-precision">mixed precision</dfn>. The weights are kept in FP32. For the forward and the backward pass they are turned into BF16, where the large matrix multiplications are done quickly. The optimiser then adds the small changes to the exact version. Some operations that are sensitive, such as the softmax and the loss, are also done in FP32.</p>
+<p>In PyTorch you need one additional line.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">from</span> torch <span class="k">import</span> nn
+
+model = nn.<span class="f">Sequential</span>(nn.<span class="f">Linear</span>(<span class="d">64</span>, <span class="d">256</span>), nn.<span class="f">ReLU</span>(), nn.<span class="f">Linear</span>(<span class="d">256</span>, <span class="d">10</span>))
+opt = torch.optim.<span class="f">AdamW</span>(model.<span class="f">parameters</span>(), lr=<span class="d">1e-3</span>)
+x, y = torch.<span class="f">randn</span>(<span class="d">32</span>, <span class="d">64</span>), torch.<span class="f">randint</span>(<span class="d">0</span>, <span class="d">10</span>, (<span class="d">32</span>,))
+
+<span class="k">with</span> torch.<span class="f">autocast</span>(<span class="s">"cpu"</span>, dtype=torch.bfloat16):   <span class="c"># or "cuda"</span>
+    scores = <span class="f">model</span>(x)
+    loss = nn.functional.<span class="f">cross_entropy</span>(scores, y)
+loss.<span class="f">backward</span>()
+opt.<span class="f">step</span>()
+<span class="f">print</span>(<span class="s">"scores"</span>, scores.dtype, <span class="s">"  loss"</span>, loss.dtype,
+      <span class="s">"  weights"</span>, model[<span class="d">0</span>].weight.dtype)</code></pre><pre class="out">scores torch.bfloat16   loss torch.float32   weights torch.float32</pre></div>
+<p>Inside the block, PyTorch decides for each operation which format is good enough. The backward pass stays outside of the block, as you can see. It uses the same formats automatically.</p>
+<p>What do you gain? The calculations run about twice as fast on the tensor cores, and the activations need half the memory. In most trainings, this one line brings more than a day of careful tuning.</p>
+<h2 id="loss-scaling">Loss scaling</h2>
+<p>If your card is older and knows only FP16, there is another problem. Many gradients are smaller than 0.00000006, and in FP16 they become zero. So before the backward pass the loss is multiplied by a large number, for example 65,536. All the gradients are then larger by the same factor and survive. Before the step of the optimiser, they are divided by it again. If the factor was too large and something becomes infinite, the step is left out and the factor is halved. In PyTorch, <code>torch.amp.GradScaler</code> does all of this. With BF16 you don't need it, and this is another reason why people like it.</p>
+<h2 id="even-smaller">Even smaller</h2>
+<p>Since the H100, the cards can multiply matrices in FP8. There are only 256 different values, so each block of numbers needs a scale, by which it is multiplied to fit into the range. DeepSeek trained its model V3 mostly in FP8, and showed that it works for very large models as well.</p>
+<p>For using a finished model, one goes down to 4 bits. How this is done without ruining the model is a subject of its own, and you find it in <a href="quantisation.html">chapter 101</a>.</p>
+<p>There is a nice observation behind all this. The energy and the space that a multiplier needs on the chip grow with the square of the number of digits. With half the bits you can put about four times as many multipliers on the same chip. This is why the makers of the cards push so hard for smaller numbers.</p>
+<h2 id="when-you-see-nan">When you see nan</h2>
+<p>A few pieces of advice for the day when it happens. Check whether the trouble disappears if you switch off the autocast. If it does, one of your operations goes out of the range. Look for exponentials, for divisions by something that can be close to zero, and for sums over very many elements. Do these parts in FP32 by writing <code>x.float()</code>. A small number that protects a division, such as <code>1e-8</code>, is zero in FP16, so use <code>1e-6</code> or something larger there.</p>
+<p>Don't compare such numbers with <code>==</code>. Two ways to calculate the same thing will differ in the last digits, especially on a graphics card, where the order of the additions changes. Use <code>torch.allclose</code>, which allows a small difference.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Why is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.1</mn><mo>+</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">0.1 + 0.2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.2</span></span></span></span> not equal to <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.3</mn></mrow><annotation encoding="application/x-tex">0.3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.3</span></span></span></span> in Python? And in which order should you add up a list with one large number and many tiny ones?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="d">0.1</span> + <span class="d">0.2</span> == <span class="d">0.3</span>, <span class="d">0.1</span> + <span class="d">0.2</span>)
+
+numbers = [np.<span class="f">float32</span>(<span class="d">1e8</span>)] + [np.<span class="f">float32</span>(<span class="d">1.0</span>)] * <span class="d">1000</span>
+total = np.<span class="f">float32</span>(<span class="d">0</span>)
+<span class="k">for</span> v <span class="k">in</span> numbers:
+    total += v
+other = np.<span class="f">float32</span>(<span class="d">0</span>)
+<span class="k">for</span> v <span class="k">in</span> <span class="f">reversed</span>(numbers):
+    other += v
+<span class="f">print</span>(total, other)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">False 0.30000000000000004
+1e+08 1.00001e+08</pre></div>
+<p>All three numbers are rounded when they are stored, and the errors don't cancel out exactly.</p>
+<p>For the list, begin with the tiny ones. If the large number comes first, each 1 is lost, because the next number after 100,000,000 in FP32 is 100,000,008. If the tiny ones come first, they grow together to 1,000, and this is large enough to be noticed. The function <code>sum</code> in NumPy adds in pairs, as in the reduction of <a href="cuda-sync.html">chapter 89</a>, and this makes the error small without any thinking.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. FP16 and BF16 both have 16 bits. What is the difference?</p><ul><li><button type="button" class="opt" data-ok="0">BF16 stores only whole numbers</button><p class="why" hidden>Both of them store numbers with a fraction.</p></li><li><button type="button" class="opt" data-ok="1">BF16 has a larger range and fewer digits</button><p class="why" hidden>Yes. It takes 8 bits for the exponent, just like FP32.</p></li><li><button type="button" class="opt" data-ok="0">BF16 is more exact</button><p class="why" hidden>It is less exact, but it doesn't overflow so easily.</p></li></ul></div><div class="q"><p>2. Why are the weights kept in FP32 during a training with mixed precision?</p><ul><li><button type="button" class="opt" data-ok="0">To save memory</button><p class="why" hidden>It needs more memory and not less.</p></li><li><button type="button" class="opt" data-ok="1">The small changes of the optimiser would be rounded away in 16 bits</button><p class="why" hidden>Yes. The network would stop learning.</p></li><li><button type="button" class="opt" data-ok="0">The card can't store weights with 16 bits</button><p class="why" hidden>It can, and for using a finished model this is normal.</p></li></ul></div><div class="q"><p>3. What is the largest number in FP16?</p><ul><li><button type="button" class="opt" data-ok="0">There is no limit</button><p class="why" hidden>Every format has one.</p></li><li><button type="button" class="opt" data-ok="1">65,504</button><p class="why" hidden>Yes. Anything clearly larger becomes infinity.</p></li><li><button type="button" class="opt" data-ok="0">32,767</button><p class="why" hidden>This is the largest value of a whole number with 16 bits and a sign.</p></li></ul></div><div class="q"><p>4. What does loss scaling do?</p><ul><li><button type="button" class="opt" data-ok="1">It keeps tiny gradients from becoming zero in FP16</button><p class="why" hidden>Yes. They are multiplied by a large number and divided again later.</p></li><li><button type="button" class="opt" data-ok="0">It chooses the learning rate</button><p class="why" hidden>The learning rate isn't touched.</p></li><li><button type="button" class="opt" data-ok="0">It makes the loss smaller, so that the model learns faster</button><p class="why" hidden>The result for the weights is the same as without it.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="fast-pytorch.html"><span>Next chapter</span><b>Making PyTorch fast</b></a><a class="prev" href="gpu-libraries.html">Previous: cuBLAS, cuDNN, NCCL and Triton</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/number-formats.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
