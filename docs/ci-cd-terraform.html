@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automatic releases and Terraform | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="ci-cd-terraform">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">80</span> Automatic releases and Terraform</h1>
+<p class="needs">Read first: <a href="git.html">Git and GitHub</a>, <a href="docker.html">Docker</a>, <a href="evals.html">Testing language model applications</a></p>
+<p>In many companies, a new version used to be a small festival of fear. Once a month, on a Friday evening, somebody copied files to the server by hand, following a list with forty steps. Something was always forgotten. After that, nobody dared to change anything for another month.</p>
+<p>The better way sounds strange at first. Release more often, perhaps ten times a day, but in tiny steps, and let a machine do every step. A small change is easy to understand and easy to take back. In this chapter you will see how this works for programs, and then how even the servers themselves can be described in files.</p>
+<h2 id="the-assembly-line">The assembly line</h2>
+<p>Each time somebody sends code to GitHub, a computer can go through a list of tasks. It takes the new code, checks it, builds it, and puts it on the server if everything is fine. This is called <dfn id="term-ci-cd">CI/CD</dfn>. The first half, continuous integration, means that every change is tested at once together with the work of all the others. The second half, continuous delivery, means that a change that has passed can be released at any time.</p>
+
+<figure data-fig="line"><div class="stage"></div><figcaption>A change on its way to the users. Choose what is wrong with it, and see where it is stopped.</figcaption></figure>
+<p>The idea behind the order is simple. The quick checks come first, because then you know within a minute if you have made a silly mistake. The slow and expensive ones come later.</p>
+<p>With GitHub, you describe the tasks in a file in the folder <code>.github/workflows</code>.</p>
+
+<div class="code"><p class="label">.github/workflows/release.yaml</p><pre tabindex="0"><code><span class="k">name</span>: release
+<span class="k">on</span>:
+<span class="k">  push</span>:
+<span class="k">    branches</span>: [main]
+<span class="k">  pull_request</span>:
+
+<span class="k">jobs</span>:
+<span class="k">  test</span>:
+<span class="k">    runs-on</span>: ubuntu-latest
+<span class="k">    steps</span>:
+<span class="k">      - uses</span>: actions/checkout@v7
+<span class="k">      - uses</span>: actions/setup-python@v7
+<span class="k">        with</span>: {python-version: <span class="s">"3.13"</span>, cache: pip}
+<span class="k">      - run</span>: pip install -r requirements.txt
+<span class="k">      - run</span>: ruff check .
+<span class="k">      - run</span>: pytest
+<span class="k">      - run</span>: python evals/quick.py --at-least <span class="d">0.85</span>
+
+<span class="k">  release</span>:
+<span class="k">    needs</span>: test
+<span class="k">    if</span>: github.ref == <span class="s">'refs/heads/main'</span>
+<span class="k">    runs-on</span>: ubuntu-latest
+<span class="k">    steps</span>:
+<span class="k">      - uses</span>: actions/checkout@v7
+<span class="k">      - run</span>: docker build -t registry.example.org/predictor:${{ github.sha }} .
+<span class="k">      - run</span>: ./push-and-deploy.sh ${{ github.sha }}
+<span class="k">        env</span>:
+<span class="k">          DEPLOY_KEY</span>: ${{ secrets.DEPLOY_KEY }}</code></pre></div>
+<p>The first job runs for every change, also for one that is only a proposal. The second one runs only after the first has succeeded, and only on the main branch. The image gets the number of the commit as its name. So for every running container you can say exactly from which code it was made. The key isn't in the file. It is stored by GitHub in a safe place and is only handed over at the moment when it is needed.</p>
+<h2 id="models-are-different">Models are different</h2>
+<p>For ordinary programs, the tests say whether everything is right. For a model there is more to check. The code may be perfect, and the model can still be worse than the old one, because the data has changed.</p>
+<p>So the assembly line for a model has additional stations. Does the new data have the expected form, as in <a href="data-pipelines.html">chapter 48</a>? Is the new model at least as good as the old one on the same test set, also for small groups of users? Is it fast enough, and does it fit into the memory? Only if all the answers are yes may it go on. For applications with language models, the evals from <a href="evals.html">chapter 74</a> belong here.</p>
+<h2 id="letting-it-out-carefully">Letting it out carefully</h2>
+<p>Even after all these tests, you don't want to give the new version to all users at once. There are three common ways to be careful.</p>
+<p>With a <dfn id="term-canary-release">canary release</dfn>, only 1% of the users get the new version at first. You watch the errors and the waiting times. If everything looks good after an hour, you go to 10%, then to 50%, and finally to all. The name comes from the birds that miners took with them into the mine. If the bird fell silent, the air was bad, and everybody ran.</p>
+<p>With a blue-green release, you have two complete systems. The blue one is in use, and the green one gets the new version. When it is ready, you turn a switch, and all requests go to green. If something is wrong, you turn the switch back within seconds.</p>
+<p>With a shadow release, the new model gets a copy of all the real requests, but its answers are only stored and never shown to anybody. This is very useful for models, because you can compare the old and the new answers without any risk.</p>
+<p>In all three cases, the way back has to be easy. Try it before you need it.</p>
+<h2 id="servers-written-in-files">Servers written in files</h2>
+<p>Your service needs a server, a database, a network, a file storage and some rights. You could click all this together on the website of a cloud provider. After half a year, nobody knows any more what was clicked and why, and nobody could build it a second time.</p>
+<p>So people describe the servers in files as well, and this is called infrastructure as code. The best-known tool for it is <dfn id="term-terraform">Terraform</dfn>. There is also a free version of it with the name OpenTofu, which works in nearly the same way.</p>
+
+<div class="code"><p class="label">main.tf</p><pre tabindex="0"><code><span class="k">provider</span> <span class="s">"aws"</span> {
+  region = <span class="s">"ap-south-1"</span>            <span class="c"># Mumbai</span>
+}
+
+<span class="k">variable</span> <span class="s">"size"</span> {
+  default = <span class="s">"t3.medium"</span>
+}
+
+<span class="k">resource</span> <span class="s">"aws_s3_bucket"</span> <span class="s">"models"</span> {
+  bucket = <span class="s">"my-company-models"</span>
+}
+
+<span class="k">resource</span> <span class="s">"aws_instance"</span> <span class="s">"api"</span> {
+  ami           = <span class="s">"ami-0123456789abcdef0"</span>
+  instance_type = var.size
+  tags          = { Name = <span class="s">"predictor"</span> }
+}</code></pre></div>
+<p>The file says what should exist. It is the same thought as in <a href="kubernetes.html">chapter 79</a>. You describe the wish, and the tool finds out what has to be done. Two commands are important.</p>
+
+<div class="code"><pre tabindex="0"><code>terraform plan      <span class="c"># what would you change?</span>
+terraform apply     <span class="c"># do it</span></code></pre></div>
+<figure data-fig="plan"><div class="stage"></div><figcaption>On the left is the file, and on the right is what really exists in the cloud. Change the file and look at the plan.</figcaption></figure>
+<p>Always read the plan before you say yes. Some changes can be made to a running server, but for others it has to be destroyed and built again. If this server is your database, one careless &quot;yes&quot; can cost you all your data. In the plan, you recognise this by the words &quot;must be replaced&quot;.</p>
+<p>To know what it has built before, Terraform keeps a file that is called the state. It must not get lost, and two people must not write to it at the same moment. So it is stored in a common place in the cloud with a lock, and never on somebody's laptop.</p>
+<p>Now the servers have all the advantages of code. The files are in Git, so you can see who has changed what. A colleague looks at the plan before it is carried out. And if you need the same system in another country, or for a test, you apply the same files with other values.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A team has this order in its assembly line: build the image (6 minutes), run the full evals (20 minutes), run the unit tests (30 seconds), check the style of the code (5 seconds). Most changes fail because of a small mistake in the code. What would you change?</p>
+<details><summary>Show one answer</summary><p>The order should be turned around. First the style check, then the unit tests, then the image, and the evals at the end. Now most of the bad changes are found after 35 seconds and not after 26 minutes.</p>
+<p>You could also run the first two at the same time, and take a small set of evals for every change, while the full set runs once in the night. And the evals only have to run if a prompt, a model or the code around them has changed. A new sentence in the documentation doesn't need them.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Why do the quick checks come first?</p><ul><li><button type="button" class="opt" data-ok="0">They are more important than the slow ones</button><p class="why" hidden>The slow ones may be more important, but they cost more.</p></li><li><button type="button" class="opt" data-ok="1">Most mistakes are then found within a minute</button><p class="why" hidden>Yes. And no expensive machine is busy with a change that is broken anyway.</p></li><li><button type="button" class="opt" data-ok="0">The slow ones need their results</button><p class="why" hidden>This may be so in some cases, but it isn't the reason.</p></li></ul></div><div class="q"><p>2. What is a canary release?</p><ul><li><button type="button" class="opt" data-ok="0">The new version is only tested by colleagues</button><p class="why" hidden>This is useful too, but it has another name.</p></li><li><button type="button" class="opt" data-ok="0">All users get the new version at night</button><p class="why" hidden>If it is bad, all of them have a problem in the morning.</p></li><li><button type="button" class="opt" data-ok="1">Only a small part of the users get the new version at first</button><p class="why" hidden>Yes. If something goes wrong, only a few people notice.</p></li></ul></div><div class="q"><p>3. What does <code>terraform plan</code> do?</p><ul><li><button type="button" class="opt" data-ok="0">It carries out the changes</button><p class="why" hidden>This is done by <code>apply</code>.</p></li><li><button type="button" class="opt" data-ok="0">It calculates the price of the servers</button><p class="why" hidden>There are other tools for this.</p></li><li><button type="button" class="opt" data-ok="1">It shows what would be changed, without changing anything</button><p class="why" hidden>Yes. Read it carefully before you go on.</p></li></ul></div><div class="q"><p>4. Why should the image have the number of the commit in its name?</p><ul><li><button type="button" class="opt" data-ok="1">So that you can say for every running container from which code it was made</button><p class="why" hidden>Yes. With the name <code>latest</code> you would never know.</p></li><li><button type="button" class="opt" data-ok="0">Images need a long name</button><p class="why" hidden>They work with any name.</p></li><li><button type="button" class="opt" data-ok="0">It makes the image smaller</button><p class="why" hidden>The name has no influence on the size.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="cloud.html"><span>Next chapter</span><b>Working in the cloud with AWS</b></a><a class="prev" href="kubernetes.html">Previous: Kubernetes</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/ci-cd-terraform.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
