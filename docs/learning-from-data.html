@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What it means for a machine to learn | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="learning-from-data">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">37</span> What it means for a machine to learn</h1>
+<p class="needs">Read first: <a href="gradient-descent.html">Gradient descent</a>, <a href="pandas.html">Tables of data with pandas</a></p>
+<p>Suppose you have to write a program that recognises a mango in a photo. How would you begin? &quot;It is yellow.&quot; But some are green or red. &quot;It is round on one side.&quot; But so are many other things, and what if it is half hidden behind a banana? You could write rules for a year, and a child of three would still do better than your program.</p>
+<p>The child never got any rules. Somebody pointed at mangoes a few times and said &quot;mango&quot;. That is the idea of <dfn id="term-machine-learning">machine learning</dfn>. We don't write down the rules. We collect examples together with the right answers, and we let the computer find rules that fit them. In this chapter you will learn the words that everybody uses for this, and the few ideas that hold for every method in the rest of the book.</p>
+<h2 id="programs-that-are-made-from-examples">Programs that are made from examples</h2>
+<p>In ordinary programming, you write the rules, you put in data, and answers come out. In machine learning, you put in data together with answers, and the rules come out. You can then use those rules on new data.</p>
+<p>This is worth doing when the rules are hard to write down, as for pictures and language, or when they change all the time, as for spam, where the senders react to every filter. It isn't worth doing when you can simply write the rule. To find out whether a number is even, or to work out a tax, you should write a program. It will be right every time, and nobody has to collect any examples.</p>
+<h2 id="a-first-example">A first example</h2>
+<p>Here is a table of fruit that somebody has weighed. Some are lemons and some are oranges. We want a rule that tells them apart by their weight alone. We will use the simplest rule there is: choose a limit, and call everything heavier than that an orange.</p>
+
+<figure data-fig="limit"><div class="stage"></div><figcaption>Move the limit so that it makes as few mistakes as possible. Then press the button and see how it does with new fruit.</figcaption></figure>
+<p>You have just trained a model by hand. Let us give names to the parts, because you will need them every day.</p>
+<p>The weight is a <dfn id="term-feature">feature</dfn>, which means something that we know about each example. The kind of fruit is the <dfn id="term-label">label</dfn>, the answer that we want to predict. The rule with its limit is the <dfn id="term-model">model</dfn>. The limit is a <dfn id="term-parameter">parameter</dfn>, a number inside the model that is found from the data. A model for language has billions of parameters, but it works on the same principle. The number of mistakes is what we want to make small, and that is the <dfn id="term-loss">loss</dfn>. Finding the best limit is called <dfn id="term-training">training</dfn>, and using the model on a new fruit is called <dfn id="term-inference">inference</dfn>.</p>
+<p>Look at the three things that we had to choose before we could begin. We chose what kind of rule we allow (a single limit), we chose how to measure how bad a rule is (counting mistakes), and we chose how to search for the best one (moving the slider). Every method of machine learning is a set of answers to these three questions. When you meet a new method, ask them, and you will understand it much sooner.</p>
+<h2 id="the-one-thing-that-matters">The one thing that matters</h2>
+<p>It is easy to do well on the examples that you have. You could learn them by heart. What we care about is how the model does on examples that it has never seen, and this is called <dfn id="term-generalisation">generalisation</dfn>.</p>
+<p>A student who has memorised the answers to last year's exam gets full marks if the same exam comes again. With new questions it turns out whether he has understood anything. So a teacher who wants to know the truth uses questions that the student hasn't seen. We do the same. Before we begin, we put a part of the data aside, and we don't touch it while we are training. This part is called the <dfn id="term-test-set">test set</dfn>, and the rest is the <dfn id="term-training-set">training set</dfn>. In the figure above, the button showed you the test set.</p>
+<p>If you remember only one rule from this whole part, let it be this one: never judge a model on the data that it was trained on. Nearly all the embarrassing stories in machine learning come from somebody who broke this rule without noticing, and in chapter 42 you will see how easily it happens.</p>
+<h2 id="the-same-thing-in-code">The same thing in code</h2>
+<p>The package scikit-learn, which is imported under the name <code>sklearn</code>, has all the classical methods in it. They are used in the same way, as we saw in <a href="classes.html">chapter 7</a>. You make a model, you call <code>fit</code> to train it, and you call <code>predict</code> to use it.</p>
+<p>I will make up the data for this, so that we know the truth behind it. Oranges have a mean weight of 160 grams and lemons of 110, and they overlap a little.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeClassifier
+
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+lemons = rng.<span class="f">normal</span>(<span class="d">110</span>, <span class="d">18</span>, size=<span class="d">200</span>)
+oranges = rng.<span class="f">normal</span>(<span class="d">160</span>, <span class="d">20</span>, size=<span class="d">200</span>)
+X = np.<span class="f">concatenate</span>([lemons, oranges]).<span class="f">reshape</span>(-<span class="d">1</span>, <span class="d">1</span>)
+y = np.<span class="f">array</span>([<span class="d">0</span>] * <span class="d">200</span> + [<span class="d">1</span>] * <span class="d">200</span>)          <span class="c"># 1 means orange</span>
+
+X_train, X_test, y_train, y_test = <span class="f">train_test_split</span>(
+    X, y, test_size=<span class="d">0.25</span>, random_state=<span class="d">0</span>, stratify=y)
+<span class="f">print</span>(X_train.shape, X_test.shape)
+
+model = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="d">1</span>)   <span class="c"># a single limit</span>
+model.<span class="f">fit</span>(X_train, y_train)
+<span class="f">print</span>(<span class="s">"limit:"</span>, model.tree_.threshold[<span class="d">0</span>].<span class="f">round</span>(<span class="d">1</span>))
+<span class="f">print</span>(<span class="s">"training:"</span>, <span class="f">round</span>(model.<span class="f">score</span>(X_train, y_train), <span class="d">3</span>))
+<span class="f">print</span>(<span class="s">"test:    "</span>, <span class="f">round</span>(model.<span class="f">score</span>(X_test, y_test), <span class="d">3</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(300, 1) (100, 1)
+limit: 131.1
+training: 0.92
+test:     0.88</pre></div>
+<p>The features always go into a table with one row for each example and one column for each feature, which is called <code>X</code>. The labels go into a row of numbers, which is called <code>y</code>. <code>train_test_split</code> mixes everything and puts a quarter aside. The word <code>stratify=y</code> makes sure that both parts have the same share of oranges.</p>
+<p>The model found a limit close to the middle between the two means, and it gets about nine out of ten right. It will never get all of them right, because a small orange and a large lemon can have the same weight. No method can do better than what the features allow. If you want fewer mistakes, you need another feature, such as the colour.</p>
+<h2 id="is-it-any-good">Is it any good?</h2>
+<p>Nine out of ten sounds fine. But suppose that 95 percent of the fruit in a shop are oranges. Then a &quot;model&quot; that always says &quot;orange&quot; is right 95 times out of 100, and ours looks poor.</p>
+<p>So before you are proud of a number, compare it with something very simple. This is called a <dfn id="term-baseline">baseline</dfn>. For categories, always guess the most common one. For numbers, always guess the average. For the sales of tomorrow, guess the sales of today. It takes five minutes, and it often turns out that a complicated model is hardly better than the baseline. It is better if you find that out before your boss does.</p>
+<h2 id="the-kinds-of-learning">The kinds of learning</h2>
+<p>What we did is called <dfn id="term-supervised-learning">supervised learning</dfn>, because somebody has told us the right answers. If the answer is one of a few categories, such as lemon or orange, it is a <dfn id="term-classification">classification</dfn> problem. If it is a number, such as a price, it is a <dfn id="term-regression">regression</dfn> problem. The word regression has a historical reason that has nothing to do with going back, so don't try to find a meaning in it.</p>
+<p>Sometimes there are no answers, and we only want to find order in the data, for example groups of customers who behave alike. That is <dfn id="term-unsupervised-learning">unsupervised learning</dfn>, and we will do it in chapter 46 and chapter 47.</p>
+<p>There is something in between that has become very important. A language model learns from plain text, and nobody has written any answers into it. But if you hide the next word of a sentence, the text itself gives the answer. This is called <dfn id="term-self-supervised-learning">self-supervised learning</dfn>. It is supervised learning where the labels come for free, and it is the reason why language models could be trained on a large part of the internet.</p>
+<p>The fourth kind is <dfn id="term-reinforcement-learning">reinforcement learning</dfn>. Here a program tries things out and gets a reward or a punishment afterwards, as when you train a dog. Programs have learned chess and Go in this way, and we will need it in chapter 69.</p>
+<h2 id="what-a-project-looks-like">What a project looks like</h2>
+<p>People who read about machine learning think that it is about models. People who do it for a living will tell you that the model is the short part. A project usually goes like this.</p>
+<ol>
+<li>Find out what the problem really is, and what somebody will do with the prediction. If nothing would change because of it, stop here.</li>
+<li>Decide how you will measure success, and find out how well things are going without any model.</li>
+<li>Collect the data, look at it for a long time, and clean it.</li>
+<li>Put a test set aside.</li>
+<li>Build the simplest thing that could work, and measure it.</li>
+<li>Look at the mistakes one by one, and ask what the model would have needed to get them right. This tells you what to do next.</li>
+<li>Repeat until it is good enough, or until you see that it won't be.</li>
+<li>Put it to use, and keep watching it, because the world changes.</li>
+</ol>
+<p>Step 6 is the one that beginners skip and experienced people love. An hour with the hundred worst mistakes of your model teaches you more than a week of trying out settings.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Add a second feature to the fruit example. Give each fruit a colour value, where lemons have a mean of 0.3 and oranges a mean of 0.7, both with a standard deviation of 0.15. Use <code>np.column_stack</code> to put the weight and the colour side by side, and train a tree with <code>max_depth=2</code>. How much better does it get?</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">rng = np.random.<span class="f">default_rng</span>(<span class="d">1</span>)
+colour = np.<span class="f">concatenate</span>([rng.<span class="f">normal</span>(<span class="d">0.3</span>, <span class="d">0.15</span>, <span class="d">200</span>),
+                         rng.<span class="f">normal</span>(<span class="d">0.7</span>, <span class="d">0.15</span>, <span class="d">200</span>)])</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">rng = np.random.<span class="f">default_rng</span>(<span class="d">1</span>)
+colour = np.<span class="f">concatenate</span>([rng.<span class="f">normal</span>(<span class="d">0.3</span>, <span class="d">0.15</span>, <span class="d">200</span>),
+                         rng.<span class="f">normal</span>(<span class="d">0.7</span>, <span class="d">0.15</span>, <span class="d">200</span>)])
+X2 = np.<span class="f">column_stack</span>([X[:, <span class="d">0</span>], colour])
+a, b, c, d = <span class="f">train_test_split</span>(X2, y, test_size=<span class="d">0.25</span>,
+                              random_state=<span class="d">0</span>, stratify=y)
+model = <span class="f">DecisionTreeClassifier</span>(max_depth=<span class="d">2</span>, random_state=<span class="d">0</span>)
+model.<span class="f">fit</span>(a, c)
+<span class="f">print</span>(<span class="s">"training:"</span>, <span class="f">round</span>(model.<span class="f">score</span>(a, c), <span class="d">3</span>))
+<span class="f">print</span>(<span class="s">"test:    "</span>, <span class="f">round</span>(model.<span class="f">score</span>(b, d), <span class="d">3</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">training: 0.977
+test:     0.97</pre></div>
+<p>The model now gets 97 percent of the new fruit right, where it was 88 percent before. A useful feature often helps more than a better method.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is the difference between a feature and a label?</p><ul><li><button type="button" class="opt" data-ok="1">A feature is something we know about an example, and the label is what we want to predict</button><p class="why" hidden>Yes. For a flat, the size is a feature, and the price could be the label.</p></li><li><button type="button" class="opt" data-ok="0">A feature is a number, and a label is a word</button><p class="why" hidden>Both can be numbers or words.</p></li><li><button type="button" class="opt" data-ok="0">Features are used in training, and labels only in testing</button><p class="why" hidden>Labels are needed in both. In training they show the model the right answer.</p></li></ul></div><div class="q"><p>2. Why do we need a test set?</p><ul><li><button type="button" class="opt" data-ok="1">To find out how the model does on examples that it hasn't seen</button><p class="why" hidden>Yes. On the training examples even a model that has learned everything by heart looks perfect.</p></li><li><button type="button" class="opt" data-ok="0">To have more data for training</button><p class="why" hidden>It is the other way round. We give up some training data to get an honest answer.</p></li><li><button type="button" class="opt" data-ok="0">To make the training faster</button><p class="why" hidden>The training may be a little faster with less data, but that isn't the purpose.</p></li></ul></div><div class="q"><p>3. A model predicts whether a customer will leave, and it is right in 92 percent of the cases. What should you ask first?</p><ul><li><button type="button" class="opt" data-ok="1">How many customers leave at all</button><p class="why" hidden>Yes. If only 8 percent leave, then a program that always says &quot;stays&quot; is just as good.</p></li><li><button type="button" class="opt" data-ok="0">How long the training took</button><p class="why" hidden>This may matter later. First you have to know whether the model does anything useful.</p></li><li><button type="button" class="opt" data-ok="0">Which method was used</button><p class="why" hidden>The method doesn't tell you whether the result is good.</p></li></ul></div><div class="q"><p>4. A model learns from millions of sentences by guessing a hidden word. What kind of learning is this?</p><ul><li><button type="button" class="opt" data-ok="1">Self-supervised learning</button><p class="why" hidden>Yes. The text itself holds the right answers, so nobody has to write labels.</p></li><li><button type="button" class="opt" data-ok="0">Reinforcement learning</button><p class="why" hidden>There the program tries out actions and gets rewards. Here it is told the right word directly.</p></li><li><button type="button" class="opt" data-ok="0">Unsupervised learning</button><p class="why" hidden>There is a right answer for every guess, so it isn't quite that.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="linear-regression.html"><span>Next chapter</span><b>Linear regression</b></a><a class="prev" href="pandas.html">Previous: Tables of data with pandas</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/learning-from-data.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
