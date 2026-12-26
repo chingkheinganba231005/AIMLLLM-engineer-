@@ -13,8 +13,10 @@ const ready = (async () => {
 onmessage = async ({ data }) => {
   try {
     await ready;
+    // Pyodide would print its own messages about packages into the reader's output
+    const messageCallback = m => { if (m.startsWith('Loading')) postMessage({ state: 'loading' }); };
+    if (data.kind !== 'sql') await py.loadPackagesFromImports(data.code, { messageCallback, errorCallback: () => {} });
     postMessage({ state: 'running' });
-    if (data.kind !== 'sql') await py.loadPackagesFromImports(data.code);
     postMessage({ done: true, ok: py.globals.get('support').run(data.kind, data.code) });
   } catch (e) { postMessage({ done: true, ok: false, fail: String(e) }); }
 };

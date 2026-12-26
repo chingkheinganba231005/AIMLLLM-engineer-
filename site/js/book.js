@@ -53,7 +53,7 @@
     worker = new Worker(new URL('py-worker.js' + (from ? '?from=' + from : ''), here), { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (!now) return;
-      if (data.state) now.say('Running');
+      if (data.state) now.say(data.state === 'loading' ? 'Fetching a library. This happens only once.' : 'Running');
       if (data.out) { now.text += data.out; now.screen.textContent = now.text.replace(/\n$/, ''); }
       if (data.done) { if (data.fail) now.screen.textContent = 'Python could not start here. Check your connection and try again.\n' + data.fail; now.end(data.ok); }
     };
