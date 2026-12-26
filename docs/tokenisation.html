@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutting text into tokens | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="tokenisation">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">61</span> Cutting text into tokens</h1>
+<p class="needs">Read first: <a href="transformer.html">The transformer</a>, <a href="collections.html">Lists, dictionaries, sets and tuples</a></p>
+<p>A neural network can only work with numbers. So before a language model can read a text, somebody has to cut the text into pieces and give each piece a number. In the last part we said &quot;words&quot; to keep things simple. In reality the pieces are often smaller than words, and they are called <dfn id="term-tokens">tokens</dfn>.</p>
+<p>This step seems like a boring detail, but it explains many strange things about language models. It explains why they have trouble counting the letters in a word, why some languages cost more money than others, and why a space at the end of your question can change the answer.</p>
+<h2 id="letters-or-words">Letters or words?</h2>
+<p>The easiest way would be to give a number to each letter. Then we need only about a hundred numbers. But a text becomes a very long row, and you know from <a href="attention.html">chapter 56</a> that the work grows with the square of the length. The model would also have to learn first that the letters c, a and t together mean an animal.</p>
+<p>The other extreme is to give a number to each word. Then the row is short. But a language has hundreds of thousands of words, and there are names, numbers, typing mistakes and new words every day. Whatever you do, there will be a word that isn't in the list, and the model couldn't read it at all.</p>
+<p>So we take something in between. Frequent words get a number of their own, and rare words are put together from smaller pieces. In this way &quot;the&quot; is one token, while a rare word like &quot;tokenisation&quot; might become &quot;token&quot;, &quot;is&quot; and &quot;ation&quot;. Every text can be written, because in the worst case we go down to single letters.</p>
+<h2 id="how-the-pieces-are-found">How the pieces are found</h2>
+<p>Nobody writes the list of pieces by hand. A small algorithm finds them in a large text, and it is called <dfn id="term-byte-pair-encoding">byte pair encoding</dfn>, or BPE. It goes like this. Start with single letters. Count which two neighbours appear together most often. Join this pair into a new piece, and add it to the list. Then count again, and repeat this a few thousand times.</p>
+
+<figure data-fig="bpe"><div class="stage"></div><figcaption>Byte pair encoding on one sentence. In each step the most frequent pair of neighbours is joined. The dot stands for a space.</figcaption></figure>
+<p>Here is the whole algorithm. The function <code>join</code> replaces a pair everywhere, and the loop does the counting.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> collections <span class="k">import</span> Counter
+
+<span class="k">def</span> <span class="f">join</span>(pieces, pair):
+    out, i = [], <span class="d">0</span>
+    <span class="k">while</span> i &lt; <span class="f">len</span>(pieces):
+        <span class="k">if</span> <span class="f">tuple</span>(pieces[i:i+<span class="d">2</span>]) == pair:
+            out.<span class="f">append</span>(pieces[i] + pieces[i+<span class="d">1</span>])
+            i += <span class="d">2</span>
+        <span class="k">else</span>:
+            out.<span class="f">append</span>(pieces[i])
+            i += <span class="d">1</span>
+    <span class="k">return</span> out
+
+text = <span class="s">"she sells sea shells by the sea shore"</span>
+pieces = <span class="f">list</span>(text)
+rules = []
+<span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">7</span>):
+    pairs = <span class="f">Counter</span>(<span class="f">zip</span>(pieces, pieces[<span class="d">1</span>:]))
+    best, count = pairs.<span class="f">most_common</span>(<span class="d">1</span>)[<span class="d">0</span>]
+    pieces = <span class="f">join</span>(pieces, best)
+    rules.<span class="f">append</span>(best)
+    <span class="f">print</span>(<span class="s">f"{best!s:16} seen {count} times, now {len(pieces)} pieces"</span>)
+<span class="f">print</span>(pieces)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(' ', 's')       seen 5 times, now 32 pieces
+('h', 'e')       seen 3 times, now 29 pieces
+(' s', 'e')      seen 3 times, now 26 pieces
+('he', ' se')    seen 2 times, now 24 pieces
+('l', 'l')       seen 2 times, now 22 pieces
+('ll', 's')      seen 2 times, now 20 pieces
+('a', ' s')      seen 2 times, now 18 pieces
+['s', 'he se', 'lls', ' se', 'a s', 'he', 'lls', ' ', 'b', 'y', ' ', 't', 'he se', 'a s', 'h', 'o', 'r', 'e']</pre></div>
+<p>The list of rules is the <dfn id="term-tokeniser">tokeniser</dfn>. To cut a new text, we start with its letters and apply the rules in the same order in which they were found.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">cut</span>(text):
+    pieces = <span class="f">list</span>(text)
+    <span class="k">for</span> pair <span class="k">in</span> rules:
+        pieces = <span class="f">join</span>(pieces, pair)
+    <span class="k">return</span> pieces
+
+<span class="f">print</span>(<span class="f">cut</span>(<span class="s">"the sea"</span>))
+<span class="f">print</span>(<span class="f">cut</span>(<span class="s">"shy horses"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['t', 'he se', 'a']
+['s', 'h', 'y', ' ', 'h', 'o', 'r', 's', 'e', 's']</pre></div>
+<p>The second text contains words that weren't in the first sentence. It can still be cut, only into smaller pieces.</p>
+<h2 id="try-it-with-your-own-text">Try it with your own text</h2>
+<p>Real tokenisers learn their rules from a very large amount of text and have between 32,000 and 200,000 different tokens. The one in the next figure is a small one with 3,000 rules, which were learned from the text of this book and some plays of Shakespeare.</p>
+
+<figure data-fig="cut"><div class="stage"></div><figcaption>Type something and see how it is cut. Try a long word, a number, a spelling mistake, and a word from another language.</figcaption></figure>
+<p>You will notice that the space belongs to the beginning of the next word. So &quot;sea&quot; at the start of a text and &quot; sea&quot; in the middle are two different tokens. For the model they are at first as different as &quot;dog&quot; and &quot;cat&quot;, and it has to learn that they mean the same. This is also the reason why a question that ends with a space can give strange answers. The model expects a token that begins with a space, and now the space is already used up.</p>
+<h2 id="letters-that-take-three-bytes">Letters that take three bytes</h2>
+<p>A computer stores every sign as one or more bytes, in a system that is called <dfn id="term-utf-8">UTF-8</dfn>. The letters of English take one byte each. Letters with accents take two. The signs of Hindi, Chinese or Manipuri take three.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> word <span class="k">in</span> [<span class="s">"hello"</span>, <span class="s">"café"</span>, <span class="s">"नमस्ते"</span>, <span class="s">"你好"</span>, <span class="s">"ꯃꯅꯤꯄꯨꯔ"</span>]:
+    data = word.<span class="f">encode</span>(<span class="s">"utf-8"</span>)
+    <span class="f">print</span>(<span class="s">f"{len(word)} signs, {len(data):2} bytes   {word}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">5 signs,  5 bytes   hello
+4 signs,  5 bytes   café
+6 signs, 18 bytes   नमस्ते
+2 signs,  6 bytes   你好
+6 signs, 18 bytes   ꯃꯅꯤꯄꯨꯔ</pre></div>
+<p>Modern tokenisers don't begin with letters but with bytes. There are only 256 different bytes, and every text in every language can be written with them. So nothing can ever be unknown.</p>
+<p>But this has an unfair side. The rules are learned from the texts that are collected, and most of these are in English. For English, many useful pairs are found, and a word becomes one or two tokens. For a language with little text on the internet, hardly any rules are learned, and a single word can fall apart into fifteen tokens. If you pay for a service by the token, the same question costs several times as much. And the model can remember less of the conversation, since the number of tokens that it can read is limited.</p>
+<p>The small tokeniser above has seen no Hindi and no Manipuri at all. Type a word in one of these scripts, and you will see that it falls into single bytes.</p>
+<h2 id="with-a-real-library">With a real library</h2>
+<p>For real work you use a library that is written in a fast language. A common one is <code>tokenizers</code> from Hugging Face. Since version 1.0 it can only use finished tokenisers, so for the training we take an older version, which you get with <code>pip install &quot;tokenizers&lt;1&quot;</code>. We train a tokeniser with 8,000 tokens on the plays of Shakespeare, and this takes only a moment.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/tokenisation.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">from</span> pathlib <span class="k">import</span> Path
+<span class="k">from</span> urllib.request <span class="k">import</span> urlopen
+<span class="k">from</span> tokenizers <span class="k">import</span> Tokenizer, models, trainers, pre_tokenizers, decoders
+
+url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+text = <span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>()
+
+tok = <span class="f">Tokenizer</span>(models.<span class="f">BPE</span>())
+tok.pre_tokenizer = pre_tokenizers.<span class="f">ByteLevel</span>(add_prefix_space=<span class="k">False</span>)
+tok.decoder = decoders.<span class="f">ByteLevel</span>()
+trainer = trainers.<span class="f">BpeTrainer</span>(
+    vocab_size=<span class="d">8000</span>, special_tokens=[<span class="s">"&lt;|end|&gt;"</span>],
+    initial_alphabet=pre_tokenizers.ByteLevel.<span class="f">alphabet</span>())
+tok.<span class="f">train_from_iterator</span>([text], trainer)
+
+ids = tok.<span class="f">encode</span>(<span class="s">"The king is dead, long live the king!"</span>).ids
+<span class="f">print</span>(ids)
+<span class="f">print</span>([tok.<span class="f">decode</span>([i]) <span class="k">for</span> i <span class="k">in</span> ids])
+<span class="f">print</span>(<span class="s">f"{len(text):,} letters become {len(tok.encode(text).ids):,} tokens"</span>)
+<span class="k">for</span> word <span class="k">in</span> [<span class="s">" kingdom"</span>, <span class="s">" computer"</span>, <span class="s">" ꯃꯅꯤꯄꯨꯔ"</span>]:
+    <span class="f">print</span>(word, <span class="f">len</span>(tok.<span class="f">encode</span>(word).ids), <span class="s">"tokens"</span>)</code></pre><pre class="out">[353, 530, 325, 886, 12, 940, 943, 268, 530, 1]
+['The', ' king', ' is', ' dead', ',', ' long', ' live', ' the', ' king', '!']
+1,115,394 letters become 318,049 tokens
+ kingdom 1 tokens
+ computer 3 tokens
+ ꯃꯅꯤꯄꯨꯔ 19 tokens</pre></div>
+<p>The word &quot;kingdom&quot;, with its space in front, appears often in the plays and has a number of its own. Shakespeare never wrote about computers, so this word is put together from pieces. And of the Manipuri word nothing is left but its bytes.</p>
+<p>There is also a token that doesn't stand for any text, here called <code>&lt;|end|&gt;</code>. Such <dfn id="term-special-tokens">special tokens</dfn> mark the end of a document, or the point where the user stops speaking and the assistant begins. They must never be confused with ordinary text that somebody types in, or a user could pretend to be the system. We will come back to this in chapter 75.</p>
+<h2 id="strange-behaviour-explained">Strange behaviour, explained</h2>
+<p>Ask a language model how many times the letter r appears in &quot;strawberry&quot;, and it may give a wrong answer. The model never sees the letters. It sees perhaps two or three tokens, and each of them is only a number. To count the letters, it must have learned by heart how each token is spelled.</p>
+<p>Numbers are another problem. The number 3817 may be cut into &quot;38&quot; and &quot;17&quot;, or into &quot;381&quot; and &quot;7&quot;, and this makes it hard to line up the digits for an addition. Many newer tokenisers cut every number into groups of one or three digits, always in the same way, and this helps with calculations.</p>
+<p>For planning, there is a rule of thumb that you should know. For ordinary English text, one token is about four letters, or three quarters of a word. So a page with 500 words is about 670 tokens. For program code and for other languages the numbers are different, so it is better to count than to guess.</p>
+<p>The size of the vocabulary is a trade. More tokens make the texts shorter, and this saves work in every layer. But the table of vectors at the beginning and the matrix of scores at the end get larger, and very rare tokens are seen so seldom that the model hardly learns what they mean.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>The function <code>cut</code> is slow, because it goes through the whole text once for each rule. But is it also correct for a text with capital letters, such as &quot;She sells&quot;? Try it, and explain what you see.</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(<span class="f">cut</span>(<span class="s">"she sells"</span>))
+<span class="f">print</span>(<span class="f">cut</span>(<span class="s">"She sells"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['s', 'he se', 'lls']
+['S', 'he se', 'lls']</pre></div>
+<p>The capital S is a different sign from the small s, and it never appeared in the training text. So no rule fits, and &quot;She&quot; stays in pieces. A model has to learn that &quot;she&quot;, &quot;She&quot;, &quot; she&quot; and &quot;SHE&quot; are related, because the tokeniser doesn't tell it.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does byte pair encoding do in each step?</p><ul><li><button type="button" class="opt" data-ok="1">It joins the two neighbours that appear together most often</button><p class="why" hidden>Yes. After a few thousand steps, frequent words are single pieces.</p></li><li><button type="button" class="opt" data-ok="0">It removes the rarest letter</button><p class="why" hidden>Nothing is removed. Every text must stay readable.</p></li><li><button type="button" class="opt" data-ok="0">It cuts the longest word into two halves</button><p class="why" hidden>It never cuts anything. It starts with single letters and only joins.</p></li></ul></div><div class="q"><p>2. Why do language models have trouble with counting letters?</p><ul><li><button type="button" class="opt" data-ok="0">They can't count at all</button><p class="why" hidden>They can count many other things quite well.</p></li><li><button type="button" class="opt" data-ok="0">The letters are deleted before the training</button><p class="why" hidden>All the letters are still there, but packed into tokens.</p></li><li><button type="button" class="opt" data-ok="1">They see the numbers of tokens, and not the letters inside them</button><p class="why" hidden>Yes. The spelling is hidden from them.</p></li></ul></div><div class="q"><p>3. Why can the same sentence cost more in Manipuri than in English?</p><ul><li><button type="button" class="opt" data-ok="0">The sentence is longer when it is spoken</button><p class="why" hidden>The price depends on the tokens and not on the sound.</p></li><li><button type="button" class="opt" data-ok="1">The tokeniser has learned few rules for it, so the sentence falls into many small tokens</button><p class="why" hidden>Yes. And each sign takes three bytes to begin with.</p></li><li><button type="button" class="opt" data-ok="0">Models charge a fee for translating it</button><p class="why" hidden>There is no such fee. You pay for the number of tokens.</p></li></ul></div><div class="q"><p>4. A document has 3,000 English words. About how many tokens is this?</p><ul><li><button type="button" class="opt" data-ok="1">4,000</button><p class="why" hidden>Yes. One token is about three quarters of a word.</p></li><li><button type="button" class="opt" data-ok="0">750</button><p class="why" hidden>You divided by four. Four is the number of letters in a token, and not the number of words.</p></li><li><button type="button" class="opt" data-ok="0">3,000</button><p class="why" hidden>Many words are more than one token, and punctuation counts too.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="embeddings-and-position.html"><span>Next chapter</span><b>Embeddings and position</b></a><a class="prev" href="reading-papers.html">Previous: Reading a paper and reproducing it</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/tokenisation.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
