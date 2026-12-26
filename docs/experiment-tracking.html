@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keeping track of experiments and models | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="experiment-tracking">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">82</span> Keeping track of experiments and models</h1>
+<p class="needs">Read first: <a href="git.html">Git and GitHub</a>, <a href="data-pipelines.html">Moving large amounts of data</a>, <a href="learning-from-data.html">What it means for a machine to learn</a></p>
+<p>After three weeks of work you have a folder with the files <code>model_final.pt</code>, <code>model_final2.pt</code> and <code>model_really_final.pt</code>. One of them reached 94% in the test. You don't remember which one, or with which settings, or whether that was before you repaired the mistake in the data. Now your boss wants to know how you got the 94%, and you can't tell.</p>
+<p>This is so common that a whole kind of tools exists against it. In this chapter you will learn how to write down your experiments without any effort, how to keep track of data and models, and how to make sure that a result can be repeated.</p>
+<h2 id="what-has-to-be-written-down">What has to be written down</h2>
+<p>Imagine that a stranger should repeat your experiment in a year. What does this person need?</p>
+<ul>
+<li>The code, which means the number of the commit in Git.</li>
+<li>The data, and exactly which version of it.</li>
+<li>All the settings, such as the learning rate, the size of the model and the seed.</li>
+<li>The versions of the libraries.</li>
+<li>The results, with the curves and not only the last number.</li>
+<li>The finished model.</li>
+</ul>
+<p>If you write all this down by hand, you will do it for three days and then stop. So a program has to do it. It is called <dfn id="term-experiment-tracking">experiment tracking</dfn>, and in its simplest form it needs only a few lines.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> json
+<span class="k">import</span> time
+<span class="k">from</span> sklearn.datasets <span class="k">import</span> load_digits
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> sklearn.neighbors <span class="k">import</span> KNeighborsClassifier
+
+X, y = <span class="f">load_digits</span>(return_X_y=<span class="k">True</span>)
+a, b, c, d = <span class="f">train_test_split</span>(X, y, random_state=<span class="d">0</span>)
+
+<span class="k">def</span> <span class="f">note</span>(file=<span class="s">"runs.jsonl"</span>, **facts):
+    facts[<span class="s">"time"</span>] = time.<span class="f">strftime</span>(<span class="s">"%Y-%m-%d %H:%M"</span>)
+    <span class="k">with</span> <span class="f">open</span>(file, <span class="s">"a"</span>) <span class="k">as</span> f:
+        f.<span class="f">write</span>(json.<span class="f">dumps</span>(facts) + <span class="s">"\n"</span>)
+
+<span class="k">for</span> k <span class="k">in</span> (<span class="d">1</span>, <span class="d">5</span>, <span class="d">50</span>):
+    <span class="k">for</span> rows <span class="k">in</span> (<span class="d">100</span>, <span class="d">1347</span>):
+        model = <span class="f">KNeighborsClassifier</span>(k).<span class="f">fit</span>(a[:rows], c[:rows])
+        <span class="f">note</span>(neighbours=k, rows=rows, accuracy=<span class="f">round</span>(model.<span class="f">score</span>(b, d), <span class="d">3</span>))
+
+runs = [json.<span class="f">loads</span>(line) <span class="k">for</span> line <span class="k">in</span> <span class="f">open</span>(<span class="s">"runs.jsonl"</span>)]
+<span class="k">for</span> r <span class="k">in</span> <span class="f">sorted</span>(runs, key=<span class="k">lambda</span> r: -r[<span class="s">"accuracy"</span>]):
+    <span class="f">print</span>(r[<span class="s">"neighbours"</span>], r[<span class="s">"rows"</span>], r[<span class="s">"accuracy"</span>])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1 1347 0.991
+5 1347 0.98
+50 1347 0.938
+1 100 0.911
+5 100 0.873
+50 100 0.193</pre></div>
+<p>This is a file with one line for each run, and for a small project it is enough. You can already sort the runs, compare them, and see which settings were good.</p>
+<h2 id="with-mlflow">With MLflow</h2>
+<p>When there are more runs or more people, you want a common place and a page with pictures. <dfn id="term-mlflow">MLflow</dfn> is a free program that does this. It stores the settings, the results and the model, and with the command <code>mlflow ui</code> you can look at everything in your browser.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">import</span> mlflow
+
+mlflow.<span class="f">set_experiment</span>(<span class="s">"digits"</span>)
+<span class="k">for</span> k <span class="k">in</span> (<span class="d">1</span>, <span class="d">5</span>, <span class="d">50</span>):
+    <span class="k">with</span> mlflow.<span class="f">start_run</span>(run_name=<span class="s">f"{k} neighbours"</span>):
+        model = <span class="f">KNeighborsClassifier</span>(n_neighbors=k).<span class="f">fit</span>(a, c)
+        mlflow.<span class="f">log_params</span>({<span class="s">"neighbours"</span>: k, <span class="s">"rows"</span>: <span class="f">len</span>(a)})
+        mlflow.<span class="f">log_metric</span>(<span class="s">"accuracy"</span>, model.<span class="f">score</span>(b, d))
+        mlflow.sklearn.<span class="f">log_model</span>(model, name=<span class="s">"model"</span>,
+                                 registered_model_name=<span class="s">"digits"</span>)</code></pre></div>
+<p>For a neural network you call <code>mlflow.log_metric(&quot;loss&quot;, loss, step=step)</code> every few steps, and you get a curve. <dfn id="term-weights-biases">Weights &amp; Biases</dfn> is a well-known service on the internet that works in the same way, with <code>wandb.init(config=...)</code> at the start and <code>wandb.log({&quot;loss&quot;: loss})</code> during the training. It has nicer pictures and makes it easy to share them. MLflow runs on your own machine, and nothing leaves the house.</p>
+<h2 id="looking-at-many-runs">Looking at many runs</h2>
+<p>The real use of all these notes comes when you look at many runs together.</p>
+
+<figure data-fig="runs"><div class="stage"></div><figcaption>The results of 48 real runs with random settings on the handwritten digits. Choose what is shown on the horizontal axis, and tap on a point to see the run.</figcaption></figure>
+<p>You can see at one glance that the learning rate decides nearly everything, and that the size of the layer matters much less. A table with 48 lines would never have shown you this.</p>
+<p>This also explains why it is better to choose the settings at random than to go through a fixed grid. Suppose that you try three learning rates with three sizes. These are nine runs, but only three different learning rates, and that is the setting that matters. With nine random runs you have tried nine different ones. Tools such as Optuna go one step further. They look at the runs so far and choose the next settings where a good result is most likely.</p>
+<h2 id="versions-of-the-data">Versions of the data</h2>
+<p>Git is made for text files of a normal size, and it breaks down with 50 GB of photos. The usual way is to store the data in a file storage and to keep only a small note in Git, which contains the fingerprint of the data. The fingerprint is a hash, as in <a href="stacks-queues-hashing.html">chapter 13</a>. If a single byte is different, the hash is different.</p>
+<p><dfn id="term-dvc">DVC</dfn> is a program that does this for you, with commands that look like Git.</p>
+
+<div class="code"><pre tabindex="0"><code>dvc add data/photos          <span class="c"># makes the small file data/photos.dvc</span>
+git add data/photos.dvc
+git commit -m <span class="s">"Add 2,000 new photos"</span>
+dvc push                     <span class="c"># sends the photos to the storage</span></code></pre></div>
+<p>If you go back to an old commit, <code>dvc checkout</code> brings back the data that belonged to it. For tables, there are formats such as Delta Lake and Iceberg, which remember every earlier state of the table.</p>
+<h2 id="where-the-models-live">Where the models live</h2>
+<p>A trained model is a product, and it needs a place where everybody can find it. This place is called a <dfn id="term-model-registry">model registry</dfn>. Every model has a name, and each new version gets a number. For every version you can see by whom, when and from which run it was made.</p>
+<p>Then you put labels on the versions, for example &quot;in-use&quot; for the one that is answering the customers right now. The server always loads the model with this label.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> mlflow <span class="k">import</span> MlflowClient
+
+<span class="f">MlflowClient</span>().<span class="f">set_registered_model_alias</span>(<span class="s">"digits"</span>, <span class="s">"in-use"</span>, <span class="d">2</span>)
+model = mlflow.sklearn.<span class="f">load_model</span>(<span class="s">"models:/digits@in-use"</span>)</code></pre></div>
+<p>To change to a new version, you only move the label. And if something goes wrong at night, you move it back, which takes a second.</p>
+<p>Write a page about each important model, which is called a <dfn id="term-model-card">model card</dfn>. It says what the model is for and what it isn't for, with which data it was trained, how good it is for different groups of people, and which weaknesses are known. This helps your colleagues, and it helps you in a year, when you have forgotten all of it.</p>
+<h2 id="the-same-result-twice">The same result twice</h2>
+<p>Even with the same code and the same data, two runs give slightly different results. The starting weights, the order of the examples and the dropout are random. If you set the seeds at the beginning, most of this disappears.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">import</span> random
+<span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">import</span> torch
+
+<span class="k">def</span> <span class="f">set_seeds</span>(seed):
+    random.<span class="f">seed</span>(seed)
+    np.random.<span class="f">seed</span>(seed)
+    torch.<span class="f">manual_seed</span>(seed)          <span class="c"># also for the graphics cards</span></code></pre></div>
+<p>On graphics cards a small difference often remains, because the numbers are added up in a different order each time. You can forbid this in PyTorch, but the training gets slower. Usually you don't need exactly the same number. What you need is that your conclusion is the same with another seed. So run the important experiments with three or five different seeds and give the mean and the spread, as you learned in <a href="reading-papers.html">chapter 60</a>.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>The file with the runs from the first program has a weakness. If you change the code in between, the lines before and after can't be compared, and you can't see it. Add the number of the commit to each note. How can a Python program find it out?</p>
+<details><summary>Show one answer</summary><div class="code"><pre tabindex="0"><code><span class="k">import</span> subprocess
+
+<span class="k">def</span> <span class="f">commit</span>():
+    run = <span class="k">lambda</span> *c: subprocess.<span class="f">run</span>(c, capture_output=<span class="k">True</span>, text=<span class="k">True</span>).stdout
+    name = <span class="f">run</span>(<span class="s">"git"</span>, <span class="s">"rev-parse"</span>, <span class="s">"--short"</span>, <span class="s">"HEAD"</span>).<span class="f">strip</span>()
+    changed = <span class="f">run</span>(<span class="s">"git"</span>, <span class="s">"status"</span>, <span class="s">"--porcelain"</span>)
+    <span class="k">return</span> name + (<span class="s">" with changes"</span> <span class="k">if</span> changed <span class="k">else</span> <span class="s">""</span>)</code></pre></div>
+<p>The second part is important. If there are changes that you haven't committed, the number alone isn't true, because nobody can get back to this state of the code. Some teams refuse to start a long training in this case. MLflow and Weights &amp; Biases store the number of the commit by themselves.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Which of these do you not need to repeat an experiment?</p><ul><li><button type="button" class="opt" data-ok="1">The name of the person who has done it</button><p class="why" hidden>Yes. It is nice to know, but the result doesn't depend on it.</p></li><li><button type="button" class="opt" data-ok="0">The number of the commit</button><p class="why" hidden>Without it, you don't know which code was used.</p></li><li><button type="button" class="opt" data-ok="0">The version of the data</button><p class="why" hidden>With other data you get another result.</p></li></ul></div><div class="q"><p>2. Why are random settings often better than a grid?</p><ul><li><button type="button" class="opt" data-ok="0">They are faster to calculate</button><p class="why" hidden>Each run takes as long as before.</p></li><li><button type="button" class="opt" data-ok="0">They always find the best setting</button><p class="why" hidden>Nothing guarantees this.</p></li><li><button type="button" class="opt" data-ok="1">Each run tries a new value of the setting that matters most</button><p class="why" hidden>Yes. In a grid, the same few values are repeated again and again.</p></li></ul></div><div class="q"><p>3. How does Git know which photos belong to a commit when DVC is used?</p><ul><li><button type="button" class="opt" data-ok="0">It stores all the photos</button><p class="why" hidden>This would make the repository huge and slow.</p></li><li><button type="button" class="opt" data-ok="0">By the date of the photos</button><p class="why" hidden>A date can be changed and says nothing about the content.</p></li><li><button type="button" class="opt" data-ok="1">It stores a small file with the hash of the data</button><p class="why" hidden>Yes. The photos themselves lie in a file storage.</p></li></ul></div><div class="q"><p>4. The new model makes trouble in the night. What do you do with a model registry?</p><ul><li><button type="button" class="opt" data-ok="0">You train the old model again</button><p class="why" hidden>It is still there, so this isn't necessary.</p></li><li><button type="button" class="opt" data-ok="1">You move the label &quot;in-use&quot; back to the old version</button><p class="why" hidden>Yes. The server then loads the old model again.</p></li><li><button type="button" class="opt" data-ok="0">You delete the new model</button><p class="why" hidden>You want to find out later what was wrong with it.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="monitoring.html"><span>Next chapter</span><b>Monitoring, drift and cost</b></a><a class="prev" href="cloud.html">Previous: Working in the cloud with AWS</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/experiment-tracking.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
