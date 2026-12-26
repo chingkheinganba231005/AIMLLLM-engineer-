@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giving a model your documents | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="rag">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">72</span> Giving a model your documents</h1>
+<p class="needs">Read first: <a href="embeddings-and-position.html">Embeddings and position</a>, <a href="prompting.html">Prompts, structured output and tool calls</a>, <a href="metrics.html">Measuring how good a model is</a></p>
+<p>Ask a language model about the holiday rules of your school, and it can't know the answer. The rules have never been on the internet, or they have changed since the model was trained. If you are unlucky, it won't admit this but will invent some rules that sound reasonable.</p>
+<p>There is a simple remedy. Before you ask the model, search your documents for the passages that could contain the answer, and put them into the prompt. The model then only has to read and summarise, and it is very good at that. This is called <dfn id="term-retrieval-augmented-generation">retrieval-augmented generation</dfn>, or RAG. It is like the difference between an exam from memory and an exam with open books.</p>
+
+<figure data-fig="pipe"><div class="stage"></div><figcaption>The two halves of the system. The upper half is done once for all documents, and the lower half is done for every question.</figcaption></figure>
+<p>Most of the difficulty is in the search. If the right passage isn't found, the best model in the world can't help. So we spend most of this chapter on searching.</p>
+<h2 id="cutting-documents-into-pieces">Cutting documents into pieces</h2>
+<p>A handbook with 200 pages is too long to put into every prompt, and it would be expensive. So we cut the documents into pieces, which are called <dfn id="term-chunks">chunks</dfn>, and we search for the best pieces.</p>
+
+<figure data-fig="chunks"><div class="stage"></div><figcaption>A short text that is cut into chunks. The answer to the question &quot;When can I borrow a laptop?&quot; is underlined. Try to find settings where it isn't cut in two.</figcaption></figure>
+<p>If the pieces are too small, they lose their context. A sentence such as &quot;It costs 200 rupees&quot; is useless if nobody knows what &quot;it&quot; is. If they are too large, each of them talks about many things, and the search gets vague. Between 200 and 500 tokens is a common choice. Cut at the end of paragraphs if you can, and let neighbouring chunks overlap a little, so that a sentence at the border appears complete in at least one of them. It also helps to write the title of the document and of the chapter at the top of every chunk.</p>
+<h2 id="searching-for-words">Searching for words</h2>
+<p>The oldest method looks for the words of the question in the documents. A word that appears in few documents says more than one that appears everywhere, so rare words count more. A second mention of the same word helps less than the first one, and long documents shouldn't win just because they contain many words. These three ideas together give a formula that is called <dfn id="term-bm25">BM25</dfn>. It is from the 1990s, and it is still hard to beat.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> math
+<span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+pages = {
+    <span class="s">"loans"</span>: <span class="s">"Students may borrow up to ten books for four weeks."</span>,
+    <span class="s">"laptops"</span>: <span class="s">"Laptops can be borrowed for one day from Monday to Friday "</span>
+               <span class="s">"between nine and five. Bring your student card."</span>,
+    <span class="s">"late"</span>: <span class="s">"For each day that a book is late, you pay two rupees."</span>,
+    <span class="s">"damage"</span>: <span class="s">"If an item is damaged or lost, you have to replace it."</span>,
+    <span class="s">"rooms"</span>: <span class="s">"Group rooms can be reserved online two weeks in advance."</span>,
+    <span class="s">"quiet"</span>: <span class="s">"The second floor is a quiet area. Please do not talk there."</span>,
+    <span class="s">"hours"</span>: <span class="s">"The library is open from eight in the morning until ten in "</span>
+             <span class="s">"the evening. On Sunday it is closed."</span>,
+}
+split = <span class="k">lambda</span> t: re.<span class="f">findall</span>(<span class="s">r"[a-z]+"</span>, t.<span class="f">lower</span>())
+words = {name: <span class="f">Counter</span>(<span class="f">split</span>(t)) <span class="k">for</span> name, t <span class="k">in</span> pages.<span class="f">items</span>()}
+length = {name: <span class="f">sum</span>(c.<span class="f">values</span>()) <span class="k">for</span> name, c <span class="k">in</span> words.<span class="f">items</span>()}
+usual = <span class="f">sum</span>(length.<span class="f">values</span>()) / <span class="f">len</span>(pages)
+
+<span class="k">def</span> <span class="f">bm25</span>(question, k=<span class="d">1.5</span>, b=<span class="d">0.75</span>):
+    score = {}
+    <span class="k">for</span> name, count <span class="k">in</span> words.<span class="f">items</span>():
+        s = <span class="d">0.0</span>
+        <span class="k">for</span> w <span class="k">in</span> <span class="f">split</span>(question):
+            n = <span class="f">sum</span>(w <span class="k">in</span> c <span class="k">for</span> c <span class="k">in</span> words.<span class="f">values</span>())
+            rare = math.<span class="f">log</span>(<span class="d">1</span> + (<span class="f">len</span>(pages) - n + <span class="d">0.5</span>) / (n + <span class="d">0.5</span>))
+            f = count[w]
+            s += rare * f * (k + <span class="d">1</span>) / (f + k * (<span class="d">1</span> - b + b * length[name] / usual))
+        score[name] = s
+    <span class="k">return</span> <span class="f">sorted</span>(score, key=score.get, reverse=<span class="k">True</span>)
+
+questions = {
+    <span class="s">"When can I get one of the laptops?"</span>: <span class="s">"laptops"</span>,
+    <span class="s">"Is the library open on Sunday?"</span>: <span class="s">"hours"</span>,
+    <span class="s">"How many books may I borrow?"</span>: <span class="s">"loans"</span>,
+    <span class="s">"I returned my novel after the deadline. What does it cost?"</span>: <span class="s">"late"</span>,
+    <span class="s">"My little brother broke the screen. What now?"</span>: <span class="s">"damage"</span>,
+}
+<span class="k">for</span> q, right <span class="k">in</span> questions.<span class="f">items</span>():
+    found = <span class="f">bm25</span>(q)
+    <span class="f">print</span>(<span class="s">f"{found.index(right) + 1}. place   {q}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1. place   When can I get one of the laptops?
+1. place   Is the library open on Sunday?
+1. place   How many books may I borrow?
+6. place   I returned my novel after the deadline. What does it cost?
+6. place   My little brother broke the screen. What now?</pre></div>
+<p>The right page should be in first place. For the first questions this works, because the question and the page use the same words. The last two are answered badly. Nobody said &quot;damaged&quot; in the question, only &quot;broke&quot;, and &quot;after the deadline&quot; means the same as &quot;late&quot;, but the program can't know this.</p>
+<h2 id="searching-for-meaning">Searching for meaning</h2>
+<p>For such questions we use the sentence vectors from <a href="embeddings-and-position.html">chapter 62</a>. A special network turns each chunk into a vector, and the question as well. Then we look for the chunks whose vectors have the largest cosine with the question.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> sentence_transformers <span class="k">import</span> SentenceTransformer
+
+model = <span class="f">SentenceTransformer</span>(<span class="s">"BAAI/bge-small-en-v1.5"</span>)
+names = <span class="f">list</span>(pages)
+P = model.<span class="f">encode</span>(<span class="f">list</span>(pages.<span class="f">values</span>()), normalize_embeddings=<span class="k">True</span>)
+
+<span class="k">def</span> <span class="f">search</span>(question, k=<span class="d">3</span>):
+    q = model.<span class="f">encode</span>(question, normalize_embeddings=<span class="k">True</span>)
+    best = (P @ q).<span class="f">argsort</span>()[::-<span class="d">1</span>][:k]
+    <span class="k">return</span> [names[i] <span class="k">for</span> i <span class="k">in</span> best]</code></pre></div>
+<p>This finds &quot;damaged&quot; when you ask about &quot;broke&quot;. But it has a weakness of its own. If somebody asks for the error code E4711 or for a product with a strange name, the vectors are of little help, because the network has never seen this word. The search for words finds it at once.</p>
+<p>So good systems do both, and this is called <dfn id="term-hybrid-search">hybrid search</dfn>. The two lists have to be joined into one. Their scores can't be compared, but their places can. Each document gets <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>60</mn><mo>+</mo><mtext>place</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">1 / (60 + \text{place})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mopen">(</span><span class="mord">60</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">place</span></span><span class="mclose">)</span></span></span></span> points from each list, and the points are added up. This simple rule is called reciprocal rank fusion, and it works surprisingly well.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">join</span>(*lists):
+    points = <span class="f">Counter</span>()
+    <span class="k">for</span> names <span class="k">in</span> lists:
+        <span class="k">for</span> place, name <span class="k">in</span> <span class="f">enumerate</span>(names, start=<span class="d">1</span>):
+            points[name] += <span class="d">1</span> / (<span class="d">60</span> + place)
+    <span class="k">return</span> [name <span class="k">for</span> name, _ <span class="k">in</span> points.<span class="f">most_common</span>()]
+
+by_words = [<span class="s">"E4711 manual"</span>, <span class="s">"price list"</span>, <span class="s">"error codes"</span>, <span class="s">"contact"</span>]
+by_meaning = [<span class="s">"error codes"</span>, <span class="s">"repair guide"</span>, <span class="s">"E4711 manual"</span>, <span class="s">"contact"</span>]
+<span class="f">print</span>(<span class="f">join</span>(by_words, by_meaning))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['E4711 manual', 'error codes', 'contact', 'price list', 'repair guide']</pre></div>
+<h2 id="reading-more-carefully">Reading more carefully</h2>
+<p>The first search has to be fast, because there may be millions of chunks. It compares vectors that were calculated without knowing the question. In a second step, you can take the best 50 results and let a slower network look at each of them together with the question. It reads both texts at once and gives a mark for how well they fit. This is called a <dfn id="term-reranker">reranker</dfn>. It then puts the really useful passages at the top, and only the best five go into the prompt. In many systems, adding a reranker brings more than any other change.</p>
+<h2 id="finding-neighbours-among-millions">Finding neighbours among millions</h2>
+<p>With a few thousand chunks you can simply compare the question with all of them, and NumPy does this in a moment. With a hundred million chunks this takes too long. Then you use methods that find nearly the best results and look at only a small part of the data. They are called <dfn id="term-approximate-nearest-neighbour">approximate nearest neighbour</dfn> search.</p>
+<p>The first idea is to sort the vectors into groups, with k-means from <a href="clustering.html">chapter 46</a>. For a question we look only into the groups whose centres are closest.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+
+centres = rng.<span class="f">normal</span>(size=(<span class="d">300</span>, <span class="d">32</span>))
+data = centres[rng.<span class="f">integers</span>(<span class="d">0</span>, <span class="d">300</span>, <span class="d">20000</span>)] + <span class="d">0.7</span> * rng.<span class="f">normal</span>(size=(<span class="d">20000</span>, <span class="d">32</span>))
+asked = centres[rng.<span class="f">integers</span>(<span class="d">0</span>, <span class="d">300</span>, <span class="d">200</span>)] + <span class="d">0.7</span> * rng.<span class="f">normal</span>(size=(<span class="d">200</span>, <span class="d">32</span>))
+
+<span class="k">def</span> <span class="f">squared</span>(a, b):
+    <span class="k">return</span> (a**<span class="d">2</span>).<span class="f">sum</span>(<span class="d">1</span>)[:, <span class="k">None</span>] + (b**<span class="d">2</span>).<span class="f">sum</span>(<span class="d">1</span>) - <span class="d">2</span> * a @ b.T
+
+groups = data[rng.<span class="f">choice</span>(<span class="d">20000</span>, <span class="d">100</span>, replace=<span class="k">False</span>)]    <span class="c"># k-means</span>
+<span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">8</span>):
+    near = <span class="f">squared</span>(data, groups).<span class="f">argmin</span>(<span class="d">1</span>)
+    groups = np.<span class="f">array</span>([data[near == g].<span class="f">mean</span>(<span class="d">0</span>) <span class="k">if</span> (near == g).<span class="f">any</span>()
+                       <span class="k">else</span> groups[g] <span class="k">for</span> g <span class="k">in</span> <span class="f">range</span>(<span class="d">100</span>)])
+near = <span class="f">squared</span>(data, groups).<span class="f">argmin</span>(<span class="d">1</span>)
+
+true = <span class="f">squared</span>(asked, data).<span class="f">argmin</span>(<span class="d">1</span>)
+order = <span class="f">squared</span>(asked, groups).<span class="f">argsort</span>(<span class="d">1</span>)
+<span class="k">for</span> look <span class="k">in</span> (<span class="d">1</span>, <span class="d">3</span>, <span class="d">10</span>, <span class="d">30</span>):
+    hits, seen = <span class="d">0</span>, <span class="d">0</span>
+    <span class="k">for</span> i, q <span class="k">in</span> <span class="f">enumerate</span>(asked):
+        part = np.<span class="f">flatnonzero</span>(np.<span class="f">isin</span>(near, order[i, :look]))
+        seen += <span class="f">len</span>(part)
+        hits += part[<span class="f">squared</span>(q[<span class="k">None</span>], data[part]).<span class="f">argmin</span>()] == true[i]
+    <span class="f">print</span>(<span class="s">f"{look:2} groups: looked at {seen / 200 / 20000:5.1%} of the data,"</span>,
+          <span class="s">f"found the best one in {hits / 200:.0%}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite"> 1 groups: looked at  1.2% of the data, found the best one in 88%
+ 3 groups: looked at  3.6% of the data, found the best one in 95%
+10 groups: looked at 12.2% of the data, found the best one in 98%
+30 groups: looked at 36.2% of the data, found the best one in 100%</pre></div>
+<p>With a small part of the work we find the right neighbour nearly every time. The second idea is even more popular. It is called <dfn id="term-hnsw">HNSW</dfn>. Every vector gets links to a few of its neighbours, so that a large net is formed. To search, you start somewhere and always go to the neighbour that is closest to the goal, until no neighbour is closer.</p>
+
+<figure data-fig="walk"><div class="stage"></div><figcaption>A search that walks through a net of points. Tap anywhere to choose the goal.</figcaption></figure>
+<p>A real HNSW has several levels, like a map with motorways, country roads and streets. On the upper levels there are only a few points with long links, so that the search gets into the right region quickly. All this is built into ready-made tools. For many projects the database Postgres with its extension <code>pgvector</code> is enough, and there are special vector databases such as Qdrant, Milvus or Weaviate.</p>
+<h2 id="the-prompt">The prompt</h2>
+<p>The passages that were found go into the prompt, each with a number, and the model is asked to name the numbers that it has used. Then the user can check the answer. And there must be a way out.</p>
+
+<div class="code"><pre tabindex="0"><code>Answer the question with the help of the passages below. After each
+statement, write the number of the passage in brackets. If the passages
+don't contain the answer, say that you couldn't find it.
+
+[1] Library rules, Laptops: Laptops can be borrowed for one day ...
+[2] Library rules, Opening hours: The library is open from eight ...
+
+Question: When can I get a laptop?</code></pre></div>
+<h2 id="finding-out-what-is-wrong">Finding out what is wrong</h2>
+<p>When an answer is bad, first look at the passages. Was the right one among them? If not, the search is the problem, and a better prompt can't repair it. If it was there and the answer is still wrong, the problem is in the prompt or in the model.</p>
+<p>So measure the two halves separately. Collect about a hundred real questions, and write down for each of them which passage contains the answer. The most useful number is <dfn id="term-recall-at-k">recall at k</dfn>, the share of questions for which the right passage is among the first <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> results. You can calculate it in seconds after each change, and you don't need a language model for it.</p>
+<p>Last, a word about secrets. If your documents belong to different people, the search must know who is asking and leave out everything that this person isn't allowed to see. This has to be done in the search and not in the prompt. A model that has read a secret can be talked into telling it.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Calculate the recall at 1 and at 3 for our word search. Then repair one of the two bad questions by a simple trick. Before the search, replace some words by the words that are used in the documents.</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">recall</span>(k, change=<span class="k">lambda</span> q: q):
+    ok = [right <span class="k">in</span> <span class="f">bm25</span>(<span class="f">change</span>(q))[:k] <span class="k">for</span> q, right <span class="k">in</span> questions.<span class="f">items</span>()]
+    <span class="k">return</span> <span class="f">sum</span>(ok) / <span class="f">len</span>(ok)
+
+<span class="f">print</span>(<span class="s">"recall at 1:"</span>, <span class="f">recall</span>(<span class="d">1</span>), <span class="s">" at 3:"</span>, <span class="f">recall</span>(<span class="d">3</span>))
+same = {<span class="s">"broke"</span>: <span class="s">"damaged"</span>, <span class="s">"deadline"</span>: <span class="s">"late"</span>, <span class="s">"novel"</span>: <span class="s">"book"</span>}
+fix = <span class="k">lambda</span> q: <span class="s">" "</span>.<span class="f">join</span>(same.<span class="f">get</span>(w, w) <span class="k">for</span> w <span class="k">in</span> <span class="f">split</span>(q))
+<span class="f">print</span>(<span class="s">"with synonyms:"</span>, <span class="f">recall</span>(<span class="d">1</span>, fix), <span class="s">" at 3:"</span>, <span class="f">recall</span>(<span class="d">3</span>, fix))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">recall at 1: 0.6  at 3: 0.6
+with synonyms: 1.0  at 3: 1.0</pre></div>
+<p>Lists like this one were common before there were sentence vectors, and search machines still use them. But somebody has to write them, and they are never complete. Some systems let a language model write the question again in several ways and search for all of them.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. The answer of your system is wrong. What do you look at first?</p><ul><li><button type="button" class="opt" data-ok="1">Whether the right passage was among the ones that were found</button><p class="why" hidden>Yes. If it wasn't, no prompt can help.</p></li><li><button type="button" class="opt" data-ok="0">Whether the model is large enough</button><p class="why" hidden>A larger model can't read what it doesn't get.</p></li><li><button type="button" class="opt" data-ok="0">Whether the temperature is too high</button><p class="why" hidden>This can matter, but it is rarely the main cause.</p></li></ul></div><div class="q"><p>2. Somebody searches for the part number XK-2290. Which search is better?</p><ul><li><button type="button" class="opt" data-ok="0">Both fail</button><p class="why" hidden>The word search finds it at once if it appears in a document.</p></li><li><button type="button" class="opt" data-ok="0">The search by meaning</button><p class="why" hidden>It would find texts about parts in general.</p></li><li><button type="button" class="opt" data-ok="1">The search for words</button><p class="why" hidden>Yes. A sentence vector doesn't know what to do with such a rare word.</p></li></ul></div><div class="q"><p>3. Why do we let neighbouring chunks overlap?</p><ul><li><button type="button" class="opt" data-ok="0">To make each chunk shorter</button><p class="why" hidden>They get a little longer in total.</p></li><li><button type="button" class="opt" data-ok="1">A sentence at the border should be complete in at least one of them</button><p class="why" hidden>Yes. Otherwise the answer could be cut in two.</p></li><li><button type="button" class="opt" data-ok="0">To have more chunks</button><p class="why" hidden>More chunks only cost more. The overlap has a purpose.</p></li></ul></div><div class="q"><p>4. What does an approximate search give up?</p><ul><li><button type="button" class="opt" data-ok="0">The possibility to add new documents</button><p class="why" hidden>Most of these methods allow this.</p></li><li><button type="button" class="opt" data-ok="1">A small chance of missing the best result, in exchange for much less work</button><p class="why" hidden>Yes. With good settings it misses it very rarely.</p></li><li><button type="button" class="opt" data-ok="0">The order of the results</button><p class="why" hidden>The results are still sorted by their distance.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="agents.html"><span>Next chapter</span><b>Agents, memory and MCP</b></a><a class="prev" href="prompting.html">Previous: Prompts, structured output and tool calls</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/rag.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
