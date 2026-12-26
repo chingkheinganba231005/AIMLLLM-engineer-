@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quantisation | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="quantisation">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">101</span> Quantisation</h1>
+<p class="needs">Read first: <a href="number-formats.html">Number formats and mixed precision</a>, <a href="serving-llms.html">Serving a language model</a></p>
+<p>You have learned that the speed of a language model depends mostly on how many bytes have to be fetched for each token. So the easiest way to make it faster is to make the weights smaller. A model that was trained with 16 bits for each number is stored with 8 or even with 4 bits. It then needs a quarter of the memory, it is up to four times faster, and it answers almost as well as before. This is called <dfn id="term-quantisation">quantisation</dfn>.</p>
+<p>It is a little like a photo that you store with fewer colours. With 16 million colours it is perfect, with 256 you hardly notice a difference if they are chosen well, and with 4 it looks strange. In this chapter you will see how to choose the colours well.</p>
+<h2 id="rounding-on-a-ladder">Rounding on a ladder</h2>
+<p>With 4 bits you can write only 16 different values. But the weights of a layer are decimal numbers such as 0.0137 or −0.42. So we take a ladder with 16 steps and round each weight to the nearest step. We store the number of the step, and also how far the steps are apart. This distance is called the <dfn id="term-scale">scale</dfn>.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>q</mi><mo>=</mo><mtext>round</mtext><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><mi>w</mi><mi>s</mi></mfrac><mo fence="true">)</mo></mrow><mspace width="2em"/><mover accent="true"><mi>w</mi><mo>^</mo></mover><mo>=</mo><mi>s</mi><mo>⋅</mo><mi>q</mi></mrow><annotation encoding="application/x-tex">q = \text{round}\!\left(\frac{w}{s}\right) \qquad \hat{w} = s \cdot q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.836em;vertical-align:-0.686em;"></span><span class="mord text"><span class="mord">round</span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">)</span></span></span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span></span></div>
+<p>Here <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> is a whole number, for example from −7 to 7, and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>w</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat{w}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">^</span></span></span></span></span></span></span></span></span></span> is the value that we get back when we need it. The usual choice for the scale is the largest weight of the group, divided by 7.</p>
+
+<figure data-fig="ladder"><div class="stage"></div><figcaption>Real weights from our little GPT, and the ladder to which they are rounded. Change the number of bits, and add one very large weight.</figcaption></figure>
+<p>You see the main problem when you add a single large weight. The ladder has to become so long that its steps are far apart, and all the normal weights are rounded to only a few values. A few outliers ruin the accuracy of everybody else.</p>
+<p>The remedy is to use many ladders. We don't take one scale for the whole matrix, but one for each row, or one for each group of 32 or 128 weights. A large weight then only spoils its own small group. The scales need a little space too, but with one scale of 16 bits for 32 weights this is only half a bit per weight.</p>
+<h2 id="trying-it-on-a-real-model">Trying it on a real model</h2>
+<p>Let us do this with our little GPT and look at the loss on the test text.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/quantisation.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> copy
+<span class="k">import</span> sys
+<span class="k">import</span> torch
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+<span class="k">from</span> urllib.request <span class="k">import</span> urlopen, urlretrieve
+
+base = (<span class="s">"https://raw.githubusercontent.com/chingkheinganba231005/"</span>
+        <span class="s">"AIMLLLM-engineer-/main/models/"</span>)
+<span class="k">for</span> name <span class="k">in</span> (<span class="s">"little_gpt.py"</span>, <span class="s">"little-gpt.pt"</span>):
+    <span class="f">urlretrieve</span>(base + name, name)
+sys.path.<span class="f">insert</span>(<span class="d">0</span>, <span class="s">"."</span>)
+<span class="k">from</span> little_gpt <span class="k">import</span> load, encode
+
+url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+text = <span class="f">encode</span>(<span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>()[-<span class="d">100_000</span>:])
+torch.<span class="f">manual_seed</span>(<span class="d">0</span>)
+at = torch.<span class="f">randint</span>(<span class="d">0</span>, <span class="f">len</span>(text) - <span class="d">129</span>, (<span class="d">200</span>,))
+rows = torch.<span class="f">stack</span>([text[i:i + <span class="d">129</span>] <span class="k">for</span> i <span class="k">in</span> at])
+
+<span class="d">@torch.no_grad</span>()
+<span class="k">def</span> <span class="f">loss</span>(model):
+    <span class="k">return</span> F.<span class="f">cross_entropy</span>(<span class="f">model</span>(rows[:, :-<span class="d">1</span>]).<span class="f">flatten</span>(<span class="d">0</span>, <span class="d">1</span>),
+                           rows[:, <span class="d">1</span>:].<span class="f">flatten</span>()).<span class="f">item</span>()
+
+<span class="k">def</span> <span class="f">squeeze</span>(w, bits, group):
+    top = <span class="d">2</span> ** (bits - <span class="d">1</span>) - <span class="d">1</span>                     <span class="c"># 7 for 4 bits</span>
+    g = w.<span class="f">reshape</span>(-<span class="d">1</span>, group)
+    scale = g.<span class="f">abs</span>().<span class="f">amax</span>(dim=<span class="d">1</span>, keepdim=<span class="k">True</span>) / top
+    q = (g / scale.<span class="f">clamp</span>(min=<span class="d">1e-9</span>)).<span class="f">round</span>().<span class="f">clamp</span>(-top, top)
+    <span class="k">return</span> (q * scale).<span class="f">reshape</span>(w.shape)
+
+model = <span class="f">load</span>(<span class="s">"little-gpt.pt"</span>)
+<span class="f">print</span>(<span class="s">f"original: {loss(model):.3f}"</span>)
+<span class="f">print</span>(<span class="s">"bits   one ladder   one per row   one per 32 weights"</span>)
+<span class="k">for</span> bits <span class="k">in</span> (<span class="d">8</span>, <span class="d">6</span>, <span class="d">4</span>, <span class="d">3</span>, <span class="d">2</span>):
+    line = []
+    <span class="k">for</span> size <span class="k">in</span> (<span class="s">"all"</span>, <span class="s">"row"</span>, <span class="d">32</span>):
+        small = copy.<span class="f">deepcopy</span>(model)
+        <span class="k">for</span> w <span class="k">in</span> small.<span class="f">parameters</span>():
+            <span class="k">if</span> w.<span class="f">dim</span>() == <span class="d">2</span>:
+                g = w.<span class="f">numel</span>() <span class="k">if</span> size == <span class="s">"all"</span> <span class="k">else</span> (
+                    w.shape[<span class="d">1</span>] <span class="k">if</span> size == <span class="s">"row"</span> <span class="k">else</span> size)
+                w.data = <span class="f">squeeze</span>(w.data, bits, g)
+        line.<span class="f">append</span>(<span class="f">loss</span>(small))
+    <span class="f">print</span>(<span class="s">f"{bits:4}   {line[0]:10.3f}   {line[1]:11.3f}   {line[2]:18.3f}"</span>)</code></pre><pre class="out">original: 1.522
+bits   one ladder   one per row   one per 32 weights
+   8        1.522         1.522                1.522
+   6        1.528         1.524                1.523
+   4        1.676         1.558                1.545
+   3        2.862         1.803                1.664
+   2        4.303         4.008                3.450</pre></div>
+<p>With 8 bits, the loss is the same to the third digit, even with a single ladder for each matrix. With 4 bits one ladder is no longer good enough, but with small groups the loss rises only a little. At 3 bits the groups make a very large difference. And with 2 bits only the values −1, 0 and 1 are left, and our model breaks down in all three cases.</p>
+<p>The model that runs in your browser in the chapter <a href="generating-text.html">chapter 64</a> is stored in just this way, with 8 bits and one scale for each row. That is why you had to load only 1.9 MB.</p>
+<h2 id="being-clever-about-the-errors">Being clever about the errors</h2>
+<p>If you go down to 4 bits for a large model, simple rounding costs some quality. There are several methods that do better, and you will see their names on every page with models.</p>
+<p><dfn id="term-gptq">GPTQ</dfn> rounds the weights of a layer one after another. After each one, it calculates which error this causes for some real example inputs, and it changes the weights that haven't been rounded yet a little, so that they make up for it. It is as if you share a bill among friends, and the last one pays what is still missing.</p>
+<p><dfn id="term-awq">AWQ</dfn> starts from the observation that not all the weights are equally important. A few inputs of each layer are very large most of the time, and errors in the weights behind them hurt the most. So these weights are made larger before the rounding, and the input is made smaller by the same factor. Then they lose less.</p>
+<p>Both of them need a few hundred texts that look like the real use, which is called calibration. No training is necessary, and the work is done in minutes or hours.</p>
+<p>If this isn't enough, you can train the model a little while it already feels the rounding. This is called quantisation-aware training. It gives the best results and is the most expensive.</p>
+<h2 id="not-only-the-weights">Not only the weights</h2>
+<p>There are three things that you can store with fewer bits.</p>
+<p>The weights are the easiest, because they never change. For the calculation, they are often turned back into 16 bits just before they are used. This already brings most of the speed when one answer is written at a time, because the memory is the limit there.</p>
+<p>The activations are harder, since they are different for every input and have more outliers. If they have 8 bits too, the card can also calculate in 8 bits, and this helps when many users are served together and the calculating units are the limit. For this, FP8 has become popular. It handles outliers better than whole numbers, because its steps are close together near zero and far apart for large values.</p>
+<p>And the KV cache can be stored with 8 bits or fewer. Then twice as many conversations fit into the memory.</p>
+<h2 id="formats-that-you-will-meet">Formats that you will meet</h2>
+<div class="table"><table><thead>
+<tr>
+<th>Name</th>
+<th>What it is</th>
+<th>Where it is used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF</td>
+<td>a file format with many kinds of quantisation, such as <code>Q4_K_M</code></td>
+<td>llama.cpp and programs for laptops</td>
+</tr>
+<tr>
+<td>GPTQ, AWQ</td>
+<td>4 bits for each weight, made with the methods from above</td>
+<td>servers such as vLLM</td>
+</tr>
+<tr>
+<td>FP8</td>
+<td>8 bits for weights and activations</td>
+<td>servers with newer cards</td>
+</tr>
+<tr>
+<td>NF4</td>
+<td>4 bits with steps that fit a normal distribution</td>
+<td>QLoRA, see <a href="fine-tuning.html">chapter 68</a></td>
+</tr>
+</tbody>
+</table></div><p>If you want to try a model on your own computer, the program llama.cpp is the easiest way. It loads a small file and gives you a chat in the terminal, also without a graphics card.</p>
+
+<div class="code"><pre tabindex="0"><code>llama cli -hf ggml-org/Qwen3.5-0.8B-GGUF</code></pre></div>
+<p>In a name such as <code>Q4_K_M</code>, the 4 stands for the bits, the K for a clever grouping of the scales, and the M for &quot;medium&quot;, which means that the most sensitive layers get a few more bits.</p>
+<h2 id="which-one-to-choose">Which one to choose</h2>
+<p>For a server, FP8 is a safe choice, and you will hardly be able to measure a difference. With 4 bits you should test it. The loss goes up only a little, but the damage isn't spread evenly. Long calculations, rare languages and program code suffer first, and a public test may not show it. So use your own collection from <a href="evals.html">chapter 74</a>.</p>
+<p>There is also a question of what to compare with. With 5 GB you can have a model with 8 billion weights and 4 bits, or one with 2.5 billion weights and 16 bits. The larger one with the rough weights is nearly always better. Only below 3 bits does this change.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>In a group of 32 weights with 4 bits, one weight is 1.0, and all the others are between −0.05 and 0.05. What happens to the small ones? What happens if the group has two scales, one for each half?</p>
+<details><summary>Show one answer</summary><p>The scale is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.0</mn><mi mathvariant="normal">/</mi><mn>7</mn><mo>=</mo><mn>0.143</mn></mrow><annotation encoding="application/x-tex">1.0 / 7 = 0.143</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1.0/7</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.143</span></span></span></span>. A weight of 0.05 divided by this is 0.35, which is rounded to 0. So all 31 small weights become zero, and only the large one survives.</p>
+<p>With two scales, the half without the outlier has a scale of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.05</mn><mi mathvariant="normal">/</mi><mn>7</mn><mo>=</mo><mn>0.007</mn></mrow><annotation encoding="application/x-tex">0.05 / 7 = 0.007</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0.05/7</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.007</span></span></span></span>, and its 16 weights are stored quite well. The 15 in the other half are still lost. This is the reason why smaller groups are better, and also why methods such as AWQ treat the large values in a special way.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is stored for a group of weights after the quantisation?</p><ul><li><button type="button" class="opt" data-ok="0">The difference between the old and the new weights</button><p class="why" hidden>This would need as much space as before.</p></li><li><button type="button" class="opt" data-ok="1">A small whole number for each weight, and one common scale</button><p class="why" hidden>Yes. Multiplied with each other, they give nearly the old values.</p></li><li><button type="button" class="opt" data-ok="0">Only the largest weight</button><p class="why" hidden>It is used for the scale, but all the weights are stored.</p></li></ul></div><div class="q"><p>2. Why does one very large weight cause trouble?</p><ul><li><button type="button" class="opt" data-ok="0">It makes the model slower</button><p class="why" hidden>The speed doesn't depend on the values.</p></li><li><button type="button" class="opt" data-ok="0">It can't be stored with 4 bits</button><p class="why" hidden>It can. It becomes the end of the ladder.</p></li><li><button type="button" class="opt" data-ok="1">The steps of the ladder get so far apart that the small weights are lost</button><p class="why" hidden>Yes. That is why each small group gets its own scale.</p></li></ul></div><div class="q"><p>3. Why does a model with 4 bits write faster for a single user?</p><ul><li><button type="button" class="opt" data-ok="0">The answers are shorter</button><p class="why" hidden>The length of the answers has nothing to do with it.</p></li><li><button type="button" class="opt" data-ok="0">It has fewer weights</button><p class="why" hidden>The number of weights is the same.</p></li><li><button type="button" class="opt" data-ok="1">Four times fewer bytes have to be fetched for each token</button><p class="why" hidden>Yes. The memory is the limit in this case.</p></li></ul></div><div class="q"><p>4. What do GPTQ and AWQ need besides the model?</p><ul><li><button type="button" class="opt" data-ok="0">Marks from people</button><p class="why" hidden>Nobody has to judge anything.</p></li><li><button type="button" class="opt" data-ok="1">A few hundred typical texts</button><p class="why" hidden>Yes. With these they see which errors would hurt.</p></li><li><button type="button" class="opt" data-ok="0">The complete training data</button><p class="why" hidden>A small sample is enough.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="speculative-decoding.html"><span>Next chapter</span><b>Speculative decoding</b></a><a class="prev" href="batching-and-paging.html">Previous: Continuous batching and the paged KV cache</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/quantisation.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
