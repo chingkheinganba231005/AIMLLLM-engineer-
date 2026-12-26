@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gradient boosting and XGBoost | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="boosting">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">44</span> Gradient boosting and XGBoost</h1>
+<p class="needs">Read first: <a href="decision-trees.html">Decision trees and random forests</a></p>
+<p>A golfer stands 200 metres from the hole. With the first stroke he gets to within 40 metres of it. The second stroke isn't aimed at the full distance, only at the 40 metres that are left. The third one corrects the last three metres. Each stroke deals with the error that the earlier ones have left behind.</p>
+<p>In a random forest, all the trees work at the same time, and none of them knows about the others. In boosting, the trees work one after another like the strokes of the golfer, and each new tree learns to correct the errors of all the trees before it. For data in tables, this is the method that wins most competitions, and it runs in countless companies. If you learn only one classical method really well, choose this one.</p>
+<h2 id="learning-from-what-is-left">Learning from what is left</h2>
+<p>Let us do it for a prediction of numbers. We begin with the simplest guess, the average. Then we calculate what is left over for each example, which is the true value minus our guess. Now we train a small tree, but not on the true values. We train it to predict what is left over. We add its prediction to our guess, and the guess is now a little better. Then we look at what is still left over, and we train the next tree on that.</p>
+
+<figure data-fig="boost"><div class="stage"></div><figcaption>The amber line is the sum of all the trees so far. Below it you see what is left over, and that is what the next tree will learn.</figcaption></figure>
+<p>Each tree is small and weak. A depth of 3 to 6 is typical. But the sum of several hundred of them can follow almost any shape.</p>
+<p>You can write the whole method in a few lines.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.tree <span class="k">import</span> DecisionTreeRegressor
+
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+x = np.<span class="f">sort</span>(rng.<span class="f">uniform</span>(<span class="d">0</span>, <span class="d">10</span>, <span class="d">200</span>))[:, <span class="k">None</span>]
+y = np.<span class="f">sin</span>(x[:, <span class="d">0</span>]) * x[:, <span class="d">0</span>] / <span class="d">2</span> + rng.<span class="f">normal</span>(<span class="d">0</span>, <span class="d">0.4</span>, <span class="d">200</span>)
+
+guess = np.<span class="f">full</span>(<span class="d">200</span>, y.<span class="f">mean</span>())
+rate = <span class="d">0.1</span>
+trees = []
+<span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="d">201</span>):
+    <span class="k">if</span> i % <span class="d">50</span> == <span class="d">0</span>:
+        <span class="f">print</span>(<span class="s">f"{i:3} trees, error {np.mean((y - guess) ** 2):.3f}"</span>)
+    left_over = y - guess
+    tree = <span class="f">DecisionTreeRegressor</span>(max_depth=<span class="d">2</span>).<span class="f">fit</span>(x, left_over)
+    guess += rate * tree.<span class="f">predict</span>(x)
+    trees.<span class="f">append</span>(tree)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">  0 trees, error 3.751
+ 50 trees, error 0.145
+100 trees, error 0.101
+150 trees, error 0.080
+200 trees, error 0.062</pre></div>
+<h2 id="small-steps">Small steps</h2>
+<p>You will have noticed the <code>rate</code>. We don't add the full prediction of each tree. We add only a tenth of it. This looks wasteful, but it makes the result much better on new data. If every tree corrects everything it can see, the early trees learn a lot of noise, and nobody can take it back. With small steps, many trees have to agree before the guess moves far.</p>
+<p>This number is called the learning rate, and the name is no accident. What we are doing is gradient descent in disguise. For the squared error, the gradient with respect to our guess is the guess minus the true value, apart from a factor. So &quot;what is left over&quot; is the negative gradient, and each tree is a step downhill. This also tells us how to use the method with any other loss. We take the negative gradient of that loss and train the next tree on it. For yes-or-no questions with the cross-entropy, the negative gradient is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>−</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">y - p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span>, as you know from <a href="logistic-regression.html">chapter 39</a>. This is why the method is called <dfn id="term-gradient-boosting">gradient boosting</dfn>.</p>
+<h2 id="here-too-many-trees-do-harm">Here, too many trees do harm</h2>
+<p>In a random forest you can't have too many trees. In boosting you can. Every new tree makes the training error smaller, and at some point it only learns noise. So you need to watch the validation error and stop when it no longer goes down. This is the early stopping from <a href="overfitting.html">chapter 40</a>, and here it does most of the work. In practice you allow a very large number of trees, and let the program find the right moment to stop.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.ensemble <span class="k">import</span> (HistGradientBoostingRegressor,
+                              RandomForestRegressor)
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LinearRegression
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> root_mean_squared_error
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+n = <span class="d">5000</span>
+F = rng.<span class="f">uniform</span>(<span class="d">0</span>, <span class="d">1</span>, size=(n, <span class="d">8</span>))
+target = (<span class="d">10</span> * np.<span class="f">sin</span>(np.pi * F[:, <span class="d">0</span>] * F[:, <span class="d">1</span>])
+          + <span class="d">20</span> * (F[:, <span class="d">2</span>] - <span class="d">0.5</span>) ** <span class="d">2</span> + <span class="d">10</span> * F[:, <span class="d">3</span>]
+          + <span class="d">5</span> * F[:, <span class="d">4</span>] + rng.<span class="f">normal</span>(<span class="d">0</span>, <span class="d">1</span>, n))
+a, b, c, d = <span class="f">train_test_split</span>(F, target, random_state=<span class="d">0</span>)
+
+models = {
+    <span class="s">"linear regression"</span>: <span class="f">LinearRegression</span>(),
+    <span class="s">"random forest"</span>: <span class="f">RandomForestRegressor</span>(<span class="d">100</span>, random_state=<span class="d">0</span>),
+    <span class="s">"gradient boosting"</span>: <span class="f">HistGradientBoostingRegressor</span>(
+        learning_rate=<span class="d">0.05</span>, max_iter=<span class="d">2000</span>,
+        early_stopping=<span class="k">True</span>, random_state=<span class="d">0</span>)}
+<span class="k">for</span> name, m <span class="k">in</span> models.<span class="f">items</span>():
+    m.<span class="f">fit</span>(a, c)
+    <span class="f">print</span>(<span class="s">f"{name:18} {root_mean_squared_error(d, m.predict(b)):.3f}"</span>)
+<span class="f">print</span>(<span class="s">"trees used:"</span>, models[<span class="s">"gradient boosting"</span>].n_iter_)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">linear regression  2.714
+random forest      1.642
+gradient boosting  1.251
+trees used: 212</pre></div>
+<p>The noise in this data has a size of 1, so no method can get below 1. The boosted trees come very close to it.</p>
+<h2 id="xgboost-lightgbm-and-catboost">XGBoost, LightGBM and CatBoost</h2>
+<p>scikit-learn has a good version, which we have just used. In industry you will most often meet one of three other packages. They follow the same idea and add clever engineering.</p>
+<p><dfn id="term-xgboost">XGBoost</dfn> made the method famous around 2015. It adds two things to what you have seen. First, it looks at the second derivative of the loss as well as the first. If you know how steep a valley is and also how strongly it bends, you can jump much closer to the bottom with one step. Secondly, it has a penalty built in, which makes the trees pay for every leaf and for large values in the leaves. A split is only made if it brings more than it costs.</p>
+<p>LightGBM came from Microsoft and is very fast on large data. It first puts the values of each feature into about 255 boxes, so that it has far fewer limits to try, and it always grows the leaf that promises the largest gain. CatBoost came from Yandex and is especially good with categories. It does the target encoding of <a href="features-and-leakage.html">chapter 42</a> in a way that avoids the leak.</p>
+<p>Here is what XGBoost looks like. It has <code>fit</code> and <code>predict</code>, like everything else.</p>
+
+<div class="code"><p class="label">with xgboost.py</p><pre tabindex="0"><code><span class="k">from</span> xgboost <span class="k">import</span> XGBRegressor
+
+model = <span class="f">XGBRegressor</span>(
+    n_estimators=<span class="d">5000</span>,          <span class="c"># the upper limit</span>
+    learning_rate=<span class="d">0.05</span>,
+    max_depth=<span class="d">6</span>,
+    subsample=<span class="d">0.8</span>,              <span class="c"># each tree sees 80% of the rows</span>
+    colsample_bytree=<span class="d">0.8</span>,       <span class="c"># and 80% of the columns</span>
+    early_stopping_rounds=<span class="d">50</span>)   <span class="c"># stop after 50 rounds without gain</span>
+model.<span class="f">fit</span>(X_train, y_train, eval_set=[(X_valid, y_valid)])
+<span class="f">print</span>(model.best_iteration)</code></pre></div>
+<p>All of these can deal with missing values on their own. At each split they try sending the missing ones to the left and then to the right, and they keep the better way.</p>
+<h2 id="which-settings-matter">Which settings matter</h2>
+<p>There are dozens of settings, and beginners lose themselves in them. Only a few make a real difference.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+<th>Where to begin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>learning rate</td>
+<td>the size of each correction</td>
+<td>0.05</td>
+</tr>
+<tr>
+<td>number of trees</td>
+<td>how many corrections</td>
+<td>a large number, with early stopping</td>
+</tr>
+<tr>
+<td>depth of the trees, or number of leaves</td>
+<td>how complicated one tree may be</td>
+<td>depth 6, or 31 leaves</td>
+</tr>
+<tr>
+<td>smallest number of examples in a leaf</td>
+<td>keeps the trees from chasing single points</td>
+<td>20, more if the data is noisy</td>
+</tr>
+<tr>
+<td>share of rows and columns for each tree</td>
+<td>makes the trees different</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table></div><p>Begin with these values and look at the result. Then try other depths, then the size of the leaves. At the very end, make the learning rate smaller and allow more trees, which usually gives a last small gain. If you want a program to search for good settings, let it try random combinations and not a regular grid, because in a grid most of the time goes into settings that make no difference. Tools like Optuna are cleverer still. They look at what has worked so far and try something similar.</p>
+<p>Don't spend a week on this. A good new feature nearly always brings more than the best settings.</p>
+<h2 id="explaining-a-single-prediction">Explaining a single prediction</h2>
+<p>A bank has to be able to say why somebody didn't get a loan. With several hundred trees, nobody can follow the way by hand. There is a method for this that comes from game theory. It treats the features like the members of a team who have earned a prize together, and it asks how the prize should be divided fairly among them. The answer is called <dfn id="term-shap-values">SHAP values</dfn>. For one customer it may say: the average risk is 8 percent, the high debt adds 9 points, the long time in the same job takes away 3, and so this customer is at 14 percent. The parts always add up to the prediction.</p>
+<p>Such explanations tell you what the model has done. They don't tell you what would happen in the world if you changed something, because the model only knows what goes together, and not what causes what.</p>
+<h2 id="trees-or-neural-networks">Trees or neural networks?</h2>
+<p>For tables with a few thousand to a few million rows, where the columns mean different things, boosted trees are usually as good as neural networks or better. They train in minutes, need little preparation, and are hard to break. Neural networks win when the inputs are all of the same kind and their arrangement matters, as in the dots of a picture, the samples of a sound, or the words of a text. This is where we are heading in part 4.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>In the program that we wrote by hand, replace the learning rate of 0.1 with 1.0. Keep 100 of the 200 points for checking. Compare the error on the points that were not used for training after 10, 50 and 200 trees, for both rates.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">idx = rng.<span class="f">permutation</span>(<span class="d">200</span>)
+train, check = idx[:<span class="d">100</span>], idx[<span class="d">100</span>:]</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">idx = rng.<span class="f">permutation</span>(<span class="d">200</span>)
+train, check = idx[:<span class="d">100</span>], idx[<span class="d">100</span>:]
+<span class="k">for</span> rate <span class="k">in</span> [<span class="d">1.0</span>, <span class="d">0.1</span>]:
+    g_train = np.<span class="f">full</span>(<span class="d">100</span>, y[train].<span class="f">mean</span>())
+    g_check = np.<span class="f">full</span>(<span class="d">100</span>, y[train].<span class="f">mean</span>())
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">201</span>):
+        t = <span class="f">DecisionTreeRegressor</span>(max_depth=<span class="d">2</span>)
+        t.<span class="f">fit</span>(x[train], y[train] - g_train)
+        g_train += rate * t.<span class="f">predict</span>(x[train])
+        g_check += rate * t.<span class="f">predict</span>(x[check])
+        <span class="k">if</span> i <span class="k">in</span> (<span class="d">10</span>, <span class="d">50</span>, <span class="d">200</span>):
+            e = np.<span class="f">mean</span>((y[check] - g_check) ** <span class="d">2</span>)
+            <span class="f">print</span>(<span class="s">f"rate {rate}, {i:3} trees: {e:.3f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">rate 1.0,  10 trees: 0.272
+rate 1.0,  50 trees: 0.305
+rate 1.0, 200 trees: 0.300
+rate 0.1,  10 trees: 1.084
+rate 0.1,  50 trees: 0.233
+rate 0.1, 200 trees: 0.244</pre></div>
+<p>With the large rate, the error soon stops getting better and then gets worse. With the small one it needs more trees, and it ends up lower.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does the next tree in gradient boosting learn to predict?</p><ul><li><button type="button" class="opt" data-ok="1">The errors that all the earlier trees together have left</button><p class="why" hidden>Yes. That is why the trees have to be trained one after another.</p></li><li><button type="button" class="opt" data-ok="0">The true values, but on a different random sample</button><p class="why" hidden>This describes a random forest.</p></li><li><button type="button" class="opt" data-ok="0">The predictions of the tree before it</button><p class="why" hidden>There would be nothing to gain from copying the last tree.</p></li></ul></div><div class="q"><p>2. You lower the learning rate from 0.1 to 0.05. What else should you do?</p><ul><li><button type="button" class="opt" data-ok="0">Allow fewer trees</button><p class="why" hidden>Then the model would stop far too early.</p></li><li><button type="button" class="opt" data-ok="0">Make the trees deeper</button><p class="why" hidden>This may help or not, but it has nothing to do with the size of the steps.</p></li><li><button type="button" class="opt" data-ok="1">Allow more trees</button><p class="why" hidden>Yes. The steps are half as large, so you need about twice as many of them.</p></li></ul></div><div class="q"><p>3. The validation error has been rising for the last 300 trees. What does this mean?</p><ul><li><button type="button" class="opt" data-ok="0">The learning rate is zero</button><p class="why" hidden>Then nothing would change at all.</p></li><li><button type="button" class="opt" data-ok="0">The model needs more trees to recover</button><p class="why" hidden>In boosting, more trees don't bring the validation error down again once it rises steadily.</p></li><li><button type="button" class="opt" data-ok="1">The model is learning noise, and you should use fewer trees</button><p class="why" hidden>Yes. Early stopping would have done this for you.</p></li></ul></div><div class="q"><p>4. For which problem would you not choose boosted trees?</p><ul><li><button type="button" class="opt" data-ok="0">Estimating the price of a used car from its data</button><p class="why" hidden>This is a table with mixed columns, so boosted trees are a very good choice.</p></li><li><button type="button" class="opt" data-ok="0">Predicting which customers will leave, from a table with 40 columns</button><p class="why" hidden>This is just what they are good at.</p></li><li><button type="button" class="opt" data-ok="1">Finding out what is shown in a photo</button><p class="why" hidden>Yes. The position of the dots matters here, and neural networks are made for that.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Nearest neighbours, naive Bayes and support vector machines</b></div><a class="prev" href="decision-trees.html">Previous: Decision trees and random forests</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/boosting.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
