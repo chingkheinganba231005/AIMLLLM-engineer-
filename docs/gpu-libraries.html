@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cuBLAS, cuDNN, NCCL and Triton | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="gpu-libraries">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">90</span> cuBLAS, cuDNN, NCCL and Triton</h1>
+<p class="needs">Read first: <a href="cuda-sync.html">Making threads and streams wait for each other</a></p>
+<p>You have now written several kernels, and perhaps you have noticed how much work it is to make one really fast. The engineers at NVIDIA have done this for years, for every new card, and they give the results away for free. So the most important skill in practice is to know what already exists. In this chapter we go through the libraries that you will meet again and again, and then through the ways to write your own kernel with less pain.</p>
+
+<figure data-fig="map"><div class="stage"></div><figcaption>What do you want to do? Tap on a task to see the usual tool.</figcaption></figure>
+<h2 id="matrices-with-cublas">Matrices with cuBLAS</h2>
+<p>The multiplication of matrices has been the most important operation in scientific computing since the 1970s. In those days people agreed on a set of names for such functions, which is called BLAS, and the names are still used. <dfn id="term-cublas">cuBLAS</dfn> is the version for graphics cards. The function for our problem is called <code>sgemm</code>, where the s stands for numbers with 32 bits, and &quot;gemm&quot; for &quot;general matrix multiply&quot;.</p>
+
+<p class="label">These programs need a graphics card from NVIDIA. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/gpu-libraries.ipynb">Open this chapter's code in Google Colab</a>, choose a GPU in the menu under "Change runtime type", and run it there.</p><div class="cell static"><p class="label">blas.cu</p><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+<span class="d">#include &lt;cublas_v2.h&gt;</span>
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> n = <span class="d">512</span>;
+    std::vector&lt;<span class="k">float</span>&gt; <span class="f">A</span>(n * n), <span class="f">B</span>(n * n), <span class="f">C</span>(n * n);
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n * n; i++) { A[i] = i % <span class="d">7</span>; B[i] = i % <span class="d">5</span>; }
+    <span class="k">size_t</span> bytes = n * n * <span class="k">sizeof</span>(<span class="k">float</span>);
+    <span class="k">float</span> *dA, *dB, *dC;
+    <span class="f">cudaMalloc</span>(&amp;dA, bytes); <span class="f">cudaMalloc</span>(&amp;dB, bytes); <span class="f">cudaMalloc</span>(&amp;dC, bytes);
+    <span class="f">cudaMemcpy</span>(dA, A.<span class="f">data</span>(), bytes, cudaMemcpyHostToDevice);
+    <span class="f">cudaMemcpy</span>(dB, B.<span class="f">data</span>(), bytes, cudaMemcpyHostToDevice);
+
+    cublasHandle_t handle;
+    <span class="f">cublasCreate</span>(&amp;handle);
+    <span class="k">const</span> <span class="k">float</span> one = <span class="d">1.0f</span>, zero = <span class="d">0.0f</span>;
+    <span class="c">// C = one * (A times B) + zero * C, see the text for the order</span>
+    <span class="f">cublasSgemm</span>(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, n, n,
+                &amp;one, dB, n, dA, n, &amp;zero, dC, n);
+
+    <span class="f">cudaMemcpy</span>(C.<span class="f">data</span>(), dC, bytes, cudaMemcpyDeviceToHost);
+    <span class="k">float</span> check = <span class="d">0</span>;
+    <span class="k">for</span> (<span class="k">int</span> k = <span class="d">0</span>; k &lt; n; k++) check += A[<span class="d">3</span> * n + k] * B[k * n + <span class="d">7</span>];
+    <span class="f">printf</span>(<span class="s">"cuBLAS %g, by hand %g\n"</span>, C[<span class="d">3</span> * n + <span class="d">7</span>], check);
+    <span class="f">cublasDestroy</span>(handle);
+    <span class="f">cudaFree</span>(dA); <span class="f">cudaFree</span>(dB); <span class="f">cudaFree</span>(dC);
+}</code></pre></div>
+<pre class="out">cuBLAS 3079, by hand 3079</pre>
+<p>Did you see that B comes before A? BLAS is from the time of the language Fortran, in which matrices are stored column by column. We store them row by row. If you read a matrix in the wrong order, you see its transpose, and since <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>A</mi><mi>B</mi><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mo>=</mo><msup><mi>B</mi><mi mathvariant="normal">⊤</mi></msup><msup><mi>A</mi><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">(AB)^\top = B^\top A^\top</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span></span></span></span>, you only have to swap the two. If you forget this, the program runs without an error and gives a wrong result.</p>
+<p>To compile it, you tell the compiler which library it needs, with <code>nvcc blas.cu -lcublas</code>.</p>
+<h2 id="the-other-large-ones">The other large ones</h2>
+<p><dfn id="term-cudnn">cuDNN</dfn> contains the operations of neural networks, such as convolutions, normalisation and attention, and for many of them it has a version that uses the tensor cores. You hardly ever call it yourself, because PyTorch does this for you. But now you know what the word means when it appears in an error message.</p>
+<p><dfn id="term-nccl">NCCL</dfn>, which people pronounce like &quot;nickel&quot;, lets several cards talk to each other. If eight cards have each calculated a gradient, NCCL adds them up and gives the result to all of them. The last part of this book is built on it.</p>
+<p>There are also cuFFT for the Fourier transform, cuSPARSE for matrices that consist mostly of zeros, and CUTLASS, a collection of templates for people who want to build their own fast matrix multiplications.</p>
+<h2 id="without-any-c">Without any C++</h2>
+<p>If you know NumPy, you can use a graphics card at once. The library CuPy has the same functions with the same names.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">import</span> cupy <span class="k">as</span> cp
+
+a = cp.random.<span class="f">rand</span>(<span class="d">5000</span>, <span class="d">5000</span>)
+b = a @ a                      <span class="c"># runs on the card</span>
+<span class="f">print</span>(b.<span class="f">sum</span>().<span class="f">get</span>())           <span class="c"># .get() brings it back to the host</span></code></pre></div>
+<p>PyTorch can do this too, of course. You don't have to train anything with it. It is also a very good library for all kinds of calculations with arrays.</p>
+<p>For tables there is cuDF from the RAPIDS project. In a notebook, you write <code>%load_ext cudf.pandas</code> in the first cell, and then your normal pandas code runs on the card wherever this is possible.</p>
+<p>And with Numba you can write a kernel in Python. You will recognise everything from the last chapters.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> numba <span class="k">import</span> cuda
+
+<span class="d">@cuda.jit</span>
+<span class="k">def</span> <span class="f">add</span>(a, b, c):
+    i = cuda.<span class="f">grid</span>(<span class="d">1</span>)           <span class="c"># block * size + thread</span>
+    <span class="k">if</span> i &lt; c.size:
+        c[i] = a[i] + b[i]
+
+add[blocks, <span class="d">256</span>](a, b, c)</code></pre></div>
+<h2 id="triton-thinking-in-tiles">Triton, thinking in tiles</h2>
+<p>For neural networks, a language called <dfn id="term-triton">Triton</dfn> has become popular. It is written in Python, too, but it takes a different view. In CUDA you say what a single thread does. In Triton you say what happens to a whole tile of numbers, for example 1,024 at once. The compiler decides how the tile is spread over the threads, what goes into the shared memory, and in which order it is read. These are the things that make CUDA so tedious.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">import</span> torch
+<span class="k">import</span> triton
+<span class="k">import</span> triton.language <span class="k">as</span> tl
+
+<span class="d">@triton.jit</span>
+<span class="k">def</span> <span class="f">add_kernel</span>(x_ptr, y_ptr, out_ptr, n, TILE: tl.constexpr):
+    tile = tl.<span class="f">program_id</span>(axis=<span class="d">0</span>)                 <span class="c"># which tile am I?</span>
+    places = tile * TILE + tl.<span class="f">arange</span>(<span class="d">0</span>, TILE)    <span class="c"># all places of the tile</span>
+    mask = places &lt; n                            <span class="c"># the ones that exist</span>
+    x = tl.<span class="f">load</span>(x_ptr + places, mask=mask)
+    y = tl.<span class="f">load</span>(y_ptr + places, mask=mask)
+    tl.<span class="f">store</span>(out_ptr + places, x + y, mask=mask)
+
+<span class="k">def</span> <span class="f">add</span>(x, y):
+    out = torch.<span class="f">empty_like</span>(x)
+    n = x.<span class="f">numel</span>()
+    grid = (triton.<span class="f">cdiv</span>(n, <span class="d">1024</span>),)               <span class="c"># how many tiles</span>
+    add_kernel[grid](x, y, out, n, TILE=<span class="d">1024</span>)
+    <span class="k">return</span> out</code></pre></div>
+<p>Compare it with the first kernel in <a href="first-cuda.html">chapter 87</a>. The variables <code>x</code> and <code>y</code> are not single numbers here but whole tiles. The mask does the work of the line <code>if (i &lt; n)</code>.</p>
+<p>Many new methods, for example fast versions of attention, are published as Triton programs, and the compiler inside PyTorch, which we meet in <a href="fast-pytorch.html">chapter 92</a>, also produces Triton code.</p>
+<h2 id="when-should-you-write-your-own">When should you write your own?</h2>
+<p>Go through these questions from the top, and stop at the first yes.</p>
+<ol>
+<li>Is there a function in PyTorch that does it? Then use it.</li>
+<li>Can you express it with a few functions of PyTorch, and is it fast enough after <code>torch.compile</code>? Then leave it like this.</li>
+<li>Is there a library that has it, for example for attention or for a special kind of convolution? Then install it.</li>
+<li>Can you write it in Triton? Then you have it in an afternoon.</li>
+<li>Only if you need the last ten percent, or something very unusual, write it in CUDA.</li>
+</ol>
+<p>The reason for writing your own kernel is nearly always the same. You have a chain of small operations, and PyTorch runs one kernel for each. Every one of them reads its input from the slow memory and writes its result back. If you put the whole chain into one kernel, the numbers stay in the registers. This is called <dfn id="term-fusion">fusion</dfn>, and it often brings more than any other trick.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>In PyTorch you calculate <code>y = torch.sqrt(a * b + c) * 2</code> for lists with a hundred million elements. How many times is each kind of memory used if every operation is its own kernel, and how many times if everything happens in one? Count the numbers that are read and written.</p>
+<details><summary>Show one answer</summary><p>There are four operations. The multiplication reads two lists and writes one. The addition reads two and writes one. The root reads one and writes one, and the last multiplication reads one and writes one. Together these are ten lists that go through the slow memory.</p>
+<p>In a single kernel, three lists are read and one is written, so only four. The calculation is the same, but it needs only 40% of the transport, and since the memory is the limit here, it will be about two and a half times as fast. This is what a compiler like <code>torch.compile</code> does for you automatically.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. You need a fast multiplication of two large matrices. What do you do?</p><ul><li><button type="button" class="opt" data-ok="0">Write it in C++ for the normal processor</button><p class="why" hidden>It would be far slower than on the card.</p></li><li><button type="button" class="opt" data-ok="0">Write a tiled kernel in CUDA</button><p class="why" hidden>It is a good exercise, but it will be slower.</p></li><li><button type="button" class="opt" data-ok="1">Use cuBLAS, for example through PyTorch</button><p class="why" hidden>Yes. You won't be able to beat it easily.</p></li></ul></div><div class="q"><p>2. Which library is used when several cards have to add up their gradients?</p><ul><li><button type="button" class="opt" data-ok="1">NCCL</button><p class="why" hidden>Yes. It is made for the communication between cards.</p></li><li><button type="button" class="opt" data-ok="0">cuDNN</button><p class="why" hidden>This one contains the operations of neural networks for one card.</p></li><li><button type="button" class="opt" data-ok="0">cuFFT</button><p class="why" hidden>It calculates Fourier transforms.</p></li></ul></div><div class="q"><p>3. What is the main difference between Triton and CUDA?</p><ul><li><button type="button" class="opt" data-ok="0">Triton runs on the normal processor</button><p class="why" hidden>It produces programs for the graphics card.</p></li><li><button type="button" class="opt" data-ok="0">Triton can only add and multiply</button><p class="why" hidden>It can do nearly everything that is needed for neural networks.</p></li><li><button type="button" class="opt" data-ok="1">In Triton you describe what happens to a whole tile, and the compiler takes care of the threads</button><p class="why" hidden>Yes. That makes the programs much shorter.</p></li></ul></div><div class="q"><p>4. Why is one fused kernel faster than four small ones?</p><ul><li><button type="button" class="opt" data-ok="0">It needs fewer calculations</button><p class="why" hidden>The number of calculations is the same.</p></li><li><button type="button" class="opt" data-ok="1">The results in between don't have to go to the slow memory and back</button><p class="why" hidden>Yes. They stay in the registers.</p></li><li><button type="button" class="opt" data-ok="0">It uses more threads</button><p class="why" hidden>It uses about as many as each of the small ones.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="number-formats.html"><span>Next chapter</span><b>Number formats and mixed precision</b></a><a class="prev" href="cuda-sync.html">Previous: Making threads and streams wait for each other</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/gpu-libraries.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
