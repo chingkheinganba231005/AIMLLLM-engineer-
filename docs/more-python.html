@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Python you will meet in machine learning code | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="more-python">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">8</span> The Python you will meet in machine learning code</h1>
+<p class="needs">Read first: <a href="classes.html">Classes and objects</a></p>
+<p>You now know enough Python to write any program you like. This chapter is about something else. When you open the code of a real machine learning project, you will see some ways of writing that have not come up yet, and they can make a simple program look like a foreign language. None of them is difficult. Most of them are short forms of things that you can already do, so in this chapter I will put the long form next to the short one.</p>
+<h2 id="building-a-list-in-one-line">Building a list in one line</h2>
+<p>Very often you want to make a new list out of an old one. You know how to do that with a loop.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">prices = [<span class="d">40</span>, <span class="d">25</span>, <span class="d">60</span>]
+doubled = []
+<span class="k">for</span> p <span class="k">in</span> prices:
+    doubled.<span class="f">append</span>(p * <span class="d">2</span>)
+<span class="f">print</span>(doubled)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[80, 50, 120]</pre></div>
+<p>Python has a shorter way, which is called a <dfn id="term-list-comprehension">list comprehension</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">prices = [<span class="d">40</span>, <span class="d">25</span>, <span class="d">60</span>]
+<span class="f">print</span>([p * <span class="d">2</span> <span class="k">for</span> p <span class="k">in</span> prices])
+<span class="f">print</span>([p <span class="k">for</span> p <span class="k">in</span> prices <span class="k">if</span> p &gt; <span class="d">30</span>])
+<span class="f">print</span>({p: p * <span class="d">2</span> <span class="k">for</span> p <span class="k">in</span> prices})</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[80, 50, 120]
+[40, 60]
+{40: 80, 25: 50, 60: 120}</pre></div>
+<p>Read it from the middle. For every <code>p</code> in <code>prices</code>, put <code>p * 2</code> into the new list. If there is an <code>if</code> at the end, only the values that pass the question are used. The last line does the same thing for a dictionary.</p>
+<p>A comprehension is pleasant to read when it is short. When it has two loops and three conditions in it, please go back to an ordinary loop, because the next reader will thank you for it.</p>
+<h2 id="going-through-two-things-together">Going through two things together</h2>
+<p>If you need the position as well as the value, <code>enumerate</code> gives you both. If you have two lists that belong together, <code>zip</code> takes one value from each of them at every step, in the way that a zip on a jacket brings one tooth from each side together.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">names = [<span class="s">"Sana"</span>, <span class="s">"Leima"</span>, <span class="s">"Tomba"</span>]
+marks = [<span class="d">71</span>, <span class="d">84</span>, <span class="d">58</span>]
+<span class="k">for</span> i, name <span class="k">in</span> <span class="f">enumerate</span>(names):
+    <span class="f">print</span>(i, name)
+<span class="k">for</span> name, mark <span class="k">in</span> <span class="f">zip</span>(names, marks):
+    <span class="f">print</span>(name, <span class="s">"has"</span>, mark)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0 Sana
+1 Leima
+2 Tomba
+Sana has 71
+Leima has 84
+Tomba has 58</pre></div>
+<p>You will see both in training loops all the time. The line <code>for step, (x, y) in enumerate(data):</code> counts the steps and at the same time takes each pair of input and answer apart.</p>
+<h2 id="sorting-by-what-you-care-about">Sorting by what you care about</h2>
+<p>The function <code>sorted</code> puts numbers in order of size and text in order of the alphabet. For anything else, you tell it what to look at. You do that by handing it a function under the name <code>key</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">students = [(<span class="s">"Sana"</span>, <span class="d">71</span>), (<span class="s">"Leima"</span>, <span class="d">84</span>), (<span class="s">"Tomba"</span>, <span class="d">58</span>)]
+<span class="f">print</span>(<span class="f">sorted</span>(students))
+<span class="f">print</span>(<span class="f">sorted</span>(students, key=<span class="k">lambda</span> s: s[<span class="d">1</span>]))
+best = <span class="f">max</span>(students, key=<span class="k">lambda</span> s: s[<span class="d">1</span>])
+<span class="f">print</span>(best)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[('Leima', 84), ('Sana', 71), ('Tomba', 58)]
+[('Tomba', 58), ('Sana', 71), ('Leima', 84)]
+('Leima', 84)</pre></div>
+<p>For every student, Python calls the function, gets the mark, and then sorts by the marks. Add <code>reverse=True</code> to get the largest first. The functions <code>max</code> and <code>min</code> understand <code>key</code> as well, so you can ask for the student with the best mark without sorting anything.</p>
+<h2 id="taking-values-apart">Taking values apart</h2>
+<p>You have seen that <code>x, y = point</code> gives two names to the two values of a tuple. A star collects whatever is left over.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">first, *rest = [<span class="d">10</span>, <span class="d">20</span>, <span class="d">30</span>, <span class="d">40</span>]
+<span class="f">print</span>(first, rest)
+
+<span class="k">def</span> <span class="f">add</span>(*numbers):
+    <span class="k">return</span> <span class="f">sum</span>(numbers)
+
+<span class="f">print</span>(<span class="f">add</span>(<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>))
+<span class="f">print</span>(<span class="f">add</span>(*rest))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">10 [20, 30, 40]
+6
+90</pre></div>
+<p>In the <code>def</code> line, the star means &quot;take as many arguments as the caller gives and put them in a tuple&quot;. In a call it does the reverse and spreads a list out into separate arguments. Two stars do the same for arguments with names and for dictionaries. When you see <code>Model(**config)</code>, somebody has a dictionary with the settings and hands all of them to <code>Model</code> in one go.</p>
+<h2 id="making-values-only-when-they-are-needed">Making values only when they are needed</h2>
+<p>Suppose you want to go through the numbers up to a hundred million. If you build a list of them first, it will fill several gigabytes of memory, and you only ever look at one number at a time. A <dfn id="term-generator">generator</dfn> solves this. It is a function that hands over one value, goes to sleep, and wakes up again when you ask for the next one.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln"><span class="k">def</span> <span class="f">countdown</span>(n):</span><span class="ln">    <span class="k">while</span> n &gt; <span class="d">0</span>:</span><span class="ln">        <span class="k">yield</span> n</span><span class="ln">        n = n - <span class="d">1</span></span><span class="ln"> </span><span class="ln"><span class="k">for</span> x <span class="k">in</span> <span class="f">countdown</span>(<span class="d">3</span>):</span><span class="ln">    <span class="f">print</span>(x)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[6,[["",[]]],0],[2,[["",[]],["countdown",[["n","3"]]]],0],[3,[["",[]],["countdown",[["n","3"]]]],0],[3,[["",[]],["countdown",[["n","3"]]]],0,"3"],[7,[["",[["x","3"]]]],0],[6,[["",[["x","3"]]]],2],[4,[["",[["x","3"]]],["countdown",[["n","3"]]]],2],[2,[["",[["x","3"]]],["countdown",[["n","2"]]]],2],[3,[["",[["x","3"]]],["countdown",[["n","2"]]]],2],[3,[["",[["x","3"]]],["countdown",[["n","2"]]]],2,"2"],[7,[["",[["x","2"]]]],2],[6,[["",[["x","2"]]]],4],[4,[["",[["x","2"]]],["countdown",[["n","2"]]]],4],[2,[["",[["x","2"]]],["countdown",[["n","1"]]]],4],[3,[["",[["x","2"]]],["countdown",[["n","1"]]]],4],[3,[["",[["x","2"]]],["countdown",[["n","1"]]]],4,"1"],[7,[["",[["x","1"]]]],4],[6,[["",[["x","1"]]]],6],[4,[["",[["x","1"]]],["countdown",[["n","1"]]]],6],[2,[["",[["x","1"]]],["countdown",[["n","0"]]]],6],[2,[["",[["x","1"]]],["countdown",[["n","0"]]]],6,"None"],[0,[["",[["x","1"]]]],6]],"out":"3\n2\n1\n"}</script></div>
+<p>The word <code>yield</code> is like <code>return</code>, with the difference that the function is not over. It stays where it is with all its local variables, and the next time a value is needed it goes on from that place. If you step through the example, you will see the program jump back and forth between the loop at the bottom and the inside of <code>countdown</code>.</p>
+
+<figure data-fig="lazy"><div class="stage"></div><figcaption>A list is made completely before you start to use it. A generator makes the next value when you ask for it and keeps none of the old ones.</figcaption></figure>
+<p>This is how large amounts of data are read when a model is trained. The files may hold hundreds of gigabytes, and a generator reads a small part, hands it over, forgets it, and reads the next. There is also a short form that looks like a list comprehension with round brackets, such as <code>sum(x * x for x in numbers)</code>.</p>
+<p>A generator can be used only once. When it has handed out its last value it is empty, and a second loop over it will do nothing, without any warning. If you need the values twice, make a list.</p>
+<h2 id="wrapping-a-function-in-another-function">Wrapping a function in another function</h2>
+<p>Now and then you want to add the same extra behaviour to many functions. You may want to know how long each of them takes, for example. You could add the same lines to all of them, but it is nicer to write the extra part once and wrap it around any function you like.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">announce</span>(work):
+    <span class="k">def</span> <span class="f">wrapped</span>(*args):
+        <span class="f">print</span>(<span class="s">f"Starting {work.__name__}"</span>)
+        result = <span class="f">work</span>(*args)
+        <span class="f">print</span>(<span class="s">"Finished"</span>)
+        <span class="k">return</span> result
+    <span class="k">return</span> wrapped
+
+<span class="d">@announce</span>
+<span class="k">def</span> <span class="f">add</span>(a, b):
+    <span class="k">return</span> a + b
+
+<span class="f">print</span>(<span class="f">add</span>(<span class="d">2</span>, <span class="d">3</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Starting add
+Finished
+5</pre></div>
+<p><code>announce</code> takes a function and gives back a new one that prints a line, does the original work, and prints another line. The sign <code>@announce</code> above <code>add</code> is short for <code>add = announce(add)</code>, so from then on the name <code>add</code> belongs to the wrapped version. A function that is used in this way is called a <dfn id="term-decorator">decorator</dfn>.</p>
+<p>You will write decorators only from time to time, but you will use them a lot. <code>@dataclass</code> in the last chapter was one. In PyTorch you will write <code>@torch.no_grad()</code> above a function that should not keep track of its calculations, and in a web service you will write something like <code>@app.get(&quot;/predict&quot;)</code> above a function that should answer requests.</p>
+<h2 id="cleaning-up-after-yourself">Cleaning up after yourself</h2>
+<p>We used <code>with open(...)</code> so that a file would be closed whatever happened. The same word works for other things that have a beginning and an end. You can write your own with a generator and a decorator from Python's library, and this short example uses it to measure time.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> time
+<span class="k">from</span> contextlib <span class="k">import</span> contextmanager
+
+<span class="d">@contextmanager</span>
+<span class="k">def</span> <span class="f">timer</span>(name):
+    start = time.<span class="f">perf_counter</span>()
+    <span class="k">yield</span>
+    seconds = time.<span class="f">perf_counter</span>() - start
+    <span class="f">print</span>(<span class="s">f"{name} took {'less' if seconds &lt; 5 else 'more'} than 5 seconds"</span>)
+
+<span class="k">with</span> <span class="f">timer</span>(<span class="s">"Adding"</span>):
+    total = <span class="f">sum</span>(<span class="f">range</span>(<span class="d">1_000_000</span>))
+<span class="f">print</span>(total)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Adding took less than 5 seconds
+499999500000</pre></div>
+<p>Everything before <code>yield</code> happens when the <code>with</code> block begins, and everything after it happens when the block ends. A thing that can be used with <code>with</code> is called a <dfn id="term-context-manager">context manager</dfn>. The underscores in <code>1_000_000</code> are only there to help the eye. Python ignores them.</p>
+<h2 id="saying-what-type-you-expect">Saying what type you expect</h2>
+<p>In newer code you will often see types written next to the names.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">average</span>(numbers: list[float]) -&gt; float:
+    <span class="k">return</span> <span class="f">sum</span>(numbers) / <span class="f">len</span>(numbers)
+
+<span class="k">def</span> <span class="f">find</span>(name: str, table: dict[str, int]) -&gt; int | <span class="k">None</span>:
+    <span class="k">return</span> table.<span class="f">get</span>(name)
+
+<span class="f">print</span>(<span class="f">average</span>([<span class="d">2</span>, <span class="d">4</span>, <span class="d">9</span>]))
+<span class="f">print</span>(<span class="f">find</span>(<span class="s">"Sana"</span>, {<span class="s">"Leima"</span>: <span class="d">4</span>}))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">5.0
+None</pre></div>
+<p>These are called <dfn id="term-type-hints">type hints</dfn>. <code>numbers: list[float]</code> says that the function expects a list of floats, and <code>-&gt; float</code> says that it returns a float. The hint <code>int | None</code> means that you will get either an int or <code>None</code>.</p>
+<p>Python itself does not check the hints when the program runs, so you could pass in something else and nothing would stop you. They are there for people and for tools. Your editor can use them to suggest methods and to underline mistakes while you type, and there are programs that check a whole project, which we will use in chapter 9.</p>
+<h2 id="one-trap-with-default-values">One trap with default values</h2>
+<p>There is a well-known trap in Python that sooner or later catches everyone, so it is better to see it here first.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">add_item</span>(item, basket=[]):
+    basket.<span class="f">append</span>(item)
+    <span class="k">return</span> basket
+
+<span class="f">print</span>(<span class="f">add_item</span>(<span class="s">"rice"</span>))
+<span class="f">print</span>(<span class="f">add_item</span>(<span class="s">"oil"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['rice']
+['rice', 'oil']</pre></div>
+<p>You would expect the second basket to hold only the oil. But the default value, the empty list, is made once when Python reads the <code>def</code> line, and every call without a basket uses that same list. The usual cure is to write <code>basket=None</code> and to make a new list inside the function when it is <code>None</code>.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Here are the temperatures of a week. Using one comprehension each, make a list of the days that were hotter than 30 degrees, and a dictionary from day to temperature in Fahrenheit, which is <code>c * 9 / 5 + 32</code>. Then find the hottest day with <code>max</code> and a <code>key</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">days = [<span class="s">"Mon"</span>, <span class="s">"Tue"</span>, <span class="s">"Wed"</span>, <span class="s">"Thu"</span>, <span class="s">"Fri"</span>]
+temps = [<span class="d">29</span>, <span class="d">33</span>, <span class="d">31</span>, <span class="d">27</span>, <span class="d">30</span>]</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">days = [<span class="s">"Mon"</span>, <span class="s">"Tue"</span>, <span class="s">"Wed"</span>, <span class="s">"Thu"</span>, <span class="s">"Fri"</span>]
+temps = [<span class="d">29</span>, <span class="d">33</span>, <span class="d">31</span>, <span class="d">27</span>, <span class="d">30</span>]
+<span class="f">print</span>([d <span class="k">for</span> d, t <span class="k">in</span> <span class="f">zip</span>(days, temps) <span class="k">if</span> t &gt; <span class="d">30</span>])
+<span class="f">print</span>({d: t * <span class="d">9</span> / <span class="d">5</span> + <span class="d">32</span> <span class="k">for</span> d, t <span class="k">in</span> <span class="f">zip</span>(days, temps)})
+<span class="f">print</span>(<span class="f">max</span>(<span class="f">zip</span>(days, temps), key=<span class="k">lambda</span> pair: pair[<span class="d">1</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['Tue', 'Wed']
+{'Mon': 84.2, 'Tue': 91.4, 'Wed': 87.8, 'Thu': 80.6, 'Fri': 86.0}
+('Tue', 33)</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does <code>[n * n for n in range(5) if n % 2 == 1]</code> give?</p><ul><li><button type="button" class="opt" data-ok="0"><code>[1, 9, 25]</code></button><p class="why" hidden><code>range(5)</code> stops at 4, so the 5 is never reached.</p></li><li><button type="button" class="opt" data-ok="1"><code>[1, 9]</code></button><p class="why" hidden>Yes. The odd numbers below 5 are 1 and 3, and their squares are 1 and 9.</p></li><li><button type="button" class="opt" data-ok="0"><code>[0, 4, 16]</code></button><p class="why" hidden>Those are the squares of the even numbers. The condition keeps the numbers whose remainder is 1.</p></li></ul></div><div class="q"><p>2. Why would you use a generator to read a file of 200 gigabytes?</p><ul><li><button type="button" class="opt" data-ok="0">It reads the disk faster than an ordinary loop can</button><p class="why" hidden>The disk is no faster than before. What you save is memory.</p></li><li><button type="button" class="opt" data-ok="1">It holds only a small part of the file in memory at a time</button><p class="why" hidden>Yes. It reads a part, hands it over and forgets it before it reads the next one.</p></li><li><button type="button" class="opt" data-ok="0">It keeps the whole file ready, so you can use it twice</button><p class="why" hidden>It keeps nothing. After one pass a generator is empty.</p></li></ul></div><div class="q"><p>3. What does <code>@timer</code> above <code>def train():</code> mean?</p><ul><li><button type="button" class="opt" data-ok="1"><code>train = timer(train)</code></button><p class="why" hidden>Yes. The function is handed to <code>timer</code>, and the name now belongs to whatever <code>timer</code> gives back.</p></li><li><button type="button" class="opt" data-ok="0"><code>timer</code> is a method of <code>train</code></button><p class="why" hidden>The two are separate functions. One receives the other as an argument.</p></li><li><button type="button" class="opt" data-ok="0"><code>train</code> is called once and its time is measured at once</button><p class="why" hidden>Nothing is run at this point. The function is only wrapped, and it runs when you call it.</p></li></ul></div><div class="q"><p>4. A function has the hint <code>x: int</code>, and you call it with <code>&quot;7&quot;</code>. What does Python do?</p><ul><li><button type="button" class="opt" data-ok="0">It stops with a <code>TypeError</code> before the function starts</button><p class="why" hidden>Python does not check hints. You might get a TypeError later, if the function tries to do arithmetic with the text.</p></li><li><button type="button" class="opt" data-ok="0">It turns the text into the number 7 for you</button><p class="why" hidden>Python never changes a value because of a hint.</p></li><li><button type="button" class="opt" data-ok="1">It runs the function with the text <code>&quot;7&quot;</code></button><p class="why" hidden>Yes. Hints are not checked while the program runs. A separate tool can check them before.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Setting up a real project and testing it</b></div><a class="prev" href="classes.html">Previous: Classes and objects</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/more-python.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
