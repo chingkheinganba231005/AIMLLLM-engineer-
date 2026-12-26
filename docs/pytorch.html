@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyTorch | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="pytorch">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">51</span> PyTorch</h1>
+<p class="needs">Read first: <a href="backpropagation.html">Backpropagation</a>, <a href="numpy.html">NumPy</a>, <a href="classes.html">Classes and objects</a></p>
+<p>In the last chapter you wrote the backward pass by hand. For a network with one hidden layer this was six lines. For a modern network with a hundred layers it would be a nightmare, and every time you changed something, you would have to work it all out again. <dfn id="term-pytorch">PyTorch</dfn> does this for you. You write only the forward pass, in ordinary Python, and it finds the gradients by itself. It can also do all the calculations on a graphics card, where they run many times faster.</p>
+<p>Most research and most language models are built with it, so it is worth learning well. You will find that you know nearly everything already. A PyTorch tensor is a NumPy array that remembers where it came from, exactly like the class <code>Value</code> that we wrote.</p>
+<h2 id="tensors">Tensors</h2>
+<p>A <dfn id="term-tensor">tensor</dfn> is an array with any number of directions. You use it almost like a NumPy array, with the same slices, the same broadcasting and the same names for most functions.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/pytorch.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> torch
+
+a = torch.<span class="f">tensor</span>([[<span class="d">1.0</span>, <span class="d">2.0</span>], [<span class="d">3.0</span>, <span class="d">4.0</span>]])
+<span class="f">print</span>(a.shape, a.dtype)
+<span class="f">print</span>(a @ a)
+<span class="f">print</span>(a.<span class="f">sum</span>(dim=<span class="d">0</span>), a.<span class="f">mean</span>())
+<span class="f">print</span>(torch.<span class="f">randn</span>(<span class="d">2</span>, <span class="d">3</span>).shape)</code></pre><pre class="out">torch.Size([2, 2]) torch.float32
+tensor([[ 7., 10.],
+        [15., 22.]])
+tensor([4., 6.]) tensor(2.5000)
+torch.Size([2, 3])</pre></div>
+<p>There are small differences. The direction is called <code>dim</code> and not <code>axis</code>. Decimal numbers are <code>float32</code> by default, where NumPy uses <code>float64</code>. You can go back and forth with <code>torch.from_numpy(x)</code> and <code>t.numpy()</code>.</p>
+<h2 id="gradients-without-work">Gradients without work</h2>
+<p>If you set <code>requires_grad=True</code> for a tensor, PyTorch keeps track of everything that is calculated from it. When you call <code>backward()</code> on the result, it walks through the graph from the end and fills in the gradients. This part of PyTorch is called <dfn id="term-autograd">autograd</dfn>.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code>w = torch.<span class="f">tensor</span>(<span class="d">2.0</span>, requires_grad=<span class="k">True</span>)
+b = torch.<span class="f">tensor</span>(<span class="d">1.0</span>, requires_grad=<span class="k">True</span>)
+x, y = <span class="d">3.0</span>, <span class="d">10.0</span>
+
+loss = (w * x + b - y) ** <span class="d">2</span>
+loss.<span class="f">backward</span>()
+<span class="f">print</span>(loss.<span class="f">item</span>(), w.grad.<span class="f">item</span>(), b.grad.<span class="f">item</span>())</code></pre><pre class="out">9.0 -18.0 -6.0</pre></div>
+<p>These are our old friends 9, −18 and −6. The method <code>.item()</code> takes the plain Python number out of a tensor that holds only one value.</p>
+<h2 id="building-a-model">Building a model</h2>
+<p>You could write every network with plain tensors, but there is a more comfortable way. The module <code>torch.nn</code> has ready-made layers. You make a class that builds on <code>nn.Module</code>, create the layers in <code>__init__</code>, and say in <code>forward</code> how the data flows through them.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">from</span> torch <span class="k">import</span> nn
+
+<span class="k">class</span> <span class="f">Net</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, inputs, hidden, classes):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.first = nn.<span class="f">Linear</span>(inputs, hidden)
+        self.second = nn.<span class="f">Linear</span>(hidden, classes)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        x = torch.<span class="f">relu</span>(self.<span class="f">first</span>(x))
+        <span class="k">return</span> self.<span class="f">second</span>(x)
+
+model = <span class="f">Net</span>(<span class="d">64</span>, <span class="d">128</span>, <span class="d">10</span>)
+<span class="f">print</span>(model)
+<span class="f">print</span>(<span class="f">sum</span>(p.<span class="f">numel</span>() <span class="k">for</span> p <span class="k">in</span> model.<span class="f">parameters</span>()), <span class="s">"parameters"</span>)
+<span class="f">print</span>(<span class="f">model</span>(torch.<span class="f">randn</span>(<span class="d">5</span>, <span class="d">64</span>)).shape)</code></pre><pre class="out">Net(
+  (first): Linear(in_features=64, out_features=128, bias=True)
+  (second): Linear(in_features=128, out_features=10, bias=True)
+)
+9610 parameters
+torch.Size([5, 10])</pre></div>
+<p><code>nn.Linear(64, 128)</code> is the layer <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mi mathvariant="bold">x</mi><mo>+</mo><mi mathvariant="bold">b</mi></mrow><annotation encoding="application/x-tex">W\mathbf{x} + \mathbf{b}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mord mathbf">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathbf">b</span></span></span></span>. It creates its own weights and fills them with small random numbers. The method <code>parameters()</code> finds all the weights in all the layers, because every <code>nn.Module</code> keeps a list of the parts that you store in <code>self</code>. This is the reason why you must not forget <code>super().__init__()</code>.</p>
+<p>We call <code>model(x)</code> and not <code>model.forward(x)</code>. The first way uses the method <code>__call__</code>, which does some extra bookkeeping and then calls <code>forward</code> for you.</p>
+<p>The network returns raw scores, not probabilities. The loss function <code>nn.CrossEntropyLoss</code> wants the raw scores, because it does the softmax itself, in a way that avoids rounding errors. If you add a softmax of your own at the end of the model, it will be done twice. The model will still learn, only badly, and there will be no error message. It is one of the most common mistakes of beginners.</p>
+<h2 id="feeding-it-with-data">Feeding it with data</h2>
+<p>A model is trained with small batches in random order. Two classes help with this. A <dfn id="term-dataset">Dataset</dfn> knows how many examples there are and can fetch one of them. It needs only the two methods <code>__len__</code> and <code>__getitem__</code>, which you know from <a href="classes.html">chapter 7</a>. A <dfn id="term-dataloader">DataLoader</dfn> picks random examples, puts them together into batches, and can use several processes, so that the next batch is ready before the GPU asks for it.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">from</span> sklearn.datasets <span class="k">import</span> load_digits
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> train_test_split
+<span class="k">from</span> torch.utils.data <span class="k">import</span> DataLoader, TensorDataset
+
+X, y = <span class="f">load_digits</span>(return_X_y=<span class="k">True</span>)
+a, b, c, d = <span class="f">train_test_split</span>(X / <span class="d">16</span>, y, random_state=<span class="d">0</span>)
+train = <span class="f">TensorDataset</span>(torch.<span class="f">tensor</span>(a, dtype=torch.float32),
+                      torch.<span class="f">tensor</span>(c))
+test = <span class="f">TensorDataset</span>(torch.<span class="f">tensor</span>(b, dtype=torch.float32),
+                     torch.<span class="f">tensor</span>(d))
+train_loader = <span class="f">DataLoader</span>(train, batch_size=<span class="d">64</span>, shuffle=<span class="k">True</span>)
+test_loader = <span class="f">DataLoader</span>(test, batch_size=<span class="d">256</span>)
+
+xb, yb = <span class="f">next</span>(<span class="f">iter</span>(train_loader))
+<span class="f">print</span>(xb.shape, yb.shape, <span class="f">len</span>(train_loader), <span class="s">"batches"</span>)</code></pre><pre class="out">torch.Size([64, 64]) torch.Size([64]) 22 batches</pre></div>
+<p>If your data is already in two tensors, <code>TensorDataset</code> is enough. For a folder full of photos you would write your own class that opens one photo in <code>__getitem__</code>.</p>
+<h2 id="the-training-loop">The training loop</h2>
+<p>Here is the heart of every PyTorch program. You will write these lines so often that your fingers will know them.</p>
+
+<figure data-fig="loop"><div class="stage"></div><figcaption>The five steps of one round. Press Next and watch what changes for a single weight.</figcaption></figure>
+<div class="cell static"><pre class="src" tabindex="0"><code>torch.<span class="f">manual_seed</span>(<span class="d">0</span>)
+device = <span class="s">"cuda"</span> <span class="k">if</span> torch.cuda.<span class="f">is_available</span>() <span class="k">else</span> <span class="s">"cpu"</span>
+model = <span class="f">Net</span>(<span class="d">64</span>, <span class="d">128</span>, <span class="d">10</span>).<span class="f">to</span>(device)
+loss_fn = nn.<span class="f">CrossEntropyLoss</span>()
+opt = torch.optim.<span class="f">SGD</span>(model.<span class="f">parameters</span>(), lr=<span class="d">0.1</span>, momentum=<span class="d">0.9</span>)
+
+<span class="k">def</span> <span class="f">accuracy</span>(loader):
+    model.<span class="f">eval</span>()
+    right = total = <span class="d">0</span>
+    <span class="k">with</span> torch.<span class="f">no_grad</span>():
+        <span class="k">for</span> xb, yb <span class="k">in</span> loader:
+            xb, yb = xb.<span class="f">to</span>(device), yb.<span class="f">to</span>(device)
+            right += (<span class="f">model</span>(xb).<span class="f">argmax</span>(dim=<span class="d">1</span>) == yb).<span class="f">sum</span>().<span class="f">item</span>()
+            total += <span class="f">len</span>(yb)
+    <span class="k">return</span> right / total
+
+<span class="k">for</span> epoch <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">11</span>):
+    model.<span class="f">train</span>()
+    total = <span class="d">0.0</span>
+    <span class="k">for</span> xb, yb <span class="k">in</span> train_loader:
+        xb, yb = xb.<span class="f">to</span>(device), yb.<span class="f">to</span>(device)
+        scores = <span class="f">model</span>(xb)              <span class="c"># forward</span>
+        loss = <span class="f">loss_fn</span>(scores, yb)
+        opt.<span class="f">zero_grad</span>()                 <span class="c"># forget the old gradients</span>
+        loss.<span class="f">backward</span>()                 <span class="c"># backward</span>
+        opt.<span class="f">step</span>()                      <span class="c"># change the weights</span>
+        total += loss.<span class="f">item</span>() * <span class="f">len</span>(yb)
+    <span class="k">if</span> epoch <span class="k">in</span> (<span class="d">1</span>, <span class="d">2</span>, <span class="d">5</span>, <span class="d">10</span>):
+        <span class="f">print</span>(<span class="s">f"epoch {epoch:2}  loss {total / len(train):.4f}"</span>,
+              <span class="s">f" test accuracy {accuracy(test_loader):.3f}"</span>)</code></pre><pre class="out">epoch  1  loss 1.8111  test accuracy 0.758
+epoch  2  loss 0.4798  test accuracy 0.911
+epoch  5  loss 0.1419  test accuracy 0.969
+epoch 10  loss 0.0648  test accuracy 0.960</pre></div>
+<p>Let us go through the lines that are new.</p>
+<p><code>opt</code> is the <dfn id="term-optimiser">optimiser</dfn>. It holds the list of all the weights and knows how to change them once the gradients are there. We will compare several of them in the next chapter.</p>
+<p><code>opt.zero_grad()</code> sets the old gradients to zero. PyTorch always adds new gradients to the ones that are there, just as we did with <code>+=</code>. If you forget this line, each step uses the sum of all the gradients since the beginning.</p>
+<p><code>model.train()</code> and <code>model.eval()</code> switch between two modes. Some layers behave differently in training and in use, as you will see in chapter 53. For our small network it makes no difference, but get into the habit now.</p>
+<p><code>torch.no_grad()</code> tells PyTorch not to keep track of the calculations. When you only want predictions, you don't need any gradients, and this saves time and a lot of memory.</p>
+<p><code>.to(device)</code> moves things to the graphics card. The model and the data have to be in the same place. If they aren't, you get an error that says &quot;Expected all tensors to be on the same device&quot;, and everybody has seen that one.</p>
+<h2 id="saving-and-loading">Saving and loading</h2>
+<p>A trained model is a set of tensors with names, and this is called its <dfn id="term-state-dict">state dict</dfn>. You save this and not the whole Python object, because then you can still load it after you have reorganised your code.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code>torch.<span class="f">save</span>(model.<span class="f">state_dict</span>(), <span class="s">"digits.pt"</span>)
+
+again = <span class="f">Net</span>(<span class="d">64</span>, <span class="d">128</span>, <span class="d">10</span>)
+again.<span class="f">load_state_dict</span>(torch.<span class="f">load</span>(<span class="s">"digits.pt"</span>, weights_only=<span class="k">True</span>))
+<span class="f">print</span>(<span class="f">list</span>(again.<span class="f">state_dict</span>().<span class="f">keys</span>()))</code></pre><pre class="out">['first.weight', 'first.bias', 'second.weight', 'second.bias']</pre></div>
+<p>If you want to be able to continue a training run later, save the state of the optimiser and the number of the step as well. Be careful with model files from strangers. The old format can contain any Python code, and it would run when you open the file. With <code>weights_only=True</code> PyTorch accepts nothing except tensors, and a newer format called <code>safetensors</code> avoids the problem from the start.</p>
+<h2 id="when-it-goes-wrong">When it goes wrong</h2>
+<p>Nearly all problems belong to one of a few kinds.</p>
+<div class="table"><table><thead>
+<tr>
+<th>What you see</th>
+<th>What it usually is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>an error about shapes</td>
+<td>print the shape after every layer</td>
+</tr>
+<tr>
+<td>&quot;expected all tensors to be on the same device&quot;</td>
+<td>a <code>.to(device)</code> is missing for the model, the data, or something you made in between</td>
+</tr>
+<tr>
+<td>the loss doesn't go down at all</td>
+<td>the learning rate, or a forgotten <code>backward()</code> or <code>step()</code></td>
+</tr>
+<tr>
+<td>the loss is <code>nan</code></td>
+<td>the learning rate is too large, or there is a zero in a logarithm or a division</td>
+</tr>
+<tr>
+<td>training is good and testing is bad</td>
+<td>overfitting, or you forgot <code>model.eval()</code></td>
+</tr>
+<tr>
+<td>&quot;out of memory&quot;</td>
+<td>make the batch smaller, and check that you don't keep old losses in a list</td>
+</tr>
+</tbody>
+</table></div><p>The last one has a common hidden cause. If you write <code>losses.append(loss)</code>, each loss keeps its whole graph alive, with all the activations. Write <code>losses.append(loss.item())</code>.</p>
+<p>Before you train a new model for a long time, take one single batch and train on it a few hundred times. The loss must go down to almost zero. If a network can't even learn one batch by heart, something in your code is broken, and you have found out in half a minute.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Change the model so that it has two hidden layers with 64 neurons each, and use <code>nn.Sequential</code>, which strings layers together without a class. How many parameters does it have? Work it out by hand first.</p>
+<details><summary>Show one answer</summary><p>The first layer has <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>64</mn><mo>⋅</mo><mn>64</mn><mo>+</mo><mn>64</mn><mo>=</mo><mn>4160</mn></mrow><annotation encoding="application/x-tex">64 \cdot 64 + 64 = 4160</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4160</span></span></span></span> parameters, the second one has the same number, and the last one has <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>64</mn><mo>⋅</mo><mn>10</mn><mo>+</mo><mn>10</mn><mo>=</mo><mn>650</mn></mrow><annotation encoding="application/x-tex">64 \cdot 10 + 10 = 650</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">650</span></span></span></span>. Together that is 8970.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code>model = nn.<span class="f">Sequential</span>(
+    nn.<span class="f">Linear</span>(<span class="d">64</span>, <span class="d">64</span>), nn.<span class="f">ReLU</span>(),
+    nn.<span class="f">Linear</span>(<span class="d">64</span>, <span class="d">64</span>), nn.<span class="f">ReLU</span>(),
+    nn.<span class="f">Linear</span>(<span class="d">64</span>, <span class="d">10</span>),
+)
+<span class="f">print</span>(<span class="f">sum</span>(p.<span class="f">numel</span>() <span class="k">for</span> p <span class="k">in</span> model.<span class="f">parameters</span>()))</code></pre><pre class="out">8970</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does <code>loss.backward()</code> do?</p><ul><li><button type="button" class="opt" data-ok="0">It changes the weights so that the loss goes down</button><p class="why" hidden>This is the job of <code>opt.step()</code>.</p></li><li><button type="button" class="opt" data-ok="0">It runs the network from the output to the input to get the original data back</button><p class="why" hidden>It goes backwards through the calculation, but it calculates gradients and not data.</p></li><li><button type="button" class="opt" data-ok="1">It calculates the gradient of the loss for every weight</button><p class="why" hidden>Yes. The weights themselves stay as they are until <code>opt.step()</code>.</p></li></ul></div><div class="q"><p>2. You forget <code>opt.zero_grad()</code>. What happens?</p><ul><li><button type="button" class="opt" data-ok="1">The gradients of all the earlier batches are added to the new ones</button><p class="why" hidden>Yes. The steps soon point in a wrong direction and become too large.</p></li><li><button type="button" class="opt" data-ok="0">Python stops with an error</button><p class="why" hidden>There is no error, and this makes it hard to notice.</p></li><li><button type="button" class="opt" data-ok="0">The weights are set to zero</button><p class="why" hidden>Only the gradients would have been set to zero, and that is what is missing.</p></li></ul></div><div class="q"><p>3. Your model ends with a softmax, and you use <code>nn.CrossEntropyLoss</code>. What is wrong?</p><ul><li><button type="button" class="opt" data-ok="0">Nothing, this is the usual way</button><p class="why" hidden>It runs without an error, but it learns more slowly and less well.</p></li><li><button type="button" class="opt" data-ok="0">The cross-entropy needs a sigmoid</button><p class="why" hidden>A sigmoid belongs to yes-or-no questions, and there is a different loss for it.</p></li><li><button type="button" class="opt" data-ok="1">The softmax is applied twice</button><p class="why" hidden>Yes. This loss expects the raw scores and does the softmax itself.</p></li></ul></div><div class="q"><p>4. Why do we use <code>torch.no_grad()</code> when we test the model?</p><ul><li><button type="button" class="opt" data-ok="0">Otherwise the weights would change during the test</button><p class="why" hidden>The weights only change when you call <code>opt.step()</code>.</p></li><li><button type="button" class="opt" data-ok="0">It switches off layers like dropout</button><p class="why" hidden>That is what <code>model.eval()</code> does. You need both.</p></li><li><button type="button" class="opt" data-ok="1">PyTorch then doesn't store what it would need for a backward pass</button><p class="why" hidden>Yes. This saves memory and time.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="optimisers.html"><span>Next chapter</span><b>Optimisers and learning rate schedules</b></a><a class="prev" href="backpropagation.html">Previous: Backpropagation</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/pytorch.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

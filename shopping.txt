@@ -1,3 +1,0 @@
-rice,2
-oil,1
-salt,many
