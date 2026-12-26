@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import types
 
@@ -66,8 +67,33 @@ def trace(code, first=1, limit=400):
     return {"steps": steps, "out": out.getvalue()}
 
 
+def compiled(code):
+    """Compile a C++ program, run it, and return what it prints."""
+    with open("example.cpp", "w") as f:
+        f.write(code)
+    made = subprocess.run(["g++", "-std=c++20", "-O2", "-pthread", "example.cpp", "-o", "example"], capture_output=True, text=True)
+    if made.returncode:
+        return {"ok": False, "out": made.stderr}
+    ran = subprocess.run(["./example"], capture_output=True, text=True, timeout=60)
+    return {"ok": ran.returncode == 0, "out": (ran.stdout + ran.stderr).rstrip("\n")}
+
+
+def together(code, ranks):
+    """Run a program in several processes that talk to each other."""
+    with open("together.py", "w") as f:
+        f.write(code)
+    ran = subprocess.run([sys.executable, "-m", "torch.distributed.run", f"--nproc_per_node={ranks}", "together.py"], capture_output=True, text=True, timeout=600, env={**os.environ, "OMP_NUM_THREADS": "1"})
+    return {"ok": ran.returncode == 0, "out": ran.stdout.rstrip("\n") if ran.returncode == 0 else ran.stdout + ran.stderr[-3000:]}
+
+
 results = []
 for cell in json.load(sys.stdin):
+    if cell["kind"] == "ranks":
+        results.append(together(cell["code"], cell["ranks"]))
+        continue
+    if cell["kind"] == "cpp":
+        results.append(compiled(cell["code"]))
+        continue
     if cell["kind"] == "trace":
         results.append(trace(cell["code"], cell.get("first", 1)))
         continue

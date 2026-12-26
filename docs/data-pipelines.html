@@ -45,7 +45,7 @@
 <p>pandas needs the whole table in memory. Polars and a small database called DuckDB can work with files that are larger than the memory, and on one good machine they manage hundreds of gigabytes. Try that first. Many teams set up a large cluster for data that would have fitted on a laptop.</p>
 <p>When the data really is too large, you spread it over many machines. The most common tool for this is <dfn id="term-apache-spark">Apache Spark</dfn>. Your table is cut into parts, which are called partitions, and each machine works on some of them. You write something that looks almost like pandas, and Spark works out who does what.</p>
 
-<div class="code"><p class="label">sales by city.py</p><pre tabindex="0"><code><span class="k">from</span> pyspark.sql <span class="k">import</span> SparkSession, functions <span class="k">as</span> F
+<div class="code"><p class="label">sales_by_city.py</p><pre tabindex="0"><code><span class="k">from</span> pyspark.sql <span class="k">import</span> SparkSession, functions <span class="k">as</span> F
 
 spark = SparkSession.builder.<span class="f">getOrCreate</span>()
 sales = spark.read.<span class="f">parquet</span>(<span class="s">"s3://shop/sales/"</span>)
@@ -67,7 +67,7 @@ result.write.<span class="f">mode</span>(<span class="s">"overwrite"</span>).<sp
 <p>One script is not enough. In the morning, the new sales must be fetched, then cleaned, then joined with the prices, and then the report and the training data must be made. Some steps have to wait for others, some can run side by side, and if something fails at three o'clock in the night, somebody should be told.</p>
 <p>A tool that takes care of this is called an orchestrator, and the best known is <dfn id="term-apache-airflow">Apache Airflow</dfn>. You describe the steps and what each of them has to wait for. This is a graph with arrows and without circles, and you know the right order for it from <a href="trees-and-graphs.html">chapter 15</a>. In this field it is called a <dfn id="term-dag">DAG</dfn>, for directed acyclic graph.</p>
 
-<div class="code"><p class="label">daily sales.py</p><pre tabindex="0"><code><span class="k">from</span> airflow.sdk <span class="k">import</span> dag, task
+<div class="code"><p class="label">daily_sales.py</p><pre tabindex="0"><code><span class="k">from</span> airflow.sdk <span class="k">import</span> dag, task
 <span class="k">import</span> pendulum
 
 <span class="d">@dag</span>(schedule=<span class="s">"0 6 * * *"</span>,                 <span class="c"># every day at six</span>
@@ -104,7 +104,7 @@ result.write.<span class="f">mode</span>(<span class="s">"overwrite"</span>).<sp
 <p>A program that breaks is easy to deal with, because everybody sees it. It is worse when the program runs and the data is wrong. One day a shop sends the prices in cents and not in dollars, and nobody notices for three weeks, while a model is trained on them every night.</p>
 <p>So test the data as you test your code. After each step, ask a few simple questions. Is the number of rows about the same as yesterday? Are there missing values where there should be none? Are all the prices between 0 and 10,000? Does every order belong to a customer who exists? If the answer is no, stop the pipeline and send a message. Yesterday's good table is better than today's wrong one. There are packages for this, such as Great Expectations and Pandera, but a few lines of SQL will also do.</p>
 <h2 id="when-you-can-t-wait-until-tomorrow">When you can't wait until tomorrow</h2>
-<p>What we have described is called <dfn id="term-batch-processing">batch processing</dfn>. The work is done in one go, at a fixed time. Some things can't wait. A payment must be checked for fraud before the customer has put the card away. For this there is <dfn id="term-stream-processing">stream processing</dfn>, where each event is handled as it arrives. The events travel through something like a very long conveyor belt, from which many programs can read, and the most common one is called <dfn id="term-kafka">Kafka</dfn>. We will come back to it in chapter 77.</p>
+<p>What we have described is called <dfn id="term-batch-processing">batch processing</dfn>. The work is done in one go, at a fixed time. Some things can't wait. A payment must be checked for fraud before the customer has put the card away. For this there is <dfn id="term-stream-processing">stream processing</dfn>, where each event is handled as it arrives. The events travel through something like a very long conveyor belt, from which many programs can read, and the most common one is called <dfn id="term-kafka">Kafka</dfn>. We will come back to it in <a href="databases-and-queues.html">chapter 77</a>.</p>
 <p>Streaming is harder to build and harder to repair. Before you agree to it, ask what would be lost if the result came ten minutes later. Very often the honest answer is &quot;nothing&quot;.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>A nightly step reads the orders of the day and adds the total of each customer to a table: <code>UPDATE customers SET total = total + new_orders</code>. One night the step fails halfway, and the program starts it again. What goes wrong? How would you change the step so that it can be run any number of times?</p>

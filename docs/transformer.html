@@ -69,7 +69,7 @@
         place = torch.<span class="f">arange</span>(ids.shape[<span class="d">1</span>])
         x = self.<span class="f">words</span>(ids) + self.<span class="f">places</span>(place)
         <span class="k">return</span> self.<span class="f">scores</span>(self.<span class="f">norm</span>(self.<span class="f">blocks</span>(x)))</code></pre></div>
-<p>That is about forty lines. The large models of today have a few parts replaced by better ones, and you will see them in chapter 65, but the plan is the same.</p>
+<p>That is about forty lines. The large models of today have a few parts replaced by better ones, and you will see them in <a href="modern-llms.html">chapter 65</a>, but the plan is the same.</p>
 <h2 id="a-first-task">A first task</h2>
 <p>Let us find out whether it can learn something. We show it eight random digits and a sign that means &quot;now you&quot;, and it has to write the same digits in the reverse order. There is no rule in the program that tells it how to do this.</p>
 

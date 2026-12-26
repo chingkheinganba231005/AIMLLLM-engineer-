@@ -103,7 +103,7 @@ __pycache__/
 data/
 *.pt
 .env</code></pre></div>
-<p>Leave out the virtual environment and anything else that can be made again from the code. Leave out large files such as datasets and trained models, because Git keeps every version of every file for ever, and the repository would grow until nobody wants to download it. There are other tools for those, which we will meet in chapter 82.</p>
+<p>Leave out the virtual environment and anything else that can be made again from the code. Leave out large files such as datasets and trained models, because Git keeps every version of every file for ever, and the repository would grow until nobody wants to download it. There are other tools for those, which we will meet in <a href="experiment-tracking.html">chapter 82</a>.</p>
 <p>Above all, leave out passwords and keys. If you ever push a key by accident, deleting it in the next commit doesn't help, because it is still in the history, and there are programs that search GitHub for keys all day long. Go to the service that gave you the key at once, cancel it, and make a new one.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>Do this on your computer, because Git can only be learned with your hands. Make a folder with one text file in it, run <code>git init</code>, and commit the file. Make a branch, change a line there, and commit. Go back to <code>main</code>, change the same line in another way, and commit. Now merge the branch and solve the conflict. Then look at your work with <code>git log --oneline --graph</code>.</p>

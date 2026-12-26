@@ -74,7 +74,7 @@ pandas==3.0.2</code></pre></div>
 <p>How do you know that your code is right? You run it and look at the result. Then you change something next week, and now you should run it again and look at everything again. After a month nobody does this any more, and that is when mistakes slip in.</p>
 <p>A <dfn id="term-test">test</dfn> is a small piece of code that does the looking for you. It calls your function with values for which you know the answer, and it complains if the answer is different. The usual tool is called <code>pytest</code>. It searches for files whose names start with <code>test_</code> and runs all the functions in them whose names start with <code>test_</code>.</p>
 
-<div class="code"><p class="label">tests/test prices.py</p><pre tabindex="0"><code><span class="k">import</span> pytest
+<div class="code"><p class="label">tests/test_prices.py</p><pre tabindex="0"><code><span class="k">import</span> pytest
 <span class="k">from</span> shop.prices <span class="k">import</span> split_bill, with_discount
 
 <span class="k">def</span> <span class="f">test_ten_percent_off</span>():
@@ -124,7 +124,7 @@ ok   2000 True</pre></div>
 bad.py:5: error: Argument 1 to &quot;total&quot; has incompatible
 type &quot;str&quot;; expected &quot;list[float]&quot;
 Found 1 error in 1 file</pre>
-<p>This mistake was found before the program ran even once. Most teams set things up so that the tests, the linter and the type checker run by themselves whenever somebody sends in a change, and you will see how that is done in chapter 80.</p>
+<p>This mistake was found before the program ran even once. Most teams set things up so that the tests, the linter and the type checker run by themselves whenever somebody sends in a change, and you will see how that is done in <a href="ci-cd-terraform.html">chapter 80</a>.</p>
 <h2 id="finding-a-mistake">Finding a mistake</h2>
 <p>When a program gives a wrong answer, beginners tend to change things at random until it works. A better way is to find the place where things go wrong first. Look at a point in the middle of the program and check whether the values are still right there. If they are, the mistake is in the second half, and if they are not, it is in the first half. Then look at the middle of that half. With ten such looks you can search a thousand lines.</p>
 <p>You can look by printing values. You can also write <code>breakpoint()</code> in your code. When Python reaches it, the program pauses, and you can type the names of variables to see their values, <code>n</code> to go to the next line, and <code>c</code> to let the program continue. Editors have the same thing with buttons, and it is worth spending half an hour to learn it.</p>

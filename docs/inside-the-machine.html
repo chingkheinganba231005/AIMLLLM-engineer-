@@ -65,7 +65,7 @@ Rows are faster: True</pre></div>
 <p>This is called a <dfn id="term-race-condition">race condition</dfn>. It is one of the nastiest kinds of mistake, because the program is right most of the time and wrong only when the timing is unlucky. When you try to find the mistake, it doesn't show itself.</p>
 <p>The usual remedy is a <dfn id="term-lock">lock</dfn>. A thread must take the lock before it touches the shared variable, and it gives the lock back afterwards. While it has the lock, everybody else who wants it must wait.</p>
 
-<div class="code"><p class="label">with a lock.py</p><pre tabindex="0"><code><span class="k">import</span> threading
+<div class="code"><p class="label">with_a_lock.py</p><pre tabindex="0"><code><span class="k">import</span> threading
 
 count = <span class="d">0</span>
 lock = threading.<span class="f">Lock</span>()
@@ -88,7 +88,7 @@ counting, 2 processes        0.8 s</pre>
 <p>This sounds worse than it is. NumPy and PyTorch put the microphone down while they are busy with their calculations, because those are not written in Python. There is now also a version of Python without the GIL, but many packages are still being adapted to it.</p>
 <p>So here is a rule that will serve you well for a long time. If your program is slow because it waits for many things, use threads, or the method from the next chapter. If it is slow because it calculates, first see whether NumPy can do the calculation, and if it can't, use several processes.</p>
 
-<div class="code"><p class="label">many processes.py</p><pre tabindex="0"><code><span class="k">from</span> concurrent.futures <span class="k">import</span> ProcessPoolExecutor
+<div class="code"><p class="label">many_processes.py</p><pre tabindex="0"><code><span class="k">from</span> concurrent.futures <span class="k">import</span> ProcessPoolExecutor
 
 <span class="k">def</span> <span class="f">work</span>(n):
     <span class="k">return</span> <span class="f">sum</span>(i * i <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(n))

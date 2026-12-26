@@ -44,7 +44,7 @@ together:   1.0 s
 <h2 id="not-too-many-at-once">Not too many at once</h2>
 <p>If you have ten thousand documents and you want to send each of them to a language model, you should not start ten thousand requests in the same moment. The service would refuse most of them. Use a <dfn id="term-semaphore">semaphore</dfn>, which works like a fixed number of keys at a hotel desk. Whoever wants to go in needs a key, and when all keys are out, the next one has to wait.</p>
 
-<div class="code"><p class="label">many requests.py</p><pre tabindex="0"><code><span class="k">import</span> asyncio
+<div class="code"><p class="label">many_requests.py</p><pre tabindex="0"><code><span class="k">import</span> asyncio
 <span class="k">import</span> random
 
 desk = asyncio.<span class="f">Semaphore</span>(<span class="d">8</span>)            <span class="c"># at most 8 at a time</span>
@@ -136,7 +136,7 @@ desk = asyncio.<span class="f">Semaphore</span>(<span class="d">8</span>)       
 <pre class="out">19730 rare words
    260628 function calls in 0.100 seconds</pre>
 <p>The program is thirty times faster, and only a few letters were deleted. Not every program holds such a present for you, but it happens more often than you would think.</p>
-<p>When a program has been running for hours and you wonder what it is doing, the tool <code>py-spy</code> can look into it from outside, without stopping it. For memory there is a module called <code>tracemalloc</code>, which tells you which lines of your program asked for the most of it. And for programs that use a GPU there are special profilers, which we will need in chapter 93.</p>
+<p>When a program has been running for hours and you wonder what it is doing, the tool <code>py-spy</code> can look into it from outside, without stopping it. For memory there is a module called <code>tracemalloc</code>, which tells you which lines of your program asked for the most of it. And for programs that use a GPU there are special profilers, which we will need in <a href="profiling-gpus.html">chapter 93</a>.</p>
 <h2 id="the-part-that-you-can-t-speed-up">The part that you can't speed up</h2>
 <p>Suppose that a job takes one hour. Fifty minutes of it can be spread over many processors, and ten minutes can't, because the steps have to be done one after another. How fast can the job get? Even with a million processors, the ten minutes remain. So it can never be more than six times faster.</p>
 <p>This is called <dfn id="term-amdahl-s-law">Amdahl's law</dfn>. If a fraction <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> of the work can be shared among <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> workers, the job becomes this many times faster:</p>

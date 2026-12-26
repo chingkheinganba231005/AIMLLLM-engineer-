@@ -79,7 +79,7 @@ trees used: 212</pre></div>
 <p>LightGBM came from Microsoft and is very fast on large data. It first puts the values of each feature into about 255 boxes, so that it has far fewer limits to try, and it always grows the leaf that promises the largest gain. CatBoost came from Yandex and is especially good with categories. It does the target encoding of <a href="features-and-leakage.html">chapter 42</a> in a way that avoids the leak.</p>
 <p>Here is what XGBoost looks like. It has <code>fit</code> and <code>predict</code>, like everything else.</p>
 
-<div class="code"><p class="label">with xgboost.py</p><pre tabindex="0"><code><span class="k">from</span> xgboost <span class="k">import</span> XGBRegressor
+<div class="code"><p class="label">with_xgboost.py</p><pre tabindex="0"><code><span class="k">from</span> xgboost <span class="k">import</span> XGBRegressor
 
 model = <span class="f">XGBRegressor</span>(
     n_estimators=<span class="d">5000</span>,          <span class="c"># the upper limit</span>

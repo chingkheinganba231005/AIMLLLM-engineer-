@@ -169,7 +169,7 @@ Freq: D, Name: total, dtype: float64</pre></div>
 <h2 id="when-pandas-is-not-enough">When pandas is not enough</h2>
 <p>pandas keeps the whole table in memory, and it uses only one core for most of its work. For tables of up to a few million rows this is fine. Beyond that you may want something else. A newer package called <dfn id="term-polars">Polars</dfn> works in a similar way, but it uses all the cores, and it can look at your whole question first and find a quick way to answer it, like a database.</p>
 
-<div class="code"><p class="label">the same with polars.py</p><pre tabindex="0"><code><span class="k">import</span> polars <span class="k">as</span> pl
+<div class="code"><p class="label">the_same_with_polars.py</p><pre tabindex="0"><code><span class="k">import</span> polars <span class="k">as</span> pl
 
 result = (
     pl.<span class="f">scan_csv</span>(<span class="s">"sales.csv"</span>)             <span class="c"># nothing is read yet</span>

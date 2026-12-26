@@ -76,13 +76,13 @@ function split(src) {
   return out;
 }
 
-const isCell = b => b.type === 'code' && b.opts.some(o => ['run', 'trace', 'torch'].includes(o));
+const isCell = b => b.type === 'code' && b.opts.some(o => ['run', 'trace', 'torch', 'made'].includes(o));
 const walk = bs => bs.flatMap(b => (b.kids?.length ? b.kids.flatMap(walk) : [b]));
 
 function runCells(slug, blocks) {
   const cells = walk(blocks).filter(isCell);
   if (!cells.length) return;
-  const job = cells.map(b => { const from = b.opts.find(o => o.startsWith('from:')); return { kind: b.opts.includes('trace') ? 'trace' : b.lang, code: b.body, ...(from && { first: +from.slice(5) }) }; });
+  const job = cells.map(b => { const from = b.opts.find(o => o.startsWith('from:')); const ranks = b.opts.find(o => o.startsWith('ranks:')); return { kind: b.opts.includes('trace') ? 'trace' : ranks ? 'ranks' : b.lang, code: b.body, ...(from && { first: +from.slice(5) }), ...(ranks && { ranks: +ranks.slice(6) }) }; });
   const hash = createHash('sha1').update(JSON.stringify(job)).digest('hex').slice(0, 12), file = at('build/outputs', slug + '.json');
   let saved = fs.existsSync(file) ? JSON.parse(read(file)) : {};
   if (saved.hash !== hash) {
@@ -101,12 +101,17 @@ const kinds = {
   math: b => `<div class="math">${tex(b.body, true)}</div>`,
   aside: b => `<div class="aside">${render(b.kids[0])}</div>`,
   code(b) {
-    const name = b.opts.find(o => o.startsWith('name:')), label = name ? `<p class="label">${esc(name.slice(5).replace(/_/g, ' '))}</p>` : '';
+    const name = b.opts.find(o => o.startsWith('name:')), label = name ? `<p class="label">${esc(name.slice(5))}</p>` : '';
     if (b.opts.includes('trace')) {
       const lines = highlight(b.body, b.lang).split('\n').map(l => `<span class="ln">${l || ' '}</span>`).join('');
       return `<div class="trace">${label}<pre class="src" tabindex="0"><code>${lines}</code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">${JSON.stringify(b.result).replace(/</g, '\\u003c')}</script></div>`;
     }
     if (b.opts.includes('run')) return `<div class="cell" data-kind="${b.lang}"${b.opts.includes('err') ? ' data-err="1"' : ''}>${label}${codeHTML(b, ' contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"')}<div class="bar"></div><pre class="out" aria-live="polite">${esc(b.result.out)}</pre></div>`;
+    if (b.opts.includes('cuda') || b.opts.includes('made')) {
+      const first = !page.torch, gpu = b.opts.includes('cuda'); page.torch = true;
+      return (first ? `<p class="label">${gpu ? 'These programs need a graphics card from NVIDIA.' : b.lang === 'py' ? 'These programs start several processes at once, which a web page can\'t do.' : 'These programs have to be compiled first.'} <a href="https://colab.research.google.com/github/${book.repo}/blob/main/notebooks/${page.slug}.ipynb">Open this chapter's code in Google Colab</a>${gpu ? ', choose a GPU in the menu under "Change runtime type",' : ''} and run it there.</p>` : '')
+        + `<div class="cell static">${label}${codeHTML(b)}${b.result?.out ? `<pre class="out">${esc(b.result.out)}</pre>` : ''}</div>`;
+    }
     if (b.opts.includes('torch')) {
       const first = !page.torch; page.torch = true;
       return (first ? `<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/${book.repo}/blob/main/notebooks/${page.slug}.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p>` : '')
@@ -165,7 +170,13 @@ function buildChapter(c) {
   if (page.torch) {
     const src_ = s => s.split('\n').map((l, i, a) => l + (i < a.length - 1 ? '\n' : ''));
     const cells = [{ cell_type: 'markdown', metadata: {}, source: src_(`# Chapter ${c.n}. ${c.title}\n\nThe code from [this chapter](${book.site}${c.slug}.html). Run the cells in order.`) },
-      ...walk(blocks).filter(b => isCell(b) && !b.opts.includes('trace') && b.lang === 'py').map(b => ({ cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: src_(b.body) }))];
+      ...walk(blocks).filter(b => (isCell(b) && !b.opts.includes('trace') && b.lang === 'py') || b.opts?.includes('cuda') || b.opts?.includes('made')).flatMap((b, i) => {
+        const ranks = b.opts.find(o => o.startsWith('ranks:'))?.slice(6);
+        if (ranks) { const f = b.opts.find(o => o.startsWith('name:'))?.slice(5) || `program${i}.py`; return [`%%writefile ${f}\n${b.body}`, `!torchrun --nproc_per_node=${ranks} ${f} 2>/dev/null`]; }
+        if (b.lang === 'py') return [b.body];
+        const f = b.opts.find(o => o.startsWith('name:'))?.slice(5) || `example${i}.${b.opts.includes('cuda') ? 'cu' : 'cpp'}`, x = f.replace(/\.\w+$/, '');
+        return [`%%writefile ${f}\n${b.body}`, b.opts.includes('part') ? '' : b.opts.includes('cuda') ? `!nvcc -O2 ${f} -o ${x}${b.opts.filter(o => o.startsWith('lib:')).map(o => ' -l' + o.slice(4)).join('')} && ./${x}` : `!g++ -std=c++20 -O2 ${f} -o ${x} && ./${x}`].filter(Boolean);
+      }).map(source => ({ cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: src_(source) }))];
     write(at('notebooks', c.slug + '.ipynb'), JSON.stringify({ cells, metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, accelerator: 'GPU' }, nbformat: 4, nbformat_minor: 5 }, null, 1));
   }
 }
