@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NumPy | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="numpy">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">35</span> NumPy</h1>
+<p class="needs">Read first: <a href="matrices.html">Matrices</a>, <a href="inside-the-machine.html">Memory, caches, processes and threads</a></p>
+<p>You have used NumPy a few times already without a proper introduction. It is a Python package for tables of numbers, and everything in this part of the book is built on it. PyTorch, which comes later, copies most of its ways of doing things, so whatever you learn here you will use twice.</p>
+<p>There are two ideas in this chapter. The first is that you work with a whole table at once and don't write loops. The second is to keep an eye on the shapes. If you get used to both, you will be able to read most machine learning code.</p>
+<h2 id="arrays">Arrays</h2>
+<p>The central thing in NumPy is the <dfn id="term-array">array</dfn>. It looks like a list, but all of its values have the same type, and they lie side by side in memory.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+a = np.<span class="f">array</span>([<span class="d">3</span>, <span class="d">1</span>, <span class="d">4</span>, <span class="d">1</span>, <span class="d">5</span>])
+T = np.<span class="f">array</span>([[<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>],
+              [<span class="d">4</span>, <span class="d">5</span>, <span class="d">6</span>]])
+<span class="f">print</span>(a.shape, a.dtype)
+<span class="f">print</span>(T.shape, T.ndim, T.size)
+<span class="f">print</span>(T)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(5,) int64
+(2, 3) 2 6
+[[1 2 3]
+ [4 5 6]]</pre></div>
+<p><code>shape</code> tells you the size in every direction, <code>ndim</code> is the number of directions, and <code>size</code> is the number of values. A single row of numbers has the shape <code>(5,)</code>. The comma looks odd, but it only shows that this is a tuple with one entry. A table has two directions. A colour photo has three, namely height, width and colour, and a pile of colour photos has four.</p>
+<p><code>dtype</code> is the type of the values. Whole numbers are usually <code>int64</code> and decimal numbers <code>float64</code>, where 64 is the number of bits. In machine learning we often use <code>float32</code> or even less, because it saves memory.</p>
+<p>There are quick ways to make arrays without typing the numbers.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="f">print</span>(np.<span class="f">zeros</span>((<span class="d">2</span>, <span class="d">3</span>)))
+<span class="f">print</span>(np.<span class="f">arange</span>(<span class="d">0</span>, <span class="d">10</span>, <span class="d">2</span>))
+<span class="f">print</span>(np.<span class="f">linspace</span>(<span class="d">0</span>, <span class="d">1</span>, <span class="d">5</span>))
+rng = np.random.<span class="f">default_rng</span>(seed=<span class="d">0</span>)
+<span class="f">print</span>(rng.<span class="f">normal</span>(size=(<span class="d">2</span>, <span class="d">3</span>)).<span class="f">round</span>(<span class="d">2</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[[0. 0. 0.]
+ [0. 0. 0.]]
+[0 2 4 6 8]
+[0.   0.25 0.5  0.75 1.  ]
+[[ 0.13 -0.13  0.64]
+ [ 0.1  -0.54  0.36]]</pre></div>
+<p>The last one draws random numbers from a bell curve. The <dfn id="term-seed">seed</dfn> makes sure that you get the same random numbers every time you run the program. Always set it when you do an experiment, or else you will never know whether a change in the result came from your idea or from chance.</p>
+<h2 id="calculating-without-loops">Calculating without loops</h2>
+<p>If you add two arrays, NumPy adds them place by place. The same is true for all other signs and for functions such as <code>np.sqrt</code> and <code>np.exp</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+price = np.<span class="f">array</span>([<span class="d">40.0</span>, <span class="d">25.0</span>, <span class="d">60.0</span>])
+count = np.<span class="f">array</span>([<span class="d">2</span>, <span class="d">5</span>, <span class="d">1</span>])
+<span class="f">print</span>(price * count)
+<span class="f">print</span>((price * count).<span class="f">sum</span>())
+<span class="f">print</span>(np.<span class="f">sqrt</span>(price).<span class="f">round</span>(<span class="d">2</span>))
+<span class="f">print</span>(price &gt; <span class="d">30</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[ 80. 125.  60.]
+265.0
+[6.32 5.   7.75]
+[ True False  True]</pre></div>
+<p>This is called <dfn id="term-vectorised">vectorised</dfn> code. It is shorter than a loop, and it is usually between 10 and 100 times faster, because the loop now runs in compiled code that uses the processor well. Whenever you write a <code>for</code> loop over the values of an array, stop for a moment and ask whether NumPy can do the whole thing at once.</p>
+<h2 id="taking-out-the-parts-you-need">Taking out the parts you need</h2>
+<p>Positions and slices work as they do for lists, with one position for each direction, separated by commas. A colon alone means &quot;everything in this direction&quot;.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+T = np.<span class="f">array</span>([[<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>, <span class="d">4</span>],
+              [<span class="d">5</span>, <span class="d">6</span>, <span class="d">7</span>, <span class="d">8</span>],
+              [<span class="d">9</span>, <span class="d">10</span>, <span class="d">11</span>, <span class="d">12</span>]])
+<span class="f">print</span>(T[<span class="d">1</span>, <span class="d">2</span>])        <span class="c"># row 1, column 2</span>
+<span class="f">print</span>(T[<span class="d">0</span>])           <span class="c"># the first row</span>
+<span class="f">print</span>(T[:, <span class="d">1</span>])        <span class="c"># the second column</span>
+<span class="f">print</span>(T[:<span class="d">2</span>, -<span class="d">2</span>:])     <span class="c"># top right corner</span></code></pre><div class="bar"></div><pre class="out" aria-live="polite">7
+[1 2 3 4]
+[ 2  6 10]
+[[3 4]
+ [7 8]]</pre></div>
+<p>You can also choose values with a condition. The comparison gives an array of <code>True</code> and <code>False</code>, and if you put this into the square brackets, you get only the places where it is <code>True</code>. This is called a <dfn id="term-mask">mask</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+marks = np.<span class="f">array</span>([<span class="d">72</span>, <span class="d">38</span>, <span class="d">90</span>, <span class="d">55</span>, <span class="d">41</span>])
+<span class="f">print</span>(marks[marks &gt;= <span class="d">50</span>])
+<span class="f">print</span>((marks &gt;= <span class="d">50</span>).<span class="f">sum</span>(), <span class="s">"passed"</span>)
+<span class="f">print</span>((marks &gt;= <span class="d">50</span>).<span class="f">mean</span>())
+marks[marks &lt; <span class="d">40</span>] = <span class="d">40</span>
+<span class="f">print</span>(marks)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[72 90 55]
+3 passed
+0.6
+[72 40 90 55 41]</pre></div>
+<p>The sum of a mask counts how many are <code>True</code>, because <code>True</code> counts as 1. The mean gives the share. You will use this trick to work out the accuracy of a model, with <code>(guess == truth).mean()</code>.</p>
+<p>One thing can surprise you. A slice is not a copy. It is a window onto the same numbers, and if you change something in the window, you change the original. If you need an independent copy, ask for it with <code>.copy()</code>.</p>
+<h2 id="which-direction">Which direction?</h2>
+<p>Functions like <code>sum</code>, <code>mean</code> and <code>max</code> can work on the whole table, or along one direction. You choose the direction with <code>axis</code>, and nearly everybody gets it wrong in the beginning.</p>
+
+<figure data-fig="axis"><div class="stage"></div><figcaption>The axis that you name is the one that disappears.</figcaption></figure>
+<p>If a table has the shape <code>(3, 4)</code>, then <code>sum(axis=0)</code> gives a result with the shape <code>(4,)</code>. The 3 has disappeared, because the three rows were added together. <code>sum(axis=1)</code> gives the shape <code>(3,)</code>. Don't try to remember &quot;rows&quot; or &quot;columns&quot;. Remember that the axis you name is the one that goes away.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+T = np.<span class="f">array</span>([[<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>, <span class="d">4</span>],
+              [<span class="d">5</span>, <span class="d">6</span>, <span class="d">7</span>, <span class="d">8</span>],
+              [<span class="d">9</span>, <span class="d">10</span>, <span class="d">11</span>, <span class="d">12</span>]])
+<span class="f">print</span>(T.<span class="f">sum</span>())
+<span class="f">print</span>(T.<span class="f">sum</span>(axis=<span class="d">0</span>))
+<span class="f">print</span>(T.<span class="f">sum</span>(axis=<span class="d">1</span>))
+<span class="f">print</span>(T.<span class="f">sum</span>(axis=<span class="d">1</span>, keepdims=<span class="k">True</span>).shape)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">78
+[15 18 21 24]
+[10 26 42]
+(3, 1)</pre></div>
+<p>With <code>keepdims=True</code> the direction stays there with the size 1. You will see in a moment why that is useful.</p>
+<h2 id="shapes-that-don-t-match">Shapes that don't match</h2>
+<p>What happens if you add an array with the shape <code>(3, 4)</code> and one with the shape <code>(4,)</code>? By the strict rules of maths this isn't allowed. NumPy is helpful and stretches the smaller one, as if it were copied three times. This is called <dfn id="term-broadcasting">broadcasting</dfn>.</p>
+
+<figure data-fig="broadcast"><div class="stage"></div><figcaption>The smaller array is stretched until the shapes agree. A direction can be stretched only if its size is 1.</figcaption></figure>
+<p>The rule is this. Write the two shapes under each other, aligned on the right side. If one is shorter, fill it up with ones on the left. Then compare them place by place. The sizes must be equal, or one of them must be 1. A 1 is stretched to the size of the other. If they are different and neither is 1, you get an error.</p>
+
+<div class="code"><pre tabindex="0"><code>(3, 4)          (3, 4)          (3, 4)
+   (4,)         (3, 1)          (3,)
+-------         -------         -------
+(3, 4) ok       (3, 4) ok       error: 4 and 3</code></pre></div>
+<p>The most common use is to bring all columns of a table to a similar size. We subtract the mean of each column and divide by its standard deviation.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+people = np.<span class="f">array</span>([[<span class="d">170</span>, <span class="d">65</span>, <span class="d">21</span>],
+                   [<span class="d">160</span>, <span class="d">52</span>, <span class="d">34</span>],
+                   [<span class="d">182</span>, <span class="d">90</span>, <span class="d">45</span>],
+                   [<span class="d">155</span>, <span class="d">48</span>, <span class="d">19</span>]], dtype=float)
+mean = people.<span class="f">mean</span>(axis=<span class="d">0</span>)
+std = people.<span class="f">std</span>(axis=<span class="d">0</span>)
+z = (people - mean) / std
+<span class="f">print</span>(mean.shape, z.shape)
+<span class="f">print</span>(z.<span class="f">round</span>(<span class="d">2</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(3,) (4, 3)
+[[ 0.31  0.08 -0.83]
+ [-0.65 -0.72  0.4 ]
+ [ 1.48  1.6   1.45]
+ [-1.14 -0.96 -1.02]]</pre></div>
+<p><code>people</code> has the shape <code>(4, 3)</code> and <code>mean</code> has the shape <code>(3,)</code>, so the mean is stretched over the four rows, and that is what we want. If you want to do the same for each row, take the mean with <code>axis=1, keepdims=True</code>. The shape is then <code>(4, 1)</code>, which fits. Without <code>keepdims</code> it would be <code>(4,)</code>, and that doesn't fit to <code>(4, 3)</code>.</p>
+<p>Broadcasting can also hide mistakes. If you subtract an array of shape <code>(100,)</code> from one of shape <code>(100, 1)</code>, you don't get 100 numbers. You get a table of 100 by 100, without any warning, and your loss will be nonsense. When a result looks strange, print the shapes.</p>
+<h2 id="changing-the-shape">Changing the shape</h2>
+<p>The numbers in an array lie in one long row in memory, and the shape only says how to read them. So you can change the shape without moving anything, as long as the number of values stays the same.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+a = np.<span class="f">arange</span>(<span class="d">12</span>)
+<span class="f">print</span>(a.<span class="f">reshape</span>(<span class="d">3</span>, <span class="d">4</span>))
+<span class="f">print</span>(a.<span class="f">reshape</span>(<span class="d">2</span>, -<span class="d">1</span>).shape)
+picture = np.<span class="f">zeros</span>((<span class="d">28</span>, <span class="d">28</span>))
+<span class="f">print</span>(picture.<span class="f">reshape</span>(-<span class="d">1</span>).shape)
+<span class="f">print</span>(picture[<span class="k">None</span>, :, :].shape)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[[ 0  1  2  3]
+ [ 4  5  6  7]
+ [ 8  9 10 11]]
+(2, 6)
+(784,)
+(1, 28, 28)</pre></div>
+<p>If you write −1 for one of the sizes, NumPy works it out for you. <code>reshape(-1)</code> makes one long row, and this is how a picture is turned into a vector. <code>None</code> in the brackets adds a direction with the size 1.</p>
+<p>Take care not to confuse <code>reshape</code> with <code>.T</code>, which swaps rows and columns. Both can turn a <code>(3, 4)</code> table into a <code>(4, 3)</code> one, but the numbers end up in different places. If you use <code>reshape</code> where you wanted <code>.T</code>, the shapes fit, the program runs, and everything in it is wrong.</p>
+<h2 id="putting-it-together">Putting it together</h2>
+<p>Here is a typical example. We have 500 points, and we want the distance from each of them to each of 3 other points. With loops it would take six or seven lines and a lot of time. With broadcasting it takes one.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+points = rng.<span class="f">random</span>((<span class="d">500</span>, <span class="d">2</span>))
+shops = np.<span class="f">array</span>([[<span class="d">0.1</span>, <span class="d">0.1</span>], [<span class="d">0.5</span>, <span class="d">0.9</span>], [<span class="d">0.9</span>, <span class="d">0.2</span>]])
+
+difference = points[:, <span class="k">None</span>, :] - shops[<span class="k">None</span>, :, :]
+<span class="f">print</span>(difference.shape)
+distance = np.<span class="f">sqrt</span>((difference ** <span class="d">2</span>).<span class="f">sum</span>(axis=<span class="d">2</span>))
+<span class="f">print</span>(distance.shape)
+nearest = distance.<span class="f">argmin</span>(axis=<span class="d">1</span>)
+<span class="f">print</span>(np.<span class="f">bincount</span>(nearest), <span class="s">"customers for each shop"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(500, 3, 2)
+(500, 3)
+[100 221 179] customers for each shop</pre></div>
+<p>The points become <code>(500, 1, 2)</code> and the shops become <code>(1, 3, 2)</code>. The two ones are stretched, so the difference has the shape <code>(500, 3, 2)</code>: one arrow for each pair of a point and a shop. Then we square, add over the last direction, and take the root. When you meet a line like this in somebody's code, write the shape next to every step, and it will lose its mystery.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>You have the scores of 4 pictures for 3 classes, one row for each picture. Turn each row into probabilities with softmax, find the class that the model chooses for each picture, and calculate the accuracy. Don't use any loop.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+scores = np.<span class="f">array</span>([[<span class="d">2.0</span>, <span class="d">0.1</span>, -<span class="d">1.0</span>],
+                   [<span class="d">0.3</span>, <span class="d">0.2</span>, <span class="d">1.5</span>],
+                   [-<span class="d">1.0</span>, <span class="d">3.0</span>, <span class="d">0.0</span>],
+                   [<span class="d">1.0</span>, <span class="d">1.2</span>, <span class="d">0.8</span>]])
+truth = np.<span class="f">array</span>([<span class="d">0</span>, <span class="d">2</span>, <span class="d">1</span>, <span class="d">0</span>])</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+scores = np.<span class="f">array</span>([[<span class="d">2.0</span>, <span class="d">0.1</span>, -<span class="d">1.0</span>],
+                   [<span class="d">0.3</span>, <span class="d">0.2</span>, <span class="d">1.5</span>],
+                   [-<span class="d">1.0</span>, <span class="d">3.0</span>, <span class="d">0.0</span>],
+                   [<span class="d">1.0</span>, <span class="d">1.2</span>, <span class="d">0.8</span>]])
+truth = np.<span class="f">array</span>([<span class="d">0</span>, <span class="d">2</span>, <span class="d">1</span>, <span class="d">0</span>])
+e = np.<span class="f">exp</span>(scores)
+p = e / e.<span class="f">sum</span>(axis=<span class="d">1</span>, keepdims=<span class="k">True</span>)
+<span class="f">print</span>(p.<span class="f">round</span>(<span class="d">2</span>))
+guess = p.<span class="f">argmax</span>(axis=<span class="d">1</span>)
+<span class="f">print</span>(guess, (guess == truth).<span class="f">mean</span>())</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[[0.83 0.12 0.04]
+ [0.19 0.17 0.64]
+ [0.02 0.94 0.05]
+ [0.33 0.4  0.27]]
+[0 2 1 1] 0.75</pre></div>
+<p>Here <code>keepdims=True</code> is needed so that the sums have the shape <code>(4, 1)</code> and are stretched across each row.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. <code>X</code> has the shape <code>(1000, 20)</code>. What is the shape of <code>X.mean(axis=0)</code>?</p><ul><li><button type="button" class="opt" data-ok="0"><code>()</code>, a single number</button><p class="why" hidden>You get a single number only if you don't name an axis.</p></li><li><button type="button" class="opt" data-ok="0"><code>(1000,)</code></button><p class="why" hidden>This is what you get with <code>axis=1</code>.</p></li><li><button type="button" class="opt" data-ok="1"><code>(20,)</code></button><p class="why" hidden>Yes. The axis that you name disappears, so there is one mean for each of the 20 columns.</p></li></ul></div><div class="q"><p>2. Can an array of shape <code>(8, 1, 6)</code> be added to one of shape <code>(7, 1)</code>?</p><ul><li><button type="button" class="opt" data-ok="0">Yes, and the result has the shape <code>(8, 1, 6)</code></button><p class="why" hidden>The 1 in the middle is stretched to 7.</p></li><li><button type="button" class="opt" data-ok="1">Yes, and the result has the shape <code>(8, 7, 6)</code></button><p class="why" hidden>Right. The second one becomes <code>(1, 7, 1)</code>, and all the ones are stretched.</p></li><li><button type="button" class="opt" data-ok="0">No, because 8 and 7 are different</button><p class="why" hidden>Align the shapes on the right side. The 7 stands under the 1, and a 1 can be stretched.</p></li></ul></div><div class="q"><p>3. <code>b = a[:3]</code>, and then <code>b[0] = 99</code>. What happens to <code>a</code>?</p><ul><li><button type="button" class="opt" data-ok="1">Its first value becomes 99 too</button><p class="why" hidden>Yes. A slice is a window onto the same memory. Use <code>.copy()</code> if you don't want this.</p></li><li><button type="button" class="opt" data-ok="0">It becomes shorter</button><p class="why" hidden>A slice never changes the shape of the original.</p></li><li><button type="button" class="opt" data-ok="0">Nothing, because <code>b</code> is a new array</button><p class="why" hidden>This is true for slices of a Python list, but not for NumPy arrays.</p></li></ul></div><div class="q"><p>4. Why should you set a seed for the random numbers in an experiment?</p><ul><li><button type="button" class="opt" data-ok="0">So that the numbers are more random</button><p class="why" hidden>They are the same kind of random numbers. The seed only decides where the sequence begins.</p></li><li><button type="button" class="opt" data-ok="0">Because NumPy gives an error without one</button><p class="why" hidden>It works without a seed and gives you different numbers each time.</p></li><li><button type="button" class="opt" data-ok="1">So that you can repeat it and get the same result</button><p class="why" hidden>Yes. Then you know that a different result comes from something you changed.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="pandas.html"><span>Next chapter</span><b>Tables of data with pandas</b></a><a class="prev" href="information.html">Previous: Entropy, cross-entropy and KL divergence</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/numpy.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
