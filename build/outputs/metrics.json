@@ -1,0 +1,1 @@
+{"hash":"1078e03c1c15","results":[{"ok":true,"out":"share of frauds: 0.0164\nROC AUC:           0.917\naverage precision: 0.279\nlimit 0.5: accuracy 0.984 precision 0.71 recall 0.06\nlimit 0.1: accuracy 0.964 precision 0.23 recall 0.52\nlimit 0.03: accuracy 0.894 precision 0.11 recall 0.79\n[[4777  141]\n [  39   43]]"},{"ok":true,"out":""},{"ok":true,"out":"best limit: 0.029"}]}
