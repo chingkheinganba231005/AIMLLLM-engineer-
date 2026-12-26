@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How computers talk to each other | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="networks">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">20</span> How computers talk to each other</h1>
+<p class="needs">Read first: <a href="async-and-profiling.html">Waiting well, and finding the slow part</a></p>
+<p>Hardly any program lives alone today. Your phone asks a server for the weather, a training program sends numbers from one graphics card to another, and a chat window talks to a language model on the other side of the world. All of this happens over networks. You don't need to know how cables work, but you should have a clear picture of what happens when one computer sends something to another. When something doesn't work, that picture tells you where to look.</p>
+<h2 id="letters-and-addresses">Letters and addresses</h2>
+<p>The network works a lot like the post. If you want to send something, you need the address of the receiver, you put your message into an envelope, and you hand it over to somebody who knows the way.</p>
+<p>Every computer on the internet has an address, which is called its <dfn id="term-ip-address">IP address</dfn>. It looks like <code>142.250.66.78</code>. People are bad at remembering such numbers, so we use names like <code>www.example.com</code>. There is a service that works like a phone book and tells your computer which number belongs to a name. It is called <dfn id="term-dns">DNS</dfn>, the domain name system.</p>
+<p>One computer runs many programs, so the address of the machine isn't enough. You also have to say which program the message is for. This is done with a <dfn id="term-port">port</dfn>, which is a number between 0 and 65535. You can think of the machine as a large house and of the port as the number of the flat. By agreement, websites listen on port 443, SSH listens on port 22, and the database Postgres listens on port 5432. When you write <code>localhost:8888</code>, you are talking to a program on your own machine that listens on port 8888. The name <code>localhost</code> always means &quot;this computer&quot;.</p>
+<h2 id="cutting-the-message-into-pieces">Cutting the message into pieces</h2>
+<p>A long message isn't sent in one piece. It is cut into small <dfn id="term-packets">packets</dfn> of about 1500 bytes. Each packet carries the address of the receiver, and each may take a different way through the network. Some arrive late, some arrive in the wrong order, and a few get lost.</p>
+<p>Somebody has to deal with that, and there are two sets of rules for it. With <dfn id="term-tcp">TCP</dfn>, the receiver confirms what has arrived, the sender repeats what got lost, and everything is put back into the right order. You get exactly what was sent, but it takes a little more time. With <dfn id="term-udp">UDP</dfn>, the packets are sent and nobody checks. It is used for video calls and games, where a lost piece of sound doesn't matter and waiting for it would be worse. Nearly everything that you will build uses TCP.</p>
+<h2 id="what-happens-when-you-open-a-page">What happens when you open a page</h2>
+<p>This is a favourite question in interviews. Somebody asks what happens after you type an address into the browser and press Enter. Step through it once, and you will be able to answer.</p>
+
+<figure data-fig="request"><div class="stage"></div><figcaption>From pressing Enter to seeing the page. Every arrow has to travel all the way to the other machine.</figcaption></figure>
+<p>The language that browsers and servers speak with each other is called <dfn id="term-http">HTTP</dfn>. A request says what you want, and a response brings it. Both are mostly plain text, so you can read them.</p>
+
+<div class="code"><pre tabindex="0"><code>GET /weather?city=Imphal HTTP/1.1
+Host: api.example.com
+Accept: application/json</code></pre></div>
+<div class="code"><pre tabindex="0"><code>HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"city": "Imphal", "temperature": 19}</code></pre></div>
+<p>The number 200 is a status code, and it means that everything went well. You surely know 404, which means that there is nothing at this address. We will go through them in chapter 76, where you build a service of your own.</p>
+<p>If you add an S and write HTTPS, everything is encrypted first. People on the way can see which server you are talking to, but they can't read what you say or change it. The server also has to prove who it is, with a certificate that was signed by a company that browsers trust.</p>
+<h2 id="two-kinds-of-slow">Two kinds of slow</h2>
+<p>When people say that a connection is slow, they may mean two different things, and it is worth keeping them apart. <dfn id="term-latency">Latency</dfn> is the time that passes until the first piece arrives. <dfn id="term-bandwidth">Bandwidth</dfn> is the amount of data that can come through per second.</p>
+<p>Imagine that you send a truck full of hard disks from one city to another. The bandwidth is enormous, because the truck carries a huge amount of data. The latency is terrible, because you wait a day until the first byte arrives. A phone call is the opposite. You are heard at once, but only a little information gets through.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>time</mtext><mo>≈</mo><mtext>latency</mtext><mo>+</mo><mfrac><mtext>size</mtext><mtext>bandwidth</mtext></mfrac></mrow><annotation encoding="application/x-tex">\text{time} \approx \text{latency} + \frac{\text{size}}{\text{bandwidth}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6679em;"></span><span class="mord text"><span class="mord">time</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">latency</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.0309em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3449em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">bandwidth</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">size</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<figure data-fig="pipe"><div class="stage"></div><figcaption>The time for one message. For small messages the latency decides, and for large ones the bandwidth.</figcaption></figure>
+<p>You can buy more bandwidth. Latency has a limit that nobody can buy away, because nothing travels faster than light. From Hong Kong to New York and back is about 26,000 kilometres, and light in a glass fibre needs roughly 130 milliseconds for that. In practice it is more than 200.</p>
+<p>There is a practical lesson in this. If a program sends a thousand small questions, one after another, to a server that is 200 milliseconds away, it will spend 200 seconds waiting. If it puts all of them into one message, it needs a fraction of a second. Send few large messages in place of many small ones. You will see the same rule again in chapter 94, where the computers are only a metre apart, and it is just as true there.</p>
+<h2 id="when-it-doesn-t-work">When it doesn't work</h2>
+<p>Here are the messages that you will meet most often, and what they usually mean.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Message</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>could not resolve host</td>
+<td>the name is unknown, so check the spelling or the DNS</td>
+</tr>
+<tr>
+<td>connection refused</td>
+<td>the machine is there, but no program is listening on this port</td>
+</tr>
+<tr>
+<td>connection timed out</td>
+<td>nobody answers at all, and often a firewall is in the way</td>
+</tr>
+<tr>
+<td>certificate error</td>
+<td>the server could not prove who it is, or your clock is wrong</td>
+</tr>
+<tr>
+<td>404 not found</td>
+<td>you reached the server, but this path doesn't exist</td>
+</tr>
+<tr>
+<td>500 internal server error</td>
+<td>your request arrived, and then the program on the server broke</td>
+</tr>
+</tbody>
+</table></div><p>A <dfn id="term-firewall">firewall</dfn> is a guard that decides which connections may pass. In a company or in the cloud, all ports are normally closed, and somebody has to open the ones that are needed. If your service works on the machine itself but nobody can reach it from outside, the firewall is the first thing to check.</p>
+<p>The second thing to check is the address your program listens on. A program that listens on <code>127.0.0.1</code> can only be reached from the same machine. To be reachable from outside, it has to listen on <code>0.0.0.0</code>, which means &quot;all addresses of this machine&quot;. Everybody who works with containers runs into this one day.</p>
+<p>From the terminal you can test the way step by step. <code>ping example.com</code> asks whether the machine answers, <code>nslookup example.com</code> asks the phone book, and <code>curl -v https://example.com</code> makes a request and shows you everything that is said.</p>
+<p>This is the end of the first part. You can write programs, keep them in order, test them, and judge how fast they are, and you know roughly what the machine and the network are doing. The next part is about the maths that you need before we can teach a machine anything.</p>
+
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is a port for?</p><ul><li><button type="button" class="opt" data-ok="0">It is the place where the network cable is plugged in</button><p class="why" hidden>The word is used for that as well, but here it is a number between 0 and 65535.</p></li><li><button type="button" class="opt" data-ok="1">It says which program on the machine the message is meant for</button><p class="why" hidden>Yes. The IP address finds the machine, and the port finds the program.</p></li><li><button type="button" class="opt" data-ok="0">It is a second address for the case that the first one fails</button><p class="why" hidden>The port and the address belong together, and you always need both.</p></li></ul></div><div class="q"><p>2. You get &quot;connection refused&quot;. What is the most likely reason?</p><ul><li><button type="button" class="opt" data-ok="1">The program on the other side isn't running, or it listens on another port</button><p class="why" hidden>Yes. The machine answered, but nobody was at that port.</p></li><li><button type="button" class="opt" data-ok="0">The name of the machine is spelled wrong</button><p class="why" hidden>Then the name could not be found, and the message would say that it could not resolve the host.</p></li><li><button type="button" class="opt" data-ok="0">The answer was too large to send</button><p class="why" hidden>You never got as far as an answer.</p></li></ul></div><div class="q"><p>3. A server is far away and has a very high bandwidth. Which job suffers most?</p><ul><li><button type="button" class="opt" data-ok="0">Sending a thousand small messages in one packet</button><p class="why" hidden>This is the cure for the problem, because you pay for the long way only once.</p></li><li><button type="button" class="opt" data-ok="1">Sending a thousand small messages, one after another</button><p class="why" hidden>Yes. Each one has to wait for the long way there and back, and the bandwidth is of no help.</p></li><li><button type="button" class="opt" data-ok="0">Sending one very large file</button><p class="why" hidden>The latency is paid only once here, and the high bandwidth does the rest.</p></li></ul></div><div class="q"><p>4. What does TCP do that UDP doesn't?</p><ul><li><button type="button" class="opt" data-ok="1">It makes sure that everything arrives, and in the right order</button><p class="why" hidden>Yes. Lost packets are sent again.</p></li><li><button type="button" class="opt" data-ok="0">It encrypts the message</button><p class="why" hidden>Encryption is added on top, for example by HTTPS. TCP alone doesn't hide anything.</p></li><li><button type="button" class="opt" data-ok="0">It finds the address that belongs to a name</button><p class="why" hidden>That is the job of DNS.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Functions, graphs and the signs used in maths</b></div><a class="prev" href="async-and-profiling.html">Previous: Waiting well, and finding the slow part</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/networks.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

@@ -1,0 +1,12 @@
+fig('request', f => {
+  const s = f.svg(280), g = s.g(); [['Browser', 60, 'blue'], ['DNS', 180, 'violet'], ['Server', 300, 'green']].forEach(([n, x, c]) => { s.box(x - 40, 12, 80, 30, n, { bold: 1, stroke: c, fill: c + '-w' }); s.line(x, 42, x, 270, { stroke: c, w: 1.2, dash: '3 4' }); });
+  const S = [[60, 180, 'example.com?', 'The browser asks the phone book for the address that belongs to the name.'], [180, 60, '203.0.113.7', 'The answer comes back. The browser remembers it for a while, so that it need not ask again.'], [60, 300, 'may I connect?', 'The browser opens a TCP connection to port 443 of that address.'], [300, 60, 'yes, and this is who I am', 'The server agrees and shows its certificate. From now on everything is encrypted.'], [60, 300, 'GET /index.html', 'Now the browser sends its request.'], [300, 60, '200 OK and the page', 'The server sends the page. The browser finds pictures and scripts in it, and asks for those as well.']];
+  f.steps(6, i => { g.clear(); S.slice(0, i + 1).forEach(([a, b, t], k) => { const y = 76 + k * 34, on = k === i, d = b > a ? 4 : -4; g.arrow(a + d, y, b - d, y, { stroke: on ? 'red' : 'pencil', w: on ? 2.2 : 1.3 }); g.text((a + b) / 2, y - 6, t, { a: 'm', size: 12, bold: on, fill: on ? 'ink' : 'pencil' }); }); f.note(S[i][3]); });
+});
+fig('pipe', f => {
+  const s = f.svg(150), B = ['1 KB', '10 KB', '100 KB', '1 MB', '10 MB', '100 MB', '1 GB'], L = s.rect(20, 40, 0, 40, { fill: 'red-w', stroke: 'red' }), D = s.rect(20, 40, 0, 40, { fill: 'blue-w', stroke: 'blue' });
+  s.rect(20, 108, 12, 12, { fill: 'red-w', stroke: 'red', w: 1 }); s.text(38, 118, 'latency', { size: 12 }); s.rect(110, 108, 12, 12, { fill: 'blue-w', stroke: 'blue', w: 1 }); s.text(128, 118, 'size divided by bandwidth', { size: 12 }); const T = s.text(20, 28, '', { bold: 1 });
+  const say = t => (t < 1 ? `${+(t * 1000).toPrecision(3)} milliseconds` : `${+t.toPrecision(3)} seconds`);
+  const draw = () => { const l = a.value / 1000, d = 1000 * 10 ** b.value / 125e6, t = l + d; L.set({ width: 320 * l / t }); D.set({ x: 20 + 320 * l / t, width: 320 * d / t }); T.write(say(t)); const q = 100 * l / t; f.note(`${q > 99 ? 'Nearly all' : q < 1 ? 'Almost none' : Math.round(q) + ' percent'} of the time is latency. The bandwidth here is one gigabit per second.`); };
+  const a = f.slider('latency', { min: 1, max: 250, step: 1, value: 200, show: v => v + ' ms' }, draw), b = f.slider('size of the message', { min: 0, max: 6, step: 1, value: 2, show: v => B[v] }, draw); draw();
+});
