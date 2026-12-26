@@ -154,7 +154,7 @@ km = {
 
 <span class="f">print</span>(<span class="f">order</span>(needs))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['wash rice', 'boil rice', 'cut vegetables', 'fry vegetables', 'serve']</pre></div>
 <p>This is a depth-first search. Before a step is written down, everything that it needs is written down. It only works when there is no circle in the graph, because if A has to wait for B and B has to wait for A, nobody can ever begin.</p>
-<p>When PyTorch trains a neural network, it records every calculation as a node in a graph, with arrows to the calculations that use its result. To find out how each number influenced the final error, it walks through this graph in reverse topological order. You will write a small version of that yourself in chapter 50, and it will have a function that looks almost the same as <code>visit</code>.</p>
+<p>When PyTorch trains a neural network, it records every calculation as a node in a graph, with arrows to the calculations that use its result. To find out how each number influenced the final error, it walks through this graph in reverse topological order. You will write a small version of that yourself in <a href="backpropagation.html">chapter 50</a>, and it will have a function that looks almost the same as <code>visit</code>.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>You are given a picture made of rows of text, where <code>#</code> is land and <code>.</code> is water. How many islands are there? Two pieces of land belong to the same island if they touch along an edge. Whenever you find land that hasn't been seen yet, you have found a new island, and you should then visit all of it so that it isn't counted twice.</p>
 
