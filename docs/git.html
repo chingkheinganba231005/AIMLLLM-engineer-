@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git and GitHub | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="git">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">11</span> Git and GitHub</h1>
+<p class="needs">Read first: <a href="terminal.html">The terminal, Linux and SSH</a></p>
+<p>Most of us have had a folder that looks like this: <code>essay.doc</code>, <code>essay_final.doc</code>, <code>essay_final2.doc</code>, <code>essay_really_final.doc</code>. We make copies because we are afraid of losing something that worked. After a while nobody knows which copy is the newest, or what the difference is between any two of them. When several people work on the same thing and send copies to each other, it gets much worse.</p>
+<p>Programmers solve this with <dfn id="term-git">Git</dfn>. Git keeps the whole history of a folder. You can see what the project looked like at any time in the past, who changed which line and why, and you can go back. It also lets many people work on the same files and helps them to put their changes together. Nearly every company uses it, and an interviewer will expect you to know it.</p>
+<h2 id="snapshots">Snapshots</h2>
+<p>The basic idea is simple. From time to time, when your work is in a good state, you ask Git to take a snapshot of the whole folder. Such a snapshot is called a <dfn id="term-commit">commit</dfn>. Every commit has a short message that says what was changed, it knows who made it and when, and it remembers which commit came before it. The commits form a chain, and the chain is the history of your project. The folder together with its history is called a <dfn id="term-repository">repository</dfn>, or repo for short.</p>
+<p>Making a commit has two steps. First you choose the changes that you want in the snapshot. Then you take it. In between, the chosen changes are in a place that is called the <dfn id="term-staging-area">staging area</dfn>.</p>
+
+<figure data-fig="areas"><div class="stage"></div><figcaption>The way of a change into the history. Press Next and follow the file.</figcaption></figure>
+<p>It may seem strange that there are two steps. Imagine that you mended a mistake and at the same time started on something new that isn't finished. With two steps you can put the mended file into the snapshot now and leave the unfinished one out of it.</p>
+<h2 id="the-commands-of-every-day">The commands of every day</h2>
+<p>You only need <code>git init</code> once, to turn a folder into a repository. After that, a normal hour of work looks like this.</p>
+
+<div class="code"><pre tabindex="0"><code>git status                 <span class="c"># what has changed?</span>
+git diff                   <span class="c"># show me the changes line by line</span>
+git add train.py           <span class="c"># choose this file for the snapshot</span>
+git commit -m <span class="s">"Train for ten epochs"</span>
+git log --oneline          <span class="c"># show the history</span></code></pre></div>
+<p>The output of <code>git diff</code> needs a little practice. A line with a minus in front was taken out, and a line with a plus was put in. Changing a line therefore shows up as one of each.</p>
+
+<pre class="out"> learning_rate = 0.1
+-epochs = 5
++epochs = 10</pre>
+<p>Get into the habit of reading the diff before every commit. You will often find a line that you put in for testing and forgot to remove.</p>
+<p>Commit often, and put one thing into each commit. A message such as &quot;Fix the average when the list is empty&quot; is helpful to somebody who reads the history a year later. A message such as &quot;changes&quot; or &quot;stuff&quot; is not. Many teams write the messages like orders, so &quot;Add a test&quot; and not &quot;Added a test&quot;, but it matters more that they say something.</p>
+<h2 id="trying-something-without-breaking-what-works">Trying something without breaking what works</h2>
+<p>Suppose the program works, and you want to try an idea that may turn out to be bad. You don't want to spoil the good version while you are trying. In Git you make a <dfn id="term-branch">branch</dfn> for this. A branch is a separate line of work that starts at some commit and goes its own way.</p>
+
+<figure data-fig="graph"><div class="stage"></div><figcaption>Two lines of work that start from the same commit and come together again. The coloured labels are the names of the branches.</figcaption></figure>
+<p>The main line is usually called <code>main</code>. When you make a branch and switch to it, your new commits go there, and <code>main</code> stays as it was. If the idea was bad, you delete the branch, and nothing has happened. If it was good, you bring its changes back into <code>main</code>, and this is called a <dfn id="term-merge">merge</dfn>.</p>
+
+<div class="code"><pre tabindex="0"><code>git switch -c smaller-steps     <span class="c"># make a branch and go to it</span>
+<span class="c"># ... edit, add, commit ...</span>
+git switch main                 <span class="c"># go back</span>
+git merge smaller-steps         <span class="c"># bring the changes over</span></code></pre></div>
+<p>A branch in Git is nothing more than a label that is stuck on a commit. Making one takes no time and no space, so make as many as you like. It is quite normal to have a branch that lives for only an hour.</p>
+<h2 id="when-two-people-change-the-same-line">When two people change the same line</h2>
+<p>Git is good at putting changes together. If one person changed the top of a file and another person changed the bottom, the merge works by itself. If both of them changed the same line in different ways, Git can't know which one is right, and it asks you. This is called a <dfn id="term-merge-conflict">merge conflict</dfn>, and the file then looks like this.</p>
+
+<div class="code"><pre tabindex="0"><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+learning_rate = 0.05
+=======
+learning_rate = 0.01
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; smaller-steps
+epochs = 10</code></pre></div>
+<p>The part above the line of equals signs is what your current branch says. The part below it is what the other branch says. You decide what should be there, delete the three lines with the arrows and the equals signs, and then add and commit the file as usual. New programmers are afraid of conflicts, but nothing is lost when one happens. Git has only stopped to ask a question. If you want to get out of it, <code>git merge --abort</code> puts everything back as it was before the merge.</p>
+<h2 id="github-and-working-with-others">GitHub and working with others</h2>
+<p>So far everything has happened on your own computer. A copy of the repository on a server makes it possible to share it, and it also saves you when your laptop falls into the sea. <dfn id="term-github">GitHub</dfn> is the best-known website that stores Git repositories. Git and GitHub are often confused. Git is the program that keeps the history, and GitHub is a place where you can put it.</p>
+
+<div class="code"><pre tabindex="0"><code>git clone https://github.com/someone/project.git   <span class="c"># get a copy</span>
+git pull                       <span class="c"># fetch what others have done</span>
+git push                       <span class="c"># send my commits</span></code></pre></div>
+<p><code>clone</code> makes a full copy of a repository on your machine, with its entire history. After that you <code>pull</code> to get the new commits of other people, and you <code>push</code> to send them yours.</p>
+<p>In a team, people normally don't push straight to <code>main</code>. They push their branch and then open a <dfn id="term-pull-request">pull request</dfn> on GitHub, which is a page that says &quot;I would like to bring these changes into main, please have a look&quot;. Others read the changes, ask questions, and suggest improvements. The tests run by themselves. When everybody is happy, somebody presses the merge button. You can take part in public projects in the same way. You make your own copy of the project, which is called a fork, change something in it, and send a pull request to the owners. A small improvement to a well-known library is one of the best things you can show to somebody who might give you a job.</p>
+<h2 id="going-back">Going back</h2>
+<p>Everybody makes mistakes, and Git has a way out of nearly all of them, as long as you committed your work.</p>
+<div class="table"><table><thead>
+<tr>
+<th>What happened</th>
+<th>What helps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I changed a file and want the last committed version back</td>
+<td><code>git restore train.py</code></td>
+</tr>
+<tr>
+<td>I added a file to the staging area by mistake</td>
+<td><code>git restore --staged train.py</code></td>
+</tr>
+<tr>
+<td>My last commit message has a mistake in it</td>
+<td><code>git commit --amend</code></td>
+</tr>
+<tr>
+<td>A commit from last week broke something</td>
+<td><code>git revert 9628557</code></td>
+</tr>
+<tr>
+<td>I must switch branches but my work isn't finished</td>
+<td><code>git stash</code>, and later <code>git stash pop</code></td>
+</tr>
+<tr>
+<td>I have lost a commit</td>
+<td><code>git reflog</code> shows where you have been</td>
+</tr>
+</tbody>
+</table></div><p><code>git revert</code> makes a new commit that undoes an old one, so the history stays honest and nobody else is disturbed. There is also <code>git reset --hard</code>, which throws commits and changes away. Use it only on your own branch and only when you are sure, and never change the history of commits that you have already pushed, because other people may have built on them.</p>
+<h2 id="what-does-not-belong-in-a-repository">What does not belong in a repository</h2>
+<p>Some files should never go into Git. The file <code>.gitignore</code> lists them, one on each line, and Git will act as if they were not there.</p>
+
+<div class="code"><p class="label">.gitignore</p><pre tabindex="0"><code>.venv/
+__pycache__/
+data/
+*.pt
+.env</code></pre></div>
+<p>Leave out the virtual environment and anything else that can be made again from the code. Leave out large files such as datasets and trained models, because Git keeps every version of every file for ever, and the repository would grow until nobody wants to download it. There are other tools for those, which we will meet in chapter 82.</p>
+<p>Above all, leave out passwords and keys. If you ever push a key by accident, deleting it in the next commit doesn't help, because it is still in the history, and there are programs that search GitHub for keys all day long. Go to the service that gave you the key at once, cancel it, and make a new one.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Do this on your computer, because Git can only be learned with your hands. Make a folder with one text file in it, run <code>git init</code>, and commit the file. Make a branch, change a line there, and commit. Go back to <code>main</code>, change the same line in another way, and commit. Now merge the branch and solve the conflict. Then look at your work with <code>git log --oneline --graph</code>.</p>
+<details><summary>Show one answer</summary><p>This is what the history of such an exercise looks like. The star marks a commit, and the lines show how the branch left and came back.</p>
+
+<pre class="out">*   a243ad7 Merge smaller-steps
+|\
+| * 9628557 Use a smaller learning rate
+* | d74fa97 Lower the learning rate a little
+|/
+* 259e1f1 Train for ten epochs
+* 33573da Add the first training script</pre></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What does <code>git add</code> do?</p><ul><li><button type="button" class="opt" data-ok="0">It saves the changes in the history for good</button><p class="why" hidden>That is what <code>git commit</code> does. After <code>git add</code> nothing is in the history yet.</p></li><li><button type="button" class="opt" data-ok="1">It chooses changes for the next commit</button><p class="why" hidden>Yes. They wait in the staging area until you run <code>git commit</code>.</p></li><li><button type="button" class="opt" data-ok="0">It sends the file to GitHub</button><p class="why" hidden>Sending is done by <code>git push</code>, and only commits are sent.</p></li></ul></div><div class="q"><p>2. You want to try an idea that might not work. What do you do?</p><ul><li><button type="button" class="opt" data-ok="1">Make a branch and try it there</button><p class="why" hidden>Yes. The main line stays as it is, and you can throw the branch away or merge it later.</p></li><li><button type="button" class="opt" data-ok="0">Commit straight to <code>main</code> and hope for the best</button><p class="why" hidden>If the idea fails, everybody who uses <code>main</code> has the broken version.</p></li><li><button type="button" class="opt" data-ok="0">Copy the folder and work in the copy</button><p class="why" hidden>It would work, but then you are back to having many copies and nobody knows which one is right.</p></li></ul></div><div class="q"><p>3. Git reports a merge conflict. What has happened?</p><ul><li><button type="button" class="opt" data-ok="1">Two branches changed the same lines in different ways</button><p class="why" hidden>Yes. Git can't choose between them, so it asks you to edit the file and commit it.</p></li><li><button type="button" class="opt" data-ok="0">The repository is damaged and has to be cloned again</button><p class="why" hidden>Nothing is damaged. The merge is paused, and you can finish it or cancel it with <code>git merge --abort</code>.</p></li><li><button type="button" class="opt" data-ok="0">Two people used Git at the same moment</button><p class="why" hidden>Time has nothing to do with it. What matters is whether they changed the same lines.</p></li></ul></div><div class="q"><p>4. You pushed a password by accident. What is the first thing to do?</p><ul><li><button type="button" class="opt" data-ok="1">Change the password at the service it belongs to</button><p class="why" hidden>Yes. It has to be treated as stolen, since others may have copied it already.</p></li><li><button type="button" class="opt" data-ok="0">Delete it from the file and push again</button><p class="why" hidden>The old commit still holds it, and anybody can read the old commits.</p></li><li><button type="button" class="opt" data-ok="0">Add the file to <code>.gitignore</code></button><p class="why" hidden>This only works for files that Git does not know yet. The password is already in the history.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="speed-of-programs.html"><span>Next chapter</span><b>Why some programs are slow</b></a><a class="prev" href="terminal.html">Previous: The terminal, Linux and SSH</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/git.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
