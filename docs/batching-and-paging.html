@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Continuous batching and the paged KV cache | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="batching-and-paging">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">100</span> Continuous batching and the paged KV cache</h1>
+<p class="needs">Read first: <a href="serving-llms.html">Serving a language model</a>, <a href="databases-and-queues.html">Postgres, Redis and queues</a></p>
+<p>In the last chapter we saw that a card should serve as many people as possible at the same time. This sounds easy, but people don't behave in an orderly way. They come at different moments. One of them wants a yes or a no, and another one wants an essay. In this chapter you will see how modern servers bring order into this, with two ideas that made them many times faster. Both of them were borrowed from operating systems, which have had the same problems for fifty years.</p>
+<h2 id="the-bus-and-the-escalator">The bus and the escalator</h2>
+<p>The simple way to serve several people at once is to collect a group of requests, process them together, and then take the next group. It works like a bus. The bus waits until enough people have come, and nobody can get off before the last stop. If one of eight answers is ten times longer than the others, seven places stay empty for most of the time, and the people in the line outside are waiting for nothing.</p>
+<p>An escalator does it better. People step on whenever they come, and step off when they have arrived. In a language model this is possible, because each token is a separate step. After every step, the server looks whether an answer is finished. If so, it takes it out and puts the next request into the free place. This is called <dfn id="term-continuous-batching">continuous batching</dfn>.</p>
+
+<figure data-fig="seats"><div class="stage"></div><figcaption>A card with four places. Each colour is one request. Compare the two ways.</figcaption></figure>
+<p>This idea was published in 2022 under the name Orca, and today every serious server works like this.</p>
+<h2 id="the-puzzle-with-the-memory">The puzzle with the memory</h2>
+<p>The second problem is the KV cache. When a request begins, nobody knows how long the answer will be. So the first servers reserved space for the longest possible answer, for example 2,048 tokens. If the answer then had 50, nearly all of the space was wasted. And because every conversation needed one long piece without a gap, there were many holes between them that were too small for anybody. Measurements showed that only 20% to 40% of the memory was really used.</p>
+<p>Operating systems solved this puzzle long ago. They cut the memory into small pages of equal size, and a program gets one page after another, wherever there is a free one. A table remembers where the pages are. In 2023, a group in Berkeley did the same with the KV cache. The method is called <dfn id="term-pagedattention">PagedAttention</dfn>, and the server that they built around it is <dfn id="term-vllm">vLLM</dfn>.</p>
+
+<figure data-fig="pages"><div class="stage"></div><figcaption>The memory for the KV cache. Let the conversations grow, and compare one long piece for each with small blocks.</figcaption></figure>
+<p>The cache is divided into blocks for 16 tokens, for example. A conversation gets a new block only when the last one is full. So at most a few places at the end are wasted. With the same card you can now serve two to four times as many people.</p>
+<p>If the memory is full nevertheless, the server takes away the blocks of the newest request, puts it back into the line, and calculates its cache again later.</p>
+<h2 id="sharing-the-beginning">Sharing the beginning</h2>
+<p>There is another advantage. Many requests begin with the same text. All the users of a company share the same system prompt, and in a conversation everything that was said before comes back with each new message. If the beginning is the same, the keys and values are the same as well. So two conversations can simply point to the same blocks. This is called <dfn id="term-prefix-caching">prefix caching</dfn>.</p>
+<p>For the user, the pause before the first token almost disappears, because only the new part has to be read. For you, it saves a large part of the prefill. This is also the reason for the advice in <a href="prompting.html">chapter 71</a> to put the fixed part of the prompt at the beginning. If the very first token is different, nothing can be shared.</p>
+<p>The server SGLang, which is another popular choice, stores all the known beginnings in a tree. It finds the longest common part of a new request very quickly, and it was the first to use this idea in full.</p>
+<h2 id="long-questions-and-short-steps">Long questions and short steps</h2>
+<p>Imagine that forty people are watching their answers appear, and then somebody sends a document with 30,000 tokens. Reading it takes a second or two, and during this time nobody gets a new token. For the forty others, the text freezes.</p>
+<p>One remedy is to cut the long question into pieces of perhaps a thousand tokens. In each step, the server processes one piece together with the next tokens for everybody else. This is called <dfn id="term-chunked-prefill">chunked prefill</dfn>. The newcomer waits a little longer, and nobody freezes.</p>
+<p>Large services go further. They use some of their cards only for reading and others only for writing. When a question has been read, its KV cache is sent over the fast network to one of the writing cards. In this way both groups can be tuned for their own kind of work. This is called disaggregated serving.</p>
+<h2 id="using-it">Using it</h2>
+<p>You don't have to build any of this. To start a server with vLLM, one line is enough.</p>
+
+<div class="code"><pre tabindex="0"><code>vllm serve Qwen/Qwen2.5-7B-Instruct \
+    --max-model-len 16384 \
+    --gpu-memory-utilization 0.9 \
+    --max-num-seqs 256</code></pre></div>
+<p>After this, the server answers at port 8000 in the form that you know from <a href="prompting.html">chapter 71</a>, and the program with the client from that chapter runs without any change.</p>
+<p>The settings are easy to understand now. The first number limits the length of a conversation. If you allow less, more conversations fit. The second one says how much of the card may be used. After the weights are loaded, everything that is left becomes blocks for the KV cache. And the third one is the highest number of requests in one step. If the model is too large for one card, <code>--tensor-parallel-size 2</code> divides it among two, as in <a href="model-parallel.html">chapter 97</a>.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Program</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM</td>
+<td>nearly everything, it supports the most models and kinds of cards</td>
+</tr>
+<tr>
+<td>SGLang</td>
+<td>many requests with a common beginning, agents, answers in a fixed form</td>
+</tr>
+<tr>
+<td>TensorRT-LLM</td>
+<td>the last bit of speed on cards from NVIDIA, with more work to set it up</td>
+</tr>
+<tr>
+<td>llama.cpp</td>
+<td>a laptop, a phone, or a computer without a large card</td>
+</tr>
+</tbody>
+</table></div><p>Their speeds change with each version, and each project shows the test in which it wins. So measure them with your own model and your own kind of requests.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A server has 60 GB for the KV cache, and each token needs 128 KB. The conversations have 1,500 tokens on average, but some of them reach 8,000. How many conversations fit, if you reserve the longest possible length for each? How many fit with blocks?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">tokens = <span class="d">60e9</span> / (<span class="d">128</span> * <span class="d">1024</span>)
+<span class="f">print</span>(<span class="s">f"{tokens:,.0f} tokens fit into the memory"</span>)
+<span class="f">print</span>(<span class="s">f"with 8,000 reserved for each: {tokens / 8000:.0f} conversations"</span>)
+<span class="f">print</span>(<span class="s">f"with blocks of 16 tokens:     {tokens / (1500 + 8):.0f} conversations"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">457,764 tokens fit into the memory
+with 8,000 reserved for each: 57 conversations
+with blocks of 16 tokens:     304 conversations</pre></div>
+<p>With blocks, about half a block is wasted for each conversation, which is 8 tokens. So more than five times as many people can be served. In reality you leave some reserve, because it can happen that many conversations get long at the same time.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is different in continuous batching?</p><ul><li><button type="button" class="opt" data-ok="0">Each request gets its own card</button><p class="why" hidden>This would be the opposite of batching.</p></li><li><button type="button" class="opt" data-ok="1">After each token, finished requests leave and new ones come in</button><p class="why" hidden>Yes. No place stays empty while somebody is waiting.</p></li><li><button type="button" class="opt" data-ok="0">The batches are larger</button><p class="why" hidden>They may be, but the important thing is that they change all the time.</p></li></ul></div><div class="q"><p>2. What does PagedAttention avoid?</p><ul><li><button type="button" class="opt" data-ok="1">Memory that is reserved and never used</button><p class="why" hidden>Yes. A conversation gets a new block only when it needs one.</p></li><li><button type="button" class="opt" data-ok="0">Long conversations</button><p class="why" hidden>They are possible, and they are stored more cleverly.</p></li><li><button type="button" class="opt" data-ok="0">The calculation of the attention</button><p class="why" hidden>The attention is calculated as before. Only the storage is different.</p></li></ul></div><div class="q"><p>3. Two requests have the same system prompt, but the first one begins with the current time. Can they share their cache?</p><ul><li><button type="button" class="opt" data-ok="1">No, because the beginnings are different</button><p class="why" hidden>Yes. Put changing things at the end, and then the common part can be used again.</p></li><li><button type="button" class="opt" data-ok="0">Yes, if both come from the same user</button><p class="why" hidden>It only depends on the tokens.</p></li><li><button type="button" class="opt" data-ok="0">Yes, since most of the text is the same</button><p class="why" hidden>Each key and value depends on everything that comes before it.</p></li></ul></div><div class="q"><p>4. A very long question makes the answers of all the others freeze. What helps?</p><ul><li><button type="button" class="opt" data-ok="1">Cutting the reading into pieces, so that others get their tokens in between</button><p class="why" hidden>Yes. This is chunked prefill.</p></li><li><button type="button" class="opt" data-ok="0">A larger batch</button><p class="why" hidden>The step would take even longer.</p></li><li><button type="button" class="opt" data-ok="0">A higher temperature</button><p class="why" hidden>This changes the choice of the tokens and not the speed.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="quantisation.html"><span>Next chapter</span><b>Quantisation</b></a><a class="prev" href="serving-llms.html">Previous: Serving a language model</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/batching-and-paging.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
