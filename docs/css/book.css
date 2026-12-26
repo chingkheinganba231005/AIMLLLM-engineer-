@@ -162,7 +162,7 @@ details[open] summary{margin-bottom:.8rem}
 .terms li{break-inside:avoid}
 @media (max-width:36rem){
   figure[data-fig]{margin-inline:-1.25rem}
-  figure[data-fig] .controls,figure[data-fig] .note,figure[data-fig] figcaption{padding-inline:1.25rem}
+  figure[data-fig] .controls,figure[data-fig] .note,figure[data-fig] figcaption,figure[data-fig] .tokens{padding-inline:1.25rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .term{font-family:var(--mono);font-size:.8rem;line-height:1.55;background:var(--wash);border-radius:4px;padding:.8rem 1rem;margin-inline:1.25rem;height:15rem;overflow-y:auto;overflow-wrap:anywhere}
@@ -171,3 +171,8 @@ details[open] summary{margin-bottom:.8rem}
 .term input{flex:1;font:inherit;font-size:max(16px,1em);line-height:1.2;color:inherit;background:none;border:0;outline:0;padding:0;min-width:0}
 .term .p{color:var(--blue);white-space:nowrap}
 .term .e{color:var(--red)}
+
+/* the row of coloured tokens in the tokeniser figure */
+.tokens { display: flex; flex-wrap: wrap; gap: 5px 3px; padding: 18px 0 8px; min-height: 110px; align-content: flex-start; }
+.tokens span { font: 15px/1.5 var(--mono); padding: 1px 6px; border: 1.5px solid; border-radius: 3px; color: var(--ink); white-space: pre; }
+.tokens .raw { font-size: 12px; line-height: 1.9; }

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embeddings and position | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="embeddings-and-position">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">62</span> Embeddings and position</h1>
+<p class="needs">Read first: <a href="tokenisation.html">Cutting text into tokens</a>, <a href="vectors.html">Vectors</a></p>
+<p>After the tokeniser has done its work, the sentence is a row of numbers such as 353, 530, 325. These numbers are only names. Token 530 isn't larger or better than token 529, and the two have nothing in common except that they are neighbours in a list. A network can't calculate anything useful with them. So the first thing that a language model does is to exchange each number for a vector.</p>
+<p>In this chapter we look at these vectors and at the surprising amount of meaning that is in them. Then we solve the problem that was left over from <a href="attention.html">chapter 56</a>, namely how the model finds out where in the sentence a word stands.</p>
+<h2 id="a-table-of-vectors">A table of vectors</h2>
+<p>The first layer of a language model is a large table. It has one row for each token of the vocabulary, and each row is a vector with, for example, 768 numbers. When token 530 comes in, the layer simply takes row 530. Such a vector is called an <dfn id="term-embedding">embedding</dfn>, because the word is embedded, or placed, in a space with 768 directions.</p>
+<p>At the beginning all the numbers are random. During the training the gradients flow back into the table, and the rows that were used are changed a little. After some time, words that are used in a similar way end up at similar places. Nobody has to arrange this. If &quot;sofa&quot; and &quot;couch&quot; appear in the same kinds of sentences, the network has to give the same predictions after both, and the easiest way to do so is to give them nearly the same vector.</p>
+<h2 id="the-company-a-word-keeps">The company a word keeps</h2>
+<p>The linguist John Firth wrote in 1957, &quot;You shall know a word by the company it keeps.&quot; We can test this without any neural network. We go through the plays of Shakespeare and count for each word which other words stand near it. This gives a huge table of counts. Then we use the singular value decomposition from <a href="eigenvectors-and-svd.html">chapter 25</a> to squeeze each row into 100 numbers.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/embeddings-and-position.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> re
+<span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="k">from</span> urllib.request <span class="k">import</span> urlopen
+
+url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+words = re.<span class="f">findall</span>(<span class="s">r"[a-z']+"</span>, <span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>().<span class="f">lower</span>())
+vocab = [w <span class="k">for</span> w, _ <span class="k">in</span> <span class="f">Counter</span>(words).<span class="f">most_common</span>(<span class="d">3000</span>)]
+place = {w: i <span class="k">for</span> i, w <span class="k">in</span> <span class="f">enumerate</span>(vocab)}
+ids = [place.<span class="f">get</span>(w, -<span class="d">1</span>) <span class="k">for</span> w <span class="k">in</span> words]
+
+near = np.<span class="f">zeros</span>((<span class="d">3000</span>, <span class="d">3000</span>))
+<span class="k">for</span> k <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">5</span>):                         <span class="c"># up to four words apart</span>
+    <span class="k">for</span> a, b <span class="k">in</span> <span class="f">zip</span>(ids, ids[k:]):
+        <span class="k">if</span> a &gt;= <span class="d">0</span> <span class="k">and</span> b &gt;= <span class="d">0</span>:
+            near[a, b] += <span class="d">1</span> / k
+            near[b, a] += <span class="d">1</span> / k
+
+<span class="c"># how much more often do two words meet than we expect by chance?</span>
+expected = np.<span class="f">outer</span>(near.<span class="f">sum</span>(<span class="d">1</span>), near.<span class="f">sum</span>(<span class="d">0</span>)) / near.<span class="f">sum</span>()
+score = np.<span class="f">log</span>(np.<span class="f">maximum</span>(near / (expected + <span class="d">1e-9</span>), <span class="d">1</span>))
+U, S, _ = np.linalg.<span class="f">svd</span>(score)
+E = U[:, :<span class="d">100</span>] * np.<span class="f">sqrt</span>(S[:<span class="d">100</span>])
+E /= np.linalg.<span class="f">norm</span>(E, axis=<span class="d">1</span>, keepdims=<span class="k">True</span>) + <span class="d">1e-9</span>
+
+<span class="k">for</span> w <span class="k">in</span> [<span class="s">"father"</span>, <span class="s">"three"</span>, <span class="s">"sea"</span>, <span class="s">"go"</span>, <span class="s">"love"</span>]:
+    order = np.<span class="f">argsort</span>(-E @ E[place[w]])
+    <span class="f">print</span>(<span class="s">f"{w:7}"</span>, [vocab[i] <span class="k">for</span> i <span class="k">in</span> order[<span class="d">1</span>:<span class="d">6</span>]])</code></pre><pre class="out">father  ['son', 'princely', 'child', 'heir', 'grandsire']
+three   ['pence', 'months', 'years', 'pound', 'sixteen']
+sea     ['roaring', 'water', 'mighty', 'bark', 'salt']
+go      ['come', 'hie', &quot;let's&quot;, 'sirrah', 'get']
+love    [&quot;heart's&quot;, 'devotion', 'hate', 'tell', 'as']</pre></div>
+<p>The program has no dictionary, and nobody has told it that a father has a son. It has only counted which words stand close together, in a single million letters of text. Still it finds that a father has to do with a son and a child, and the sea with salt and roaring water. It also puts &quot;love&quot; close to &quot;hate&quot;. This may look like a mistake, but the two words are used in the same places, and this is all that the program can see.</p>
+
+<figure data-fig="space"><div class="stage"></div><figcaption>A map of 57 words, made with the vectors of this program. To draw it, the 100 directions had to be squeezed into two, so not all distances are right. Tap on a word to see its closest neighbours among the others.</figcaption></figure>
+<p>There is a famous example from 2013. If you take the vector for &quot;king&quot;, subtract &quot;man&quot; and add &quot;woman&quot;, you land close to &quot;queen&quot;. It shows that some directions in this space have a meaning, such as male and female, or singular and plural. It doesn't work as well for all words as people often say, but the basic observation is right.</p>
+<h2 id="vectors-for-whole-sentences">Vectors for whole sentences</h2>
+<p>The table gives each token only one vector. The word &quot;bank&quot; has the same row, whether it is a bank for money or the bank of a river. The meaning in the sentence is added later, by the attention layers. After a few blocks, the two banks have very different vectors.</p>
+<p>If we take the vectors at the end of such a network and average them over all the words, we get one vector for the whole sentence. Special models are trained to make these vectors as useful as possible. They are shown pairs of sentences that belong together, such as a question and its answer, and they learn to put the partners close together and all other sentences far away. This is called <dfn id="term-contrastive-learning">contrastive learning</dfn>.</p>
+<p>With such a model you can search by meaning. You turn all your documents into vectors once. Then you turn the question into a vector as well, and look for the documents with the largest cosine. A search for &quot;my phone won't turn on&quot; will then find a text about &quot;devices that do not start&quot;, although the two have no word in common. This is the basis of chapter 72.</p>
+<h2 id="where-does-the-word-stand">Where does the word stand?</h2>
+<p>Attention compares queries with keys, and the place of a word doesn't appear in this calculation. For the model, a sentence would be only a bag of words. We need to add the position somehow.</p>
+<p>The first idea is simple. We make a second table, with one vector for each position. The vector for position 1 is added to the first token, the vector for position 2 to the second one, and so on. These vectors are learned as well. We did this in our small transformer, and GPT-2 did it too. Its weak point is that the table has a last row. If it has 1,024 rows, the model can't read token 1,025.</p>
+<p>The original transformer used the sine and cosine formula that you translated into code in <a href="reading-papers.html">chapter 60</a>. It never ends, but it still describes the absolute position. For language, the distance between two words matters much more. Whether an adjective stands directly before its noun is important, and whether this happens at place 17 or at place 517 is not.</p>
+<h2 id="turning-the-arrows">Turning the arrows</h2>
+<p>Nearly all modern models use another method, which is called <dfn id="term-rotary-position-embedding">rotary position embedding</dfn>, or RoPE. The idea is beautiful. We don't add anything. We turn the query and the key of each word by an angle, and the angle grows with the position. The word at place 1 is turned by 20 degrees, for example, the word at place 2 by 40 degrees, and so on.</p>
+<p>Now remember what the dot product depends on. It depends on the lengths of the two arrows and on the angle between them. If both arrows are turned by the same amount, the angle between them stays the same, and so does the dot product. So if two words move together to another place in the text, nothing changes. Only their distance matters.</p>
+
+<figure data-fig="rope"><div class="stage"></div><figcaption>A query and a key that are turned according to their positions. Move both words by the same amount, and look at the dot product.</figcaption></figure>
+<p>A real query doesn't have two entries but perhaps 64. We cut it into 32 pairs, and each pair is turned like a small arrow of its own. The first pair turns fast and the last one very slowly, like the hands of a clock. The fast pairs can tell neighbours apart, and the slow ones can tell whether a word is far away.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="k">def</span> <span class="f">turn</span>(x, place, base=<span class="d">10000</span>):
+    d = <span class="f">len</span>(x)
+    speed = base ** (-np.<span class="f">arange</span>(<span class="d">0</span>, d, <span class="d">2</span>) / d)
+    angle = place * speed
+    a, b = x[<span class="d">0</span>::<span class="d">2</span>], x[<span class="d">1</span>::<span class="d">2</span>]
+    out = np.<span class="f">empty</span>(d)
+    out[<span class="d">0</span>::<span class="d">2</span>] = a * np.<span class="f">cos</span>(angle) - b * np.<span class="f">sin</span>(angle)
+    out[<span class="d">1</span>::<span class="d">2</span>] = a * np.<span class="f">sin</span>(angle) + b * np.<span class="f">cos</span>(angle)
+    <span class="k">return</span> out
+
+rng = np.random.<span class="f">default_rng</span>(<span class="d">0</span>)
+q, k = rng.<span class="f">normal</span>(size=<span class="d">64</span>), rng.<span class="f">normal</span>(size=<span class="d">64</span>)
+<span class="k">for</span> pq, pk <span class="k">in</span> [(<span class="d">5</span>, <span class="d">2</span>), (<span class="d">105</span>, <span class="d">102</span>), (<span class="d">9005</span>, <span class="d">9002</span>), (<span class="d">5</span>, <span class="d">4</span>), (<span class="d">105</span>, <span class="d">104</span>)]:
+    <span class="f">print</span>(<span class="s">f"query at {pq:4}, key at {pk:4}: {turn(q, pq) @ turn(k, pk):.4f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">query at    5, key at    2: -8.4462
+query at  105, key at  102: -8.4462
+query at 9005, key at 9002: -8.4462
+query at    5, key at    4: -8.5191
+query at  105, key at  104: -8.5191</pre></div>
+<p>The first three lines have the same distance of 3, and they give the same result, no matter where in the text the words stand. The last two have a distance of 1 and give another one.</p>
+<p>The turning is done in every attention layer, for the queries and keys only. The values stay as they are, because they are the content and not the question. No weights are needed for it.</p>
+<h2 id="reading-further-than-in-the-training">Reading further than in the training</h2>
+<p>If a model was trained with texts of 8,000 tokens, what happens when you give it 20,000? The formula has no end, so it can be calculated. But the slow pairs now reach angles that the model has never seen, and the quality drops quickly.</p>
+<p>The usual remedy is to slow the clock down. If all the hands turn at a third of their speed, position 24,000 looks like position 8,000 did before. After this change the model needs a little more training on long texts, and then it can use the larger range. In this way, models that were first trained on short texts have learned to read whole books. But being able to read a long text doesn't mean that the model uses all of it equally well. Many models are better at finding things near the beginning and the end than in the middle, and you should test this for your own task.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Change <code>base</code> from 10000 to 100 in the function <code>turn</code>, and calculate the dot product for the positions 0 and 1, 0 and 10, 0 and 100, 0 and 1000. What happens to the slowest pair of numbers? Why would a small base be bad for long texts?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> base <span class="k">in</span> (<span class="d">10000</span>, <span class="d">100</span>):
+    slow = base ** (-<span class="d">62</span> / <span class="d">64</span>)
+    <span class="f">print</span>(<span class="s">f"base {base:5}: the slowest pair needs"</span>,
+          <span class="s">f"{2 * np.pi / slow:,.0f} places for a full turn"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">base 10000: the slowest pair needs 47,117 places for a full turn
+base   100: the slowest pair needs 544 places for a full turn</pre></div>
+<p>With a base of 100, even the slowest hand has gone all the way round after a few hundred places. Then two very different distances look the same to all the pairs together, or at least hard to tell apart. Models for long texts use an even larger base, for example 500,000.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Why do &quot;sofa&quot; and &quot;couch&quot; get similar vectors?</p><ul><li><button type="button" class="opt" data-ok="0">Somebody has entered the similar words by hand</button><p class="why" hidden>The vectors are learned from the text alone.</p></li><li><button type="button" class="opt" data-ok="0">They have a similar number in the vocabulary</button><p class="why" hidden>The numbers are only names and have no meaning.</p></li><li><button type="button" class="opt" data-ok="1">They appear in similar sentences, so the model has to make similar predictions for both</button><p class="why" hidden>Yes. Nobody tells it that they mean the same.</p></li></ul></div><div class="q"><p>2. What does the embedding layer do with token 530?</p><ul><li><button type="button" class="opt" data-ok="1">It takes row 530 of a table with learned vectors</button><p class="why" hidden>Yes. It is only a lookup.</p></li><li><button type="button" class="opt" data-ok="0">It spells out the letters of the token</button><p class="why" hidden>The layer doesn't know any letters.</p></li><li><button type="button" class="opt" data-ok="0">It multiplies the number 530 by a weight</button><p class="why" hidden>Then token 530 would be nearly the same as token 529, which makes no sense.</p></li></ul></div><div class="q"><p>3. Two words are at the places 5 and 2, and later the same words are at the places 105 and 102. What happens to their dot product with RoPE?</p><ul><li><button type="button" class="opt" data-ok="1">It stays the same</button><p class="why" hidden>Yes. Both arrows are turned by the same additional angle.</p></li><li><button type="button" class="opt" data-ok="0">It becomes smaller because the words are further back</button><p class="why" hidden>Only the distance between the two words counts.</p></li><li><button type="button" class="opt" data-ok="0">It becomes 100 times larger</button><p class="why" hidden>Turning an arrow doesn't change its length.</p></li></ul></div><div class="q"><p>4. The word &quot;bank&quot; has only one row in the table. How can a model tell the two meanings apart?</p><ul><li><button type="button" class="opt" data-ok="0">There are two rows, one for each meaning</button><p class="why" hidden>The tokeniser doesn't know anything about meanings, so there is only one.</p></li><li><button type="button" class="opt" data-ok="0">It can't</button><p class="why" hidden>It can do this very well, but not in the first layer.</p></li><li><button type="button" class="opt" data-ok="1">The attention layers add information from the other words of the sentence</button><p class="why" hidden>Yes. After a few blocks the vectors are different.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Building a small GPT</b></div><a class="prev" href="tokenisation.html">Previous: Cutting text into tokens</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/embeddings-and-position.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

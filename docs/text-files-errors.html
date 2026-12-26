@@ -68,7 +68,7 @@ three
 म 2350 3 bytes
 你 20320 3 bytes
 ꯃ 43971 3 bytes</pre></div>
-<p>The function <code>ord</code> gives you the number of a character in the table, and <code>encode</code> turns text into bytes. You will meet this again in chapter 61, because it is one reason why language models often need more tokens for a sentence in Hindi or Manipuri than for the same sentence in English.</p>
+<p>The function <code>ord</code> gives you the number of a character in the table, and <code>encode</code> turns text into bytes. You will meet this again in <a href="tokenisation.html">chapter 61</a>, because it is one reason why language models often need more tokens for a sentence in Hindi or Manipuri than for the same sentence in English.</p>
 <p>When you open a file and see rubbish like <code>Ã©</code> where an é should be, somebody has read the bytes with the wrong table. Say <code>encoding=&quot;utf-8&quot;</code> whenever you open a text file and you will avoid nearly all of these problems.</p>
 <h2 id="writing-and-reading-files">Writing and reading files</h2>
 <p>To use a file, you open it, do something with it, and close it again.</p>
