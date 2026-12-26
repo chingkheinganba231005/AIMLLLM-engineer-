@@ -179,7 +179,7 @@ result = (
       .<span class="f">sort</span>(<span class="s">"sales"</span>, descending=<span class="k">True</span>)
       .<span class="f">collect</span>()                         <span class="c"># now it runs</span>
 )</code></pre></div>
-<p>The word <code>scan</code> means that Polars only makes a plan. When you call <code>collect</code>, it knows that it needs just three columns and only the rows with a count above one, and it doesn't read the rest from the disk. For data that doesn't fit on one machine at all, there are other tools, which we will see in chapter 48.</p>
+<p>The word <code>scan</code> means that Polars only makes a plan. When you call <code>collect</code>, it knows that it needs just three columns and only the rows with a count above one, and it doesn't read the rest from the disk. For data that doesn't fit on one machine at all, there are other tools, which we will see in <a href="data-pipelines.html">chapter 48</a>.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>Use the cleaned table <code>df</code> from above. Which item brought in the most money in each city? Show one row for each city. Hint: first make the sums for each city and item, then sort them, and keep the first row of each city.</p>
 

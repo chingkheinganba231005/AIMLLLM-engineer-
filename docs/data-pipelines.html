@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving large amounts of data | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="data-pipelines">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">48</span> Moving large amounts of data</h1>
+<p class="needs">Read first: <a href="pandas.html">Tables of data with pandas</a>, <a href="inside-the-machine.html">Memory, caches, processes and threads</a></p>
+<p>On your laptop, the data is a file that somebody gave you. In a company, it comes in all day long from shops, phones and machines. It lands in different places, in different forms, with mistakes in it, and every morning at six there has to be a clean table, ready for the people and the models that need it. The work of getting it there is called data engineering. As a machine learning engineer you will use what these people build, and in a small team you will build it yourself. This chapter shows you the main ideas and the names of the tools.</p>
+<h2 id="rows-or-columns">Rows or columns</h2>
+<p>Let us begin with something that looks like a small detail and makes a huge difference: how a table is written into a file.</p>
+<p>In a CSV file, the table is written row by row. To get the prices, a program has to read through everything, including the names, the dates and all the rest. Another way is to write the table column by column. All the prices are then in one place, and you can read only them and skip the rest.</p>
+
+<figure data-fig="layout"><div class="stage"></div><figcaption>The same table stored in two ways. Choose what you want to know and see how much has to be read.</figcaption></figure>
+<p>The most common file format of this kind is called <dfn id="term-parquet">Parquet</dfn>. It has another advantage. The values in one column are of the same type and often repeat, so they can be packed much more tightly. I wrote a table with two million sales into both kinds of file and measured it.</p>
+<div class="table"><table><thead>
+<tr>
+<th></th>
+<th>CSV</th>
+<th>Parquet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>size of the file</td>
+<td>71 MB</td>
+<td>8 MB</td>
+</tr>
+<tr>
+<td>reading the whole table</td>
+<td>0.87 s</td>
+<td>0.09 s</td>
+</tr>
+<tr>
+<td>reading only the prices</td>
+<td>0.39 s</td>
+<td>0.009 s</td>
+</tr>
+</tbody>
+</table></div><p>A Parquet file also remembers the type of each column, so dates stay dates. And it keeps the smallest and largest value for each block of rows. If you ask for the sales of January, blocks that contain only June are skipped without being read. Use Parquet for everything that is larger than a few megabytes, and CSV only when a person has to open the file.</p>
+<p>Databases know the same difference. A database that runs a shop stores rows, because it usually needs everything about one order. A <dfn id="term-data-warehouse">data warehouse</dfn>, such as BigQuery, Snowflake or Redshift, stores columns, because people ask it for sums over millions of rows.</p>
+<h2 id="when-one-machine-isn-t-enough">When one machine isn't enough</h2>
+<p>pandas needs the whole table in memory. Polars and a small database called DuckDB can work with files that are larger than the memory, and on one good machine they manage hundreds of gigabytes. Try that first. Many teams set up a large cluster for data that would have fitted on a laptop.</p>
+<p>When the data really is too large, you spread it over many machines. The most common tool for this is <dfn id="term-apache-spark">Apache Spark</dfn>. Your table is cut into parts, which are called partitions, and each machine works on some of them. You write something that looks almost like pandas, and Spark works out who does what.</p>
+
+<div class="code"><p class="label">sales by city.py</p><pre tabindex="0"><code><span class="k">from</span> pyspark.sql <span class="k">import</span> SparkSession, functions <span class="k">as</span> F
+
+spark = SparkSession.builder.<span class="f">getOrCreate</span>()
+sales = spark.read.<span class="f">parquet</span>(<span class="s">"s3://shop/sales/"</span>)
+
+result = (sales
+    .<span class="f">filter</span>(F.<span class="f">col</span>(<span class="s">"day"</span>) &gt;= <span class="s">"2026-01-01"</span>)
+    .<span class="f">withColumn</span>(<span class="s">"total"</span>, F.<span class="f">col</span>(<span class="s">"price"</span>) * F.<span class="f">col</span>(<span class="s">"count"</span>))
+    .<span class="f">groupBy</span>(<span class="s">"city"</span>)
+    .<span class="f">agg</span>(F.<span class="f">sum</span>(<span class="s">"total"</span>).<span class="f">alias</span>(<span class="s">"total"</span>)))
+
+result.write.<span class="f">mode</span>(<span class="s">"overwrite"</span>).<span class="f">parquet</span>(<span class="s">"s3://shop/by_city/"</span>)</code></pre></div>
+<p>Some steps are easy to share. To filter rows, or to multiply two columns, each machine can work alone on its part. These steps are cheap. Others are hard. To add up the sales of each city, all the rows of one city have to come together on the same machine, and at the beginning they are spread over all of them. So the rows must travel across the network, and this is called a <dfn id="term-shuffle">shuffle</dfn>.</p>
+
+<figure data-fig="shuffle"><div class="stage"></div><figcaption>Four machines count the sales of each city. If each machine first adds up its own rows, much less has to travel.</figcaption></figure>
+<p>A shuffle is nearly always the slowest part of the job. If your program takes hours, look for the shuffles and ask whether you can avoid them or make them smaller. Filter early, so that less data has to travel. Drop the columns that you don't need. If you join a huge table with a small one, tell Spark to send the small one to all the machines, which is called a broadcast join, and then the huge one can stay where it is.</p>
+<p>There is one more problem that everyone runs into. If half of all sales are in one city, then the machine that gets this city has half of the work, and all the others wait for it. This is called <dfn id="term-skew">skew</dfn>. You notice it when 199 of 200 parts are finished after two minutes and the last one takes an hour.</p>
+<p>Spark is also lazy, like Polars. The lines above only describe a plan. Nothing happens until you ask for a result, which here is the line that writes the file. This confuses beginners, who wonder why their long program finishes in a second, and why the last line then takes an hour.</p>
+<h2 id="doing-it-every-day">Doing it every day</h2>
+<p>One script is not enough. In the morning, the new sales must be fetched, then cleaned, then joined with the prices, and then the report and the training data must be made. Some steps have to wait for others, some can run side by side, and if something fails at three o'clock in the night, somebody should be told.</p>
+<p>A tool that takes care of this is called an orchestrator, and the best known is <dfn id="term-apache-airflow">Apache Airflow</dfn>. You describe the steps and what each of them has to wait for. This is a graph with arrows and without circles, and you know the right order for it from <a href="trees-and-graphs.html">chapter 15</a>. In this field it is called a <dfn id="term-dag">DAG</dfn>, for directed acyclic graph.</p>
+
+<div class="code"><p class="label">daily sales.py</p><pre tabindex="0"><code><span class="k">from</span> airflow.sdk <span class="k">import</span> dag, task
+<span class="k">import</span> pendulum
+
+<span class="d">@dag</span>(schedule=<span class="s">"0 6 * * *"</span>,                 <span class="c"># every day at six</span>
+     start_date=pendulum.<span class="f">datetime</span>(<span class="d">2026</span>, <span class="d">1</span>, <span class="d">1</span>), catchup=<span class="k">False</span>)
+<span class="k">def</span> <span class="f">daily_sales</span>():
+
+    <span class="d">@task</span>(retries=<span class="d">3</span>)
+    <span class="k">def</span> <span class="f">fetch</span>(ds=<span class="k">None</span>):                    <span class="c"># ds is the day, as text</span>
+        ...
+        <span class="k">return</span> <span class="s">f"raw/{ds}.parquet"</span>
+
+    <span class="d">@task</span>
+    <span class="k">def</span> <span class="f">clean</span>(path):
+        ...
+        <span class="k">return</span> path.<span class="f">replace</span>(<span class="s">"raw"</span>, <span class="s">"clean"</span>)
+
+    <span class="d">@task</span>
+    <span class="k">def</span> <span class="f">report</span>(path): ...
+
+    <span class="d">@task</span>
+    <span class="k">def</span> <span class="f">training_data</span>(path): ...
+
+    good = <span class="f">clean</span>(<span class="f">fetch</span>())
+    <span class="f">report</span>(good)
+    <span class="f">training_data</span>(good)
+
+<span class="f">daily_sales</span>()</code></pre></div>
+<figure data-fig="dag"><div class="stage"></div><figcaption>One night in the life of a pipeline. Press Next to let the time pass.</figcaption></figure>
+<h2 id="making-it-safe-to-run-again">Making it safe to run again</h2>
+<p>The most important habit in this work has an ugly name. A step is <dfn id="term-idempotent">idempotent</dfn> if running it twice does no more harm than running it once. Things fail in the night, and they will be started again, by the program or by a sleepy person. If your step adds rows to the end of a table, a second run will add them twice, and the sales of that day will be double. If your step replaces the data for that day, a second run changes nothing.</p>
+<p>So write each step for a certain day, and let it overwrite exactly that day. This also solves another problem. If you find a mistake in the cleaning step, you can run it again for the last 90 days, one after another. This is called a backfill.</p>
+<p>Keep the raw data as well, exactly as it came in, and never change it. All the other tables can be made again from it. If you clean the data in place and later find out that the cleaning was wrong, the truth is lost.</p>
+<h2 id="checking-the-data">Checking the data</h2>
+<p>A program that breaks is easy to deal with, because everybody sees it. It is worse when the program runs and the data is wrong. One day a shop sends the prices in cents and not in dollars, and nobody notices for three weeks, while a model is trained on them every night.</p>
+<p>So test the data as you test your code. After each step, ask a few simple questions. Is the number of rows about the same as yesterday? Are there missing values where there should be none? Are all the prices between 0 and 10,000? Does every order belong to a customer who exists? If the answer is no, stop the pipeline and send a message. Yesterday's good table is better than today's wrong one. There are packages for this, such as Great Expectations and Pandera, but a few lines of SQL will also do.</p>
+<h2 id="when-you-can-t-wait-until-tomorrow">When you can't wait until tomorrow</h2>
+<p>What we have described is called <dfn id="term-batch-processing">batch processing</dfn>. The work is done in one go, at a fixed time. Some things can't wait. A payment must be checked for fraud before the customer has put the card away. For this there is <dfn id="term-stream-processing">stream processing</dfn>, where each event is handled as it arrives. The events travel through something like a very long conveyor belt, from which many programs can read, and the most common one is called <dfn id="term-kafka">Kafka</dfn>. We will come back to it in chapter 77.</p>
+<p>Streaming is harder to build and harder to repair. Before you agree to it, ask what would be lost if the result came ten minutes later. Very often the honest answer is &quot;nothing&quot;.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A nightly step reads the orders of the day and adds the total of each customer to a table: <code>UPDATE customers SET total = total + new_orders</code>. One night the step fails halfway, and the program starts it again. What goes wrong? How would you change the step so that it can be run any number of times?</p>
+<details><summary>Show one answer</summary><p>The customers who had already been updated before the failure get their orders added a second time. To make the step safe, don't add to the old total. Keep all the orders in a table with one part for each day, replace the part for this day, and then calculate the totals again from all the orders. Another way is to store the totals for each day and each customer, and to overwrite the rows of this day. In both cases a second run gives the same result as the first.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. You need the average of one column out of 200, from a huge table. Which file is better?</p><ul><li><button type="button" class="opt" data-ok="0">CSV, because it is simpler</button><p class="why" hidden>It is simpler, and here it would read about 200 times as much as you need.</p></li><li><button type="button" class="opt" data-ok="1">Parquet, because it can read this one column alone</button><p class="why" hidden>Yes. In a CSV file, all 200 columns have to be read to get at one of them.</p></li><li><button type="button" class="opt" data-ok="0">It makes no difference</button><p class="why" hidden>It makes a very large difference, as the table in this chapter shows.</p></li></ul></div><div class="q"><p>2. What is a shuffle in Spark?</p><ul><li><button type="button" class="opt" data-ok="1">Rows are sent between the machines so that those that belong together meet</button><p class="why" hidden>Yes. This is needed for grouping and joining, and it is usually the slowest part.</p></li><li><button type="button" class="opt" data-ok="0">The rows are put into a random order before training</button><p class="why" hidden>This is what the word means when you train a model. In Spark it means something else.</p></li><li><button type="button" class="opt" data-ok="0">The work is given to other machines when one of them fails</button><p class="why" hidden>Spark does this too, but it isn't called a shuffle.</p></li></ul></div><div class="q"><p>3. A step can be run twice without doing any harm. What is it called?</p><ul><li><button type="button" class="opt" data-ok="1">Idempotent</button><p class="why" hidden>Yes. It is the property that lets you sleep at night.</p></li><li><button type="button" class="opt" data-ok="0">Lazy</button><p class="why" hidden>Lazy means that the work is only done when a result is needed.</p></li><li><button type="button" class="opt" data-ok="0">Skewed</button><p class="why" hidden>Skew means that one machine has much more work than the others.</p></li></ul></div><div class="q"><p>4. Yesterday the table had two million rows, and today it has 40. The program ran without an error. What should have happened?</p><ul><li><button type="button" class="opt" data-ok="0">The program should have been started again until there were enough rows</button><p class="why" hidden>If the source sent only 40 rows, running it again brings nothing new. Somebody has to look at it.</p></li><li><button type="button" class="opt" data-ok="0">Nothing, since there was no error</button><p class="why" hidden>The program did what it was told. The data was still wrong, and everything after it will be wrong as well.</p></li><li><button type="button" class="opt" data-ok="1">A check of the data should have stopped the pipeline</button><p class="why" hidden>Yes. A sudden change in the number of rows is one of the easiest things to test.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>From one neuron to a network</b></div><a class="prev" href="pca.html">Previous: Squeezing many columns into a few</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/data-pipelines.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
