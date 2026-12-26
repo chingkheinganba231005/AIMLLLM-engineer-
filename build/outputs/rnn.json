@@ -1,0 +1,1 @@
+{"hash":"19b3bfb8f215","results":[{"ok":true,"out":"[-0.39  0.79 -0.68]\n[ 0.56 -1.   -0.73]"},{"ok":true,"out":"length  plain   GRU\n     5  1.00   1.00\n    10  1.00   1.00\n    20  0.26   1.00\n    40  0.25   0.25"},{"ok":true,"out":"ordinary LSTM         0.25\nLSTM with open gates  1.00"},{"ok":true,"out":"plain 0.99   GRU 1.00"}]}
