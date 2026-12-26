@@ -1,0 +1,1 @@
+{"hash":"7e6d9dbcf5ae","results":[{"ok":true,"out":"(2, 3) (3,)\n[305 465]"},{"ok":true,"out":"(2, 5)\nB @ A does not work: matmul: Input operand 1 has a mismatch in its core dimension"},{"ok":true,"out":"Same result: True\nAt least 100 times faster: True"},{"ok":true,"out":"[[0 0 1 2]\n [1 0 0 1]\n [1 0 0 0]\n [0 1 1 0]]"}]}
