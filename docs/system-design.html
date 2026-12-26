@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Designing a whole machine learning system | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="system-design">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">84</span> Designing a whole machine learning system</h1>
+<p class="needs">Read first: <a href="monitoring.html">Monitoring, drift and cost</a>, <a href="cloud.html">Working in the cloud with AWS</a>, <a href="rag.html">Giving a model your documents</a>, <a href="metrics.html">Measuring how good a model is</a></p>
+<p>You now know all the single parts. In a real project, and in many job interviews, somebody comes and says a sentence such as &quot;We want to recommend videos to our users. How would you build this?&quot; There is no right answer that you could learn by heart. But there is a good order in which to think, and in this chapter we go through it with one example.</p>
+<h2 id="first-ask-then-build">First ask, then build</h2>
+<p>Most projects that fail don't fail because of the model. They fail because the right thing was never made clear. So begin with questions.</p>
+<p>What is the goal, and how will we notice that we have reached it? &quot;Better recommendations&quot; isn't a goal. &quot;People come back more often in the next month&quot; is one. This number is what the company cares about, and it is often far away from the numbers of the model, such as the AUC. You need both, and you should know that they can point in different directions. A model that shows only shocking videos gets many clicks, and after three months the users are gone.</p>
+<p>What happens today, without a model? Perhaps an editor chooses the videos by hand. What does a mistake cost? For a film it is nothing, and for a medicine it can be a life. Who uses the system, and what do they do with the answer?</p>
+<p>And finally, do we need machine learning at all? If you show everybody the ten most popular videos of the day, you may already have half of the possible profit, and it takes one afternoon. Always build this simple version first. It is your baseline, and it is also what you fall back on when the clever system breaks.</p>
+<h2 id="the-numbers-on-the-back-of-an-envelope">The numbers on the back of an envelope</h2>
+<p>Before you draw anything, calculate roughly how large the problem is. A system for a hundred users looks different from one for a hundred million.</p>
+
+<figure data-fig="size"><div class="stage"></div><figcaption>How many machines do you need? The peak is the busiest hour, compared with the average.</figcaption></figure>
+<p>Such an estimate doesn't have to be exact. It is enough to know whether you need one machine, ten or a thousand. A day has 86,400 seconds, and for a rough calculation you can take 100,000. So a million requests per day are only about ten per second, which is much less than most people expect.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">estimate</span>(users, per_day, items, size, busy=<span class="d">3</span>):
+    average = users * per_day / <span class="d">86_400</span>
+    <span class="f">print</span>(<span class="s">f"{average:,.0f} requests per second on average,"</span>,
+          <span class="s">f"{average * busy:,.0f} in the evening"</span>)
+    <span class="f">print</span>(<span class="s">f"vectors for {items:,} items with {size} numbers:"</span>,
+          <span class="s">f"{items * size * 4 / 1e9:.1f} GB"</span>)
+    <span class="f">print</span>(<span class="s">f"clicks in a year at 100 bytes each:"</span>,
+          <span class="s">f"{users * per_day * 5 * 365 * 100 / 1e12:.0f} TB"</span>)
+
+<span class="f">estimate</span>(users=<span class="d">5_000_000</span>, per_day=<span class="d">8</span>, items=<span class="d">10_000_000</span>, size=<span class="d">128</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">463 requests per second on average, 1,389 in the evening
+vectors for 10,000,000 items with 128 numbers: 5.1 GB
+clicks in a year at 100 bytes each: 7 TB</pre></div>
+<h2 id="the-data">The data</h2>
+<p>Where does the knowledge come from? For the videos it is the history, with everything that people have watched, skipped and liked. Ask what the label is. Is a click a good sign? Many clicks come from a misleading picture, and people leave after five seconds. &quot;Watched at least half of it&quot; is a better label.</p>
+<p>Then think about leakage. For each example in the training, you may use only what was known at that moment. If you use the total number of views of a video, which includes the views of the following week, the test will look wonderful and the real system won't work.</p>
+<p>The same numbers must be calculated in the same way during the training and later in use. This sounds obvious and goes wrong all the time, because the training is written in Python by one person and the server in Java by another. The error is called <dfn id="term-training-serving-skew">training-serving skew</dfn>. A <dfn id="term-feature-store">feature store</dfn> is a tool that helps against it. Each input is defined once, and both sides get it from the same place.</p>
+<h2 id="in-two-steps">In two steps</h2>
+<p>There are ten million videos, and a user should see twenty of them within 200 milliseconds. A good model can't look at ten million videos in this time. So large systems work in stages. A cheap method throws away nearly everything, and an expensive one looks at the rest.</p>
+
+<figure data-fig="funnel"><div class="stage"></div><figcaption>The way from ten million videos to the twenty that are shown. Tap on a stage.</figcaption></figure>
+<p>You know all the parts already. In the first stage, users and videos are vectors, and an approximate search finds the closest ones, as in <a href="rag.html">chapter 72</a>. The ranking is done by a model that knows many details about the user, the video and the situation, often with boosted trees or a neural network. At the end there are plain rules. No more than two videos by the same person, nothing that the user has already seen, and nothing that is forbidden for children.</p>
+<p>This plan of a coarse search and a careful ranking appears again and again. Search engines work like this, shops do, and so does a language model that answers questions about documents.</p>
+<h2 id="now-or-in-advance">Now or in advance?</h2>
+<p>Do you have to calculate the answer at the moment when it is needed? For some things, no. The list of similar videos for each video can be calculated once in the night and stored in a table. This is called batch prediction. It is cheap and simple, and nothing can be slow at the moment of the request. But it doesn't know what the user has done in the last five minutes.</p>
+<p>Many systems mix the two. The vectors of the videos are calculated every hour, and only the last step happens live. As a rule, calculate in advance whatever you can, and do live only what really has to be fresh.</p>
+<p>Think also about the bad day. What does the user see when the ranking model doesn't answer? If you show the popular videos of the day, nobody notices anything. If you show an error, everybody does. A good system gets worse gently and doesn't break.</p>
+<h2 id="the-circle">The circle</h2>
+<p>A model that decides what people see also decides what it will learn from. If it never shows a video, nobody can click on it, and the model concludes that nobody likes it. In this way it becomes more and more sure of its own prejudices. This is called a <dfn id="term-feedback-loop">feedback loop</dfn>.</p>
+<p>The remedy is a little curiosity. For a small share of the requests, for example 1%, you show something random or something new. It costs a bit of profit today, and it gives you honest data for tomorrow.</p>
+<p>To find out whether the whole thing helps, you compare it with the old system in an A/B test, as you learned in <a href="hypothesis-tests.html">chapter 33</a>. Then you watch it, as described in <a href="monitoring.html">chapter 83</a>, and the work begins again from the start.</p>
+<h2 id="a-second-example-much-shorter">A second example, much shorter</h2>
+<p>&quot;We want an assistant that answers the questions of our employees about the company's rules.&quot; Let us go through the same steps.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Question</th>
+<th>Possible answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Goal</td>
+<td>fewer emails to the personnel office, and no wrong answers about holidays or pay</td>
+</tr>
+<tr>
+<td>Without a model</td>
+<td>a page with the 20 most common questions, which already solves a part</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>3,000 employees, perhaps 500 questions a day, so one machine or a paid service is plenty</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>400 documents, some of them out of date, so the first task is to clean them up</td>
+</tr>
+<tr>
+<td>Method</td>
+<td>search in the documents, then a language model that names its sources</td>
+</tr>
+<tr>
+<td>Rights</td>
+<td>a manager may see other documents than a trainee, so the search must check this</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>100 real questions with the right passage, before and after each change</td>
+</tr>
+<tr>
+<td>Bad day</td>
+<td>if nothing is found, say so and give the address of the office</td>
+</tr>
+</tbody>
+</table></div><p>Notice how little of this is about the choice of the language model.</p>
+<h2 id="in-an-interview">In an interview</h2>
+<p>You usually have 45 minutes. Use the first ten for questions and for the numbers, even if it feels slow. Say aloud what you assume. Draw the simplest system that works, from the left to the right, and explain it. Then ask which part you should go into.</p>
+<p>Interviewers don't want to hear the most modern method. They want to see that you know why you choose something and what you give up for it. &quot;I would begin with boosted trees, because they are fast and we have only tables. If we see that the text of the description matters, I would add vectors for it&quot; is a very good answer. And speak about the things that beginners forget, namely how you will notice that something is wrong, and what happens then.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A fruit company wants to find damaged mangoes. A camera above the conveyor belt takes a photo of each fruit, ten per second, and a small arm pushes the bad ones off the belt half a second later. The factory has no reliable internet. Design the system in ten sentences.</p>
+<details><summary>Show one answer</summary><p>The goal is that few bad mangoes reach the customers and that few good ones are thrown away, and the company has to say which of the two is more expensive. Today people sort by hand, so their error rate is the baseline.</p>
+<p>Ten photos per second and an answer within half a second is easy for a small convolutional network, and it has to run on a small computer in the factory because of the internet. There are probably only a few thousand photos, so we begin with a network that was trained on a large collection and replace the last layer. The people who sort today give us the labels, and for a part of the photos two of them judge the same fruit, so that we know how often people agree.</p>
+<p>The light and the camera must be fixed, because otherwise the photos change from the morning to the evening. During the first weeks the system only makes suggestions and people check them. Later, ten random fruits per hour are still checked by hand. If the computer fails, the belt goes to the old place where people sort. Once a week the difficult photos are copied and used for the next training.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What should you build first?</p><ul><li><button type="button" class="opt" data-ok="1">The simplest version that could work, even without a model</button><p class="why" hidden>Yes. It is the baseline, and it helps on the day when the model fails.</p></li><li><button type="button" class="opt" data-ok="0">The dashboard for the monitoring</button><p class="why" hidden>You will need it, but first there must be something to watch.</p></li><li><button type="button" class="opt" data-ok="0">The most modern model</button><p class="why" hidden>You wouldn't know whether it is worth its cost.</p></li></ul></div><div class="q"><p>2. A service has two million requests per day. How many are this per second?</p><ul><li><button type="button" class="opt" data-ok="0">Less than one</button><p class="why" hidden>It is a little more than that.</p></li><li><button type="button" class="opt" data-ok="1">About 23 on average</button><p class="why" hidden>Yes. Two million divided by 86,400. In the evening it may be three times as many.</p></li><li><button type="button" class="opt" data-ok="0">About 2,000</button><p class="why" hidden>A day has many more seconds than one might think.</p></li></ul></div><div class="q"><p>3. Why do large recommendation systems work in stages?</p><ul><li><button type="button" class="opt" data-ok="0">So that several teams can work on it</button><p class="why" hidden>This may be a nice side effect.</p></li><li><button type="button" class="opt" data-ok="0">Because the data is stored in several databases</button><p class="why" hidden>The stages would be needed even with a single one.</p></li><li><button type="button" class="opt" data-ok="1">A good model is too slow to look at millions of things for each request</button><p class="why" hidden>Yes. A cheap search leaves only a few hundred for it.</p></li></ul></div><div class="q"><p>4. Why does a system show something random to a small share of the users?</p><ul><li><button type="button" class="opt" data-ok="0">To surprise the users</button><p class="why" hidden>They may be surprised, but this isn't the reason.</p></li><li><button type="button" class="opt" data-ok="1">It learns about things that the model would never have shown</button><p class="why" hidden>Yes. Without this, the model only confirms what it already believes.</p></li><li><button type="button" class="opt" data-ok="0">To save calculations</button><p class="why" hidden>The saving would hardly be noticed.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="how-gpus-work.html"><span>Next chapter</span><b>How a GPU works</b></a><a class="prev" href="monitoring.html">Previous: Monitoring, drift and cost</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/system-design.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
