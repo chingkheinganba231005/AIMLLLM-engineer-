@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patterns for solving coding problems | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="problem-patterns">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">16</span> Patterns for solving coding problems</h1>
+<p class="needs">Read first: <a href="trees-and-graphs.html">Trees, heaps and graphs</a></p>
+<p>In an interview for a programming job, somebody gives you a small problem and asks you to solve it while they watch. There are thousands of these problems, and it is impossible to learn them all. Luckily, most of them are the same few ideas in different clothes. Once you know the ideas, you can recognise them.</p>
+<p>This chapter goes through the ones that come up most often. You have met several of them already without a name. For each one I will show you a typical question, so that you know what to look for.</p>
+<h2 id="before-you-write-any-code">Before you write any code</h2>
+<p>The people who fail these interviews often fail in the first minute, because they start typing too early. Please go through these steps, and say aloud what you are thinking, since the person opposite you can't look into your head.</p>
+<ol>
+<li>Say the problem again in your own words, and ask about what is unclear. Can the list be empty? Can there be negative numbers? Can a value appear twice?</li>
+<li>Work out one or two small examples by hand. While you do this, notice how you found the answer.</li>
+<li>Describe the simplest method that works, even if it is slow, and say how slow it is.</li>
+<li>Look for the wasted work in it. What are you calculating again and again? What would you like to know at each step?</li>
+<li>Write the better method, and then walk through your code with one of the examples, line by line.</li>
+</ol>
+<p>A slow program that works is worth much more than a fast one that doesn't. If you get stuck on the clever version, write the simple one.</p>
+<h2 id="remember-what-you-have-seen">Remember what you have seen</h2>
+<p>Many problems become easy when you keep a dictionary or a set of the things you have passed. You used this in <a href="speed-of-programs.html">chapter 12</a> to find two numbers with a given sum. Here is a question of the same kind. Put the words that are made of the same letters into groups.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">group_anagrams</span>(words):
+    groups = {}
+    <span class="k">for</span> w <span class="k">in</span> words:
+        key = <span class="s">""</span>.<span class="f">join</span>(<span class="f">sorted</span>(w))
+        groups.<span class="f">setdefault</span>(key, []).<span class="f">append</span>(w)
+    <span class="k">return</span> <span class="f">list</span>(groups.<span class="f">values</span>())
+
+<span class="f">print</span>(<span class="f">group_anagrams</span>([<span class="s">"tea"</span>, <span class="s">"rat"</span>, <span class="s">"eat"</span>, <span class="s">"tar"</span>, <span class="s">"ate"</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[['tea', 'eat', 'ate'], ['rat', 'tar']]</pre></div>
+<p>The trick is to find a key that is the same for all words that belong together. If you sort the letters of a word, then <code>tea</code>, <code>eat</code> and <code>ate</code> all become <code>aet</code>.</p>
+<p>Look for this pattern when a question contains words like &quot;duplicate&quot;, &quot;pair&quot;, &quot;seen before&quot;, &quot;group&quot; or &quot;how often&quot;.</p>
+<h2 id="two-pointers">Two pointers</h2>
+<p>When a list is sorted, you can often work from both ends towards the middle. Suppose we look for two numbers that add up to 14 in the sorted list 1, 3, 6, 8, 11, 15. Take the smallest and the largest. If their sum is too large, the largest number can't be part of any answer, because even the smallest partner was too much for it. So we drop it. If the sum is too small, we drop the smallest for the same reason. Every step removes one number, and no extra memory is needed.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln">numbers = [<span class="d">1</span>, <span class="d">3</span>, <span class="d">6</span>, <span class="d">8</span>, <span class="d">11</span>, <span class="d">15</span>]</span><span class="ln">left, right = <span class="d">0</span>, <span class="f">len</span>(numbers) - <span class="d">1</span></span><span class="ln"><span class="k">while</span> left &lt; right:</span><span class="ln">    total = numbers[left] + numbers[right]</span><span class="ln">    <span class="k">if</span> total == <span class="d">14</span>:</span><span class="ln">        <span class="k">break</span></span><span class="ln">    <span class="k">if</span> total &gt; <span class="d">14</span>:</span><span class="ln">        right -= <span class="d">1</span></span><span class="ln">    <span class="k">else</span>:</span><span class="ln">        left += <span class="d">1</span></span><span class="ln"><span class="f">print</span>(numbers[left], numbers[right])</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[2,[["",[["numbers","[1, 3, 6, 8, 11, 15]"]]]],0],[3,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","5"]]]],0],[4,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","5"]]]],0],[5,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","5"],["total","16"]]]],0],[7,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","5"],["total","16"]]]],0],[8,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","5"],["total","16"]]]],0],[3,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","4"],["total","16"]]]],0],[4,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","4"],["total","16"]]]],0],[5,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","4"],["total","12"]]]],0],[7,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","4"],["total","12"]]]],0],[10,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","0"],["right","4"],["total","12"]]]],0],[3,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","1"],["right","4"],["total","12"]]]],0],[4,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","1"],["right","4"],["total","12"]]]],0],[5,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","1"],["right","4"],["total","14"]]]],0],[6,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","1"],["right","4"],["total","14"]]]],0],[11,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","1"],["right","4"],["total","14"]]]],0],[0,[["",[["numbers","[1, 3, 6, 8, 11, 15]"],["left","1"],["right","4"],["total","14"]]]],5]],"out":"3 11\n"}</script></div>
+<p>Look for this pattern when the data is sorted, or when sorting it first would help, and when you are asked about pairs, about removing things in place, or about whether a text reads the same from both ends.</p>
+<h2 id="a-window-that-slides">A window that slides</h2>
+<p>Some questions are about a piece of a list or a text. What is the longest piece without a repeated letter? Which seven days in a row had the most rain? The slow way looks at every possible piece from the start. The better way keeps a window over the data. The right edge moves forward one step at a time, and the left edge follows when it has to.</p>
+
+<figure data-fig="window"><div class="stage"></div><figcaption>Finding the longest piece without a repeated letter. When the new letter is already in the window, the left edge moves until it isn't there any more.</figcaption></figure>
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">longest_unique</span>(text):
+    inside = <span class="f">set</span>()
+    left = best = <span class="d">0</span>
+    <span class="k">for</span> right, c <span class="k">in</span> <span class="f">enumerate</span>(text):
+        <span class="k">while</span> c <span class="k">in</span> inside:
+            inside.<span class="f">remove</span>(text[left])
+            left += <span class="d">1</span>
+        inside.<span class="f">add</span>(c)
+        best = <span class="f">max</span>(best, right - left + <span class="d">1</span>)
+    <span class="k">return</span> best
+
+<span class="f">print</span>(<span class="f">longest_unique</span>(<span class="s">"abcabdeb"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">5</pre></div>
+<p>There is a loop inside a loop here, but it is still <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>. Each letter enters the window once and leaves it at most once, so both edges together make at most <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>n</mi></mrow><annotation encoding="application/x-tex">2n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span></span></span></span> moves.</p>
+<p>Look for this pattern when you read &quot;longest&quot;, &quot;shortest&quot; or &quot;largest&quot; together with &quot;in a row&quot;, &quot;substring&quot; or &quot;subarray&quot;.</p>
+<h2 id="adding-up-in-advance">Adding up in advance</h2>
+<p>You have the sales of every day of the year, and somebody asks you again and again for the sum from one day to another. You could add up the days each time. It is better to prepare a list in which each place holds the sum of everything before it. The sum of any stretch is then the difference of two of those values.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">sales = [<span class="d">5</span>, <span class="d">3</span>, <span class="d">8</span>, <span class="d">6</span>, <span class="d">2</span>, <span class="d">7</span>]
+before = [<span class="d">0</span>]
+<span class="k">for</span> s <span class="k">in</span> sales:
+    before.<span class="f">append</span>(before[-<span class="d">1</span>] + s)
+<span class="f">print</span>(before)
+<span class="f">print</span>(before[<span class="d">5</span>] - before[<span class="d">2</span>], <span class="f">sum</span>(sales[<span class="d">2</span>:<span class="d">5</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[0, 5, 8, 16, 22, 24, 31]
+16 16</pre></div>
+<p>These are called <dfn id="term-prefix-sums">prefix sums</dfn>. You have used the same trick with the meter in a car. To find the length of a trip, you subtract the number at the start from the number at the end.</p>
+<h2 id="binary-search-on-the-answer">Binary search on the answer</h2>
+<p>You know binary search as a way to find a value in a sorted list. It can do more than that. Whenever a question has the form &quot;what is the smallest number that is enough?&quot;, and everything above the right answer is also enough, you can guess in the middle and check.</p>
+<p>Here is an example. You want to read a few books, one after another, with a fixed number of pages per hour. You have eight hours, and in one hour you never start a second book. How slowly can you read and still be done in time?</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">hours_needed</span>(books, speed):
+    <span class="k">return</span> <span class="f">sum</span>((pages + speed - <span class="d">1</span>) // speed <span class="k">for</span> pages <span class="k">in</span> books)
+
+<span class="k">def</span> <span class="f">slowest_speed</span>(books, hours):
+    low, high = <span class="d">1</span>, <span class="f">max</span>(books)
+    <span class="k">while</span> low &lt; high:
+        middle = (low + high) // <span class="d">2</span>
+        <span class="k">if</span> <span class="f">hours_needed</span>(books, middle) &lt;= hours:
+            high = middle        <span class="c"># enough, try slower</span>
+        <span class="k">else</span>:
+            low = middle + <span class="d">1</span>     <span class="c"># too slow</span>
+    <span class="k">return</span> low
+
+<span class="f">print</span>(<span class="f">slowest_speed</span>([<span class="d">30</span>, <span class="d">110</span>, <span class="d">70</span>, <span class="d">40</span>], <span class="d">8</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">37</pre></div>
+<p>The expression <code>(pages + speed - 1) // speed</code> divides and rounds up. We never search in a list here. We search among the possible speeds, and we use the function <code>hours_needed</code> to find out whether a speed is enough.</p>
+<h2 id="trying-everything-but-in-an-orderly-way">Trying everything, but in an orderly way</h2>
+<p>Some questions ask for all possibilities, such as all the ways to choose a few people from a group. You can't avoid trying them all, but you can do it without getting lost. Make a choice, go on with the rest by recursion, and then take the choice back and try the next one. This is called <dfn id="term-backtracking">backtracking</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">teams</span>(people, size):
+    found = []
+    <span class="k">def</span> <span class="f">choose</span>(start, team):
+        <span class="k">if</span> <span class="f">len</span>(team) == size:
+            found.<span class="f">append</span>(<span class="f">list</span>(team))
+            <span class="k">return</span>
+        <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(start, <span class="f">len</span>(people)):
+            team.<span class="f">append</span>(people[i])
+            <span class="f">choose</span>(i + <span class="d">1</span>, team)
+            team.<span class="f">pop</span>()          <span class="c"># take the choice back</span>
+    <span class="f">choose</span>(<span class="d">0</span>, [])
+    <span class="k">return</span> found
+
+<span class="f">print</span>(<span class="f">teams</span>([<span class="s">"Sana"</span>, <span class="s">"Leima"</span>, <span class="s">"Tomba"</span>, <span class="s">"Chaoba"</span>], <span class="d">2</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[['Sana', 'Leima'], ['Sana', 'Tomba'], ['Sana', 'Chaoba'], ['Leima', 'Tomba'], ['Leima', 'Chaoba'], ['Tomba', 'Chaoba']]</pre></div>
+<p>The number of possibilities grows very fast, so this is only for small inputs. If an interviewer tells you that the list has at most 20 items, that is a hint that trying everything is allowed.</p>
+<h2 id="how-to-recognise-what-you-need">How to recognise what you need</h2>
+<div class="table"><table><thead>
+<tr>
+<th>The question says</th>
+<th>Try</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pair, duplicate, count, group</td>
+<td>a dictionary or a set</td>
+</tr>
+<tr>
+<td>sorted list, pair, both ends</td>
+<td>two pointers</td>
+</tr>
+<tr>
+<td>longest or shortest piece in a row</td>
+<td>a sliding window</td>
+</tr>
+<tr>
+<td>sums of many stretches</td>
+<td>prefix sums</td>
+</tr>
+<tr>
+<td>smallest value that is enough</td>
+<td>binary search on the answer</td>
+</tr>
+<tr>
+<td>the k largest, the next most urgent</td>
+<td>a heap</td>
+</tr>
+<tr>
+<td>matching brackets, undo, nearest larger item</td>
+<td>a stack</td>
+</tr>
+<tr>
+<td>fewest steps, spreading out</td>
+<td>breadth-first search</td>
+</tr>
+<tr>
+<td>connected parts, islands, is there a way</td>
+<td>depth-first search</td>
+</tr>
+<tr>
+<td>number of ways, best total, with repeated smaller questions</td>
+<td>dynamic programming</td>
+</tr>
+<tr>
+<td>all combinations, at most about 20 items</td>
+<td>backtracking</td>
+</tr>
+</tbody>
+</table></div><h2 id="how-to-practise">How to practise</h2>
+<p>Reading solutions gives you the feeling that you understand, and the feeling is often wrong. Take a problem from a site such as LeetCode and try it alone for about 25 minutes. If you are still stuck, read a solution, close it, and write it again from memory. Three days later do the same problem once more. One problem every day for three months, spread over the patterns in the table, prepares most people well enough. Many more than that is rarely needed for a job in machine learning, where the interviewers also want to talk about models and data.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>You are given a list of prices, one for each day. You may buy once and sell once, on a later day. What is the most you can earn? For <code>[7, 2, 5, 1, 6, 4]</code> it is 5, because you buy at 1 and sell at 6. First think of the slow way. Then ask yourself what you would like to know on each day.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">best_trade</span>(prices):
+    <span class="k">return</span> <span class="d">0</span>
+
+<span class="f">print</span>(<span class="f">best_trade</span>([<span class="d">7</span>, <span class="d">2</span>, <span class="d">5</span>, <span class="d">1</span>, <span class="d">6</span>, <span class="d">4</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0</pre></div><details><summary>Show one answer</summary><p>On each day, you would like to know the lowest price so far. If you keep it in a variable while you go along, one loop is enough.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">best_trade</span>(prices):
+    lowest = prices[<span class="d">0</span>]
+    best = <span class="d">0</span>
+    <span class="k">for</span> p <span class="k">in</span> prices:
+        lowest = <span class="f">min</span>(lowest, p)
+        best = <span class="f">max</span>(best, p - lowest)
+    <span class="k">return</span> best
+
+<span class="f">print</span>(<span class="f">best_trade</span>([<span class="d">7</span>, <span class="d">2</span>, <span class="d">5</span>, <span class="d">1</span>, <span class="d">6</span>, <span class="d">4</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">5</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. &quot;Find the longest stretch of days in which the total rain stays below 100 mm.&quot; Which pattern fits?</p><ul><li><button type="button" class="opt" data-ok="0">A heap</button><p class="why" hidden>A heap gives you the largest or smallest item. Here we need a stretch of neighbouring days.</p></li><li><button type="button" class="opt" data-ok="0">Backtracking</button><p class="why" hidden>You would try far too many possibilities. The days have to be next to each other, and a window uses that.</p></li><li><button type="button" class="opt" data-ok="1">A sliding window</button><p class="why" hidden>Yes. It asks for the longest piece in a row that keeps to a rule. Rain is never negative, so the window can grow on the right and shrink on the left.</p></li></ul></div><div class="q"><p>2. Why does the method with two pointers need a sorted list?</p><ul><li><button type="button" class="opt" data-ok="0">Sorting makes the list shorter</button><p class="why" hidden>The length stays the same. The order is what helps us.</p></li><li><button type="button" class="opt" data-ok="1">Only then do we know which number can be thrown away</button><p class="why" hidden>Yes. If the sum is too large, the largest number is of no use, and we know that only because of the order.</p></li><li><button type="button" class="opt" data-ok="0">Python can only read a list from both ends if it is sorted</button><p class="why" hidden>Python can read any list from both ends. It is the reasoning that needs the order.</p></li></ul></div><div class="q"><p>3. What should you do first when you get a problem in an interview?</p><ul><li><button type="button" class="opt" data-ok="0">Say which pattern it is and begin to type</button><p class="why" hidden>Naming the pattern is a good step, but it comes after you have understood the question.</p></li><li><button type="button" class="opt" data-ok="1">Make sure that you understand it, with questions and a small example</button><p class="why" hidden>Yes. A clever solution to the wrong problem doesn't help anyone.</p></li><li><button type="button" class="opt" data-ok="0">Write the fastest solution that you know</button><p class="why" hidden>If you misunderstood the question, all of that work is lost.</p></li></ul></div><div class="q"><p>4. A question says that the list has at most 15 items. What does this tell you?</p><ul><li><button type="button" class="opt" data-ok="0">The answer must be found with binary search</button><p class="why" hidden>The small size says nothing about order or about halving.</p></li><li><button type="button" class="opt" data-ok="1">Trying all combinations is probably fine</button><p class="why" hidden>Yes. Fifteen items have about 33,000 subsets, and a computer goes through them in a moment.</p></li><li><button type="button" class="opt" data-ok="0">The list is already sorted</button><p class="why" hidden>You would have to ask. The number of items doesn't tell you anything about the order.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Asking a database questions with SQL</b></div><a class="prev" href="trees-and-graphs.html">Previous: Trees, heaps and graphs</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/problem-patterns.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
