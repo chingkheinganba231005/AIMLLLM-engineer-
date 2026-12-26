@@ -16,12 +16,16 @@ import support
 def show(v):
     if type(v).__module__ == "__main__" and hasattr(v, "__dict__") and type(v).__repr__ is object.__repr__:
         return f"{type(v).__name__}({', '.join(f'{k}={show(x)}' for k, x in vars(v).items())})"
-    s = repr(v)
+    try:
+        s = repr(v)
+    except Exception:
+        s = f"a new {type(v).__name__}"
     return s if len(s) <= 80 else s[:77] + "..."
 
 
-def trace(code, limit=400):
+def trace(code, first=1, limit=400):
     steps, out = [], io.StringIO()
+    started = first == 1
     skip = (types.ModuleType, types.FunctionType, type, types.BuiltinFunctionType)
 
     def snap(frame, line, back=None):
@@ -35,6 +39,11 @@ def trace(code, limit=400):
         steps.append([line, frames[::-1], len(out.getvalue())] + ([back] if back is not None else []))
 
     def watch(frame, event, arg):
+        nonlocal started
+        if event == "line" and frame.f_code.co_name == "<module>" and frame.f_lineno >= first:
+            started = True
+        if not started:
+            return watch
         if frame.f_code.co_filename != "<trace>" or frame.f_code.co_name == "<genexpr>" or len(steps) > limit:
             return None
         if event == "line":
@@ -60,7 +69,7 @@ def trace(code, limit=400):
 results = []
 for cell in json.load(sys.stdin):
     if cell["kind"] == "trace":
-        results.append(trace(cell["code"]))
+        results.append(trace(cell["code"], cell.get("first", 1)))
         continue
     screen = io.StringIO()
     with contextlib.redirect_stdout(screen):

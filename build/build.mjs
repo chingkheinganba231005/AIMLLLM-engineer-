@@ -81,7 +81,7 @@ const walk = bs => bs.flatMap(b => (b.kids?.length ? b.kids.flatMap(walk) : [b])
 function runCells(slug, blocks) {
   const cells = walk(blocks).filter(isCell);
   if (!cells.length) return;
-  const job = cells.map(b => ({ kind: b.opts.includes('trace') ? 'trace' : b.lang, code: b.body }));
+  const job = cells.map(b => { const from = b.opts.find(o => o.startsWith('from:')); return { kind: b.opts.includes('trace') ? 'trace' : b.lang, code: b.body, ...(from && { first: +from.slice(5) }) }; });
   const hash = createHash('sha1').update(JSON.stringify(job)).digest('hex').slice(0, 12), file = at('build/outputs', slug + '.json');
   let saved = fs.existsSync(file) ? JSON.parse(read(file)) : {};
   if (saved.hash !== hash) {

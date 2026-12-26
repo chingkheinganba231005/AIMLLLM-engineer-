@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recursion and dynamic programming | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="recursion-and-dp">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">14</span> Recursion and dynamic programming</h1>
+<p class="needs">Read first: <a href="stacks-queues-hashing.html">Stacks, queues, linked lists and hash tables</a></p>
+<p>You are sitting in a dark cinema, and you would like to know the number of your row. You can't see far, but you can tap the person in front of you on the shoulder and ask, &quot;Which row are you in?&quot; That person doesn't know either, so they ask the person in front of them. The question travels forward until it reaches somebody in the first row, who can answer &quot;one&quot; without asking anyone. Then the answer comes back, and each person adds one to what they hear and passes it on. After a short while you know your row.</p>
+<p>Nobody in this story did much work. Each person asked for the answer to a slightly smaller question, and added one. When a function works like this, by calling itself with a smaller problem, we speak of <dfn id="term-recursion">recursion</dfn>.</p>
+<h2 id="a-function-that-calls-itself">A function that calls itself</h2>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln"><span class="k">def</span> <span class="f">row</span>(people_in_front):</span><span class="ln">    <span class="k">if</span> people_in_front == <span class="d">0</span>:</span><span class="ln">        <span class="k">return</span> <span class="d">1</span></span><span class="ln">    <span class="k">return</span> <span class="f">row</span>(people_in_front - <span class="d">1</span>) + <span class="d">1</span></span><span class="ln"> </span><span class="ln"><span class="f">print</span>(<span class="f">row</span>(<span class="d">3</span>))</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[6,[["",[]]],0],[2,[["",[]],["row",[["people_in_front","3"]]]],0],[4,[["",[]],["row",[["people_in_front","3"]]]],0],[2,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]]],0],[4,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]]],0],[2,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]],["row",[["people_in_front","1"]]]],0],[4,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]],["row",[["people_in_front","1"]]]],0],[2,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]],["row",[["people_in_front","1"]]],["row",[["people_in_front","0"]]]],0],[3,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]],["row",[["people_in_front","1"]]],["row",[["people_in_front","0"]]]],0],[3,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]],["row",[["people_in_front","1"]]],["row",[["people_in_front","0"]]]],0,"1"],[4,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]],["row",[["people_in_front","1"]]]],0,"2"],[4,[["",[]],["row",[["people_in_front","3"]]],["row",[["people_in_front","2"]]]],0,"3"],[4,[["",[]],["row",[["people_in_front","3"]]]],0,"4"],[0,[["",[]]],2]],"out":"4\n"}</script></div>
+<p>Step through it and watch the pile of waiting calls grow and then shrink. This is the call stack from <a href="functions.html">chapter 4</a>. Each waiting call has its own <code>people_in_front</code>, so they don't get in each other's way.</p>
+<p>Every recursive function needs two parts. There must be a case that is so small that the answer is known at once, and it is called the <dfn id="term-base-case">base case</dfn>. In the cinema it is the first row. And every other case must call the function with something smaller, so that the base case is reached sooner or later. If you forget the base case, the function calls itself for ever, or rather until Python gives up with a <code>RecursionError</code>, which normally happens after about a thousand calls.</p>
+<p>People who are new to recursion try to follow all the calls in their head, and then they feel dizzy. There is a better way to think about it. Pretend that the function already works for smaller problems, and ask yourself only one question: if somebody gave me the answer to the smaller problem, how would I get the answer to mine?</p>
+<h2 id="where-recursion-feels-natural">Where recursion feels natural</h2>
+<p>You could have counted the rows with a loop, and it would have been simpler. Recursion is most useful when the thing you are working on is made of smaller things of the same kind. A folder contains files and other folders, which contain files and other folders again. Nobody can say in advance how deep it goes, so a fixed number of loops won't do.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">folder = {
+    <span class="s">"notes.txt"</span>: <span class="d">4</span>,
+    <span class="s">"photos"</span>: {<span class="s">"river.jpg"</span>: <span class="d">900</span>, <span class="s">"old"</span>: {<span class="s">"school.jpg"</span>: <span class="d">700</span>}},
+    <span class="s">"code"</span>: {<span class="s">"train.py"</span>: <span class="d">12</span>},
+}
+
+<span class="k">def</span> <span class="f">size</span>(thing):
+    <span class="k">if</span> <span class="f">isinstance</span>(thing, int):
+        <span class="k">return</span> thing
+    <span class="k">return</span> <span class="f">sum</span>(<span class="f">size</span>(inside) <span class="k">for</span> inside <span class="k">in</span> thing.<span class="f">values</span>())
+
+<span class="f">print</span>(<span class="f">size</span>(folder))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1616</pre></div>
+<p>If the thing is a file, its size is the number itself. If it is a folder, its size is the sum of the sizes of everything inside, and to get those we ask the same question again. The function has only three lines, and it works for folders of any depth.</p>
+<p>Merge sort from <a href="speed-of-programs.html">chapter 12</a> is recursive too. To sort a pile, sort both halves and put them together, and a pile with one card is the base case.</p>
+<h2 id="when-recursion-does-the-same-work-again-and-again">When recursion does the same work again and again</h2>
+<p>Here is an old puzzle. You climb a staircase and you may take one step or two steps at a time. In how many different ways can you climb ten steps?</p>
+<p>Think about the last move. Either you came from one step below, or you came from two steps below. So the number of ways to reach step 10 is the number of ways to reach step 9 plus the number of ways to reach step 8. The same is true for every other step, and there is one way to climb one step and two ways to climb two.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">calls = <span class="d">0</span>
+
+<span class="k">def</span> <span class="f">ways</span>(n):
+    <span class="k">global</span> calls
+    calls += <span class="d">1</span>
+    <span class="k">if</span> n &lt;= <span class="d">2</span>:
+        <span class="k">return</span> n
+    <span class="k">return</span> <span class="f">ways</span>(n - <span class="d">1</span>) + <span class="f">ways</span>(n - <span class="d">2</span>)
+
+<span class="k">for</span> n <span class="k">in</span> [<span class="d">10</span>, <span class="d">20</span>, <span class="d">25</span>]:
+    calls = <span class="d">0</span>
+    <span class="f">print</span>(n, <span class="f">ways</span>(n), <span class="s">"ways,"</span>, calls, <span class="s">"calls"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">10 89 ways, 109 calls
+20 10946 ways, 13529 calls
+25 121393 ways, 150049 calls</pre></div>
+<p>The answers are right, but look at the number of calls. For 25 steps the function was called about 150,000 times. For 50 steps it would be called more than twenty billion times. The figure shows why this happens.</p>
+
+<figure data-fig="calltree"><div class="stage"></div><figcaption>Every circle is one call. The amber ones ask a question that has already been answered somewhere to the left.</figcaption></figure>
+<p>To find <code>ways(6)</code>, the function asks for <code>ways(5)</code> and <code>ways(4)</code>. But <code>ways(5)</code> asks for <code>ways(4)</code> as well, and so everything under it is worked out twice. The further down you look, the more often the same small question is asked again.</p>
+<p>The cure is to write down every answer the first time you find it. When the same question comes up again, you read the answer from your notes. This is called <dfn id="term-memoisation">memoisation</dfn>, and in Python you get it with one extra line.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> functools <span class="k">import</span> lru_cache
+
+<span class="d">@lru_cache</span>(maxsize=<span class="k">None</span>)
+<span class="k">def</span> <span class="f">ways</span>(n):
+    <span class="k">if</span> n &lt;= <span class="d">2</span>:
+        <span class="k">return</span> n
+    <span class="k">return</span> <span class="f">ways</span>(n - <span class="d">1</span>) + <span class="f">ways</span>(n - <span class="d">2</span>)
+
+<span class="f">print</span>(<span class="f">ways</span>(<span class="d">50</span>))
+<span class="f">print</span>(ways.<span class="f">cache_info</span>().misses, <span class="s">"questions were worked out"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">20365011074
+50 questions were worked out</pre></div>
+<p>The decorator <code>lru_cache</code> keeps a dictionary from arguments to answers. Now each of the 50 questions is worked out only once, and the program needs <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> steps where it needed <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mn>2</mn><mi>n</mi></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(2^n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6644em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> before.</p>
+<h2 id="dynamic-programming">Dynamic programming</h2>
+<p>You can also turn the whole thing around. If you begin with the small questions and work upwards, every answer you need is already there when you need it, and you don't have to use recursion at all.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">ways</span>(n):
+    table = [<span class="d">0</span>, <span class="d">1</span>, <span class="d">2</span>]
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="d">3</span>, n + <span class="d">1</span>):
+        table.<span class="f">append</span>(table[i - <span class="d">1</span>] + table[i - <span class="d">2</span>])
+    <span class="k">return</span> table[n]
+
+<span class="f">print</span>(<span class="f">ways</span>(<span class="d">50</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">20365011074</pre></div>
+<p>Solving a big problem by first solving all the smaller ones and keeping their answers in a table is called <dfn id="term-dynamic-programming">dynamic programming</dfn>, or DP. The name was chosen in the 1950s, mostly because it sounded good, and it says nothing about what is going on, so don't look for a meaning in it.</p>
+<p>DP problems have a bad name among students. They become much easier if you answer three questions on paper before you write any code. What does one box of the table mean? How do I get the value of a box from boxes that I already know? Which boxes can I fill in at the start? For the staircase, box <code>i</code> is the number of ways to reach step <code>i</code>, it is the sum of the two boxes before it, and the first two are 1 and 2.</p>
+<h2 id="a-second-example-with-coins">A second example, with coins</h2>
+<p>You have coins of 1, 3 and 4, and you want to pay 6 with as few coins as possible. Taking the largest coin first gives 4 + 1 + 1, which is three coins. But 3 + 3 needs only two. So always taking the largest one doesn't work, and we have to look more carefully.</p>
+<p>Let <code>best[a]</code> be the smallest number of coins that pay the amount <code>a</code>. The last coin you put down is a 1, a 3 or a 4. Before you put it down, you had paid <code>a - 1</code>, <code>a - 3</code> or <code>a - 4</code>. So you look at those three boxes, take the smallest, and add one coin. And <code>best[0]</code> is 0, because you need no coins to pay nothing.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">fewest_coins</span>(coins, amount):
+    best = [<span class="d">0</span>] + [<span class="k">None</span>] * amount
+    <span class="k">for</span> a <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, amount + <span class="d">1</span>):
+        options = [best[a - c] <span class="k">for</span> c <span class="k">in</span> coins
+                   <span class="k">if</span> c &lt;= a <span class="k">and</span> best[a - c] <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>]
+        <span class="k">if</span> options:
+            best[a] = <span class="f">min</span>(options) + <span class="d">1</span>
+    <span class="k">return</span> best
+
+table = <span class="f">fewest_coins</span>([<span class="d">1</span>, <span class="d">3</span>, <span class="d">4</span>], <span class="d">10</span>)
+<span class="k">for</span> a, n <span class="k">in</span> <span class="f">enumerate</span>(table):
+    <span class="f">print</span>(a, n)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0 0
+1 1
+2 2
+3 1
+4 1
+5 2
+6 2
+7 2
+8 2
+9 3
+10 3</pre></div>
+<h2 id="how-different-are-two-words">How different are two words?</h2>
+<p>The last example has a table with rows and columns, and it is used a great deal in work with language. Suppose somebody typed <code>kitten</code> and meant <code>sitting</code>. How many letters do you have to change, add or remove to turn one word into the other? This number is called the <dfn id="term-edit-distance">edit distance</dfn>. Spelling checkers use it, and so do people who measure how good a speech recogniser is. They count the mistakes in what the machine wrote down compared with what was really said, and divide by the number of words.</p>
+<p>Let the box in row <code>i</code> and column <code>j</code> be the distance between the first <code>i</code> letters of one word and the first <code>j</code> letters of the other. If the two last letters are equal, nothing has to be done, and the answer is the box that lies diagonally before it. If they are different, we have three choices. We can change the letter (the diagonal box plus one), remove one (the box above plus one), or add one (the box on the left plus one), and we take the cheapest.</p>
+
+<figure data-fig="editdistance"><div class="stage"></div><figcaption>The table of edit distances for two words. The last box is the answer, and the coloured path shows which changes were made.</figcaption></figure>
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">edit_distance</span>(a, b):
+    table = [[i + j <span class="k">for</span> j <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(b) + <span class="d">1</span>)]
+             <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(a) + <span class="d">1</span>)]
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="f">len</span>(a) + <span class="d">1</span>):
+        <span class="k">for</span> j <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="f">len</span>(b) + <span class="d">1</span>):
+            <span class="k">if</span> a[i - <span class="d">1</span>] == b[j - <span class="d">1</span>]:
+                table[i][j] = table[i - <span class="d">1</span>][j - <span class="d">1</span>]
+            <span class="k">else</span>:
+                table[i][j] = <span class="d">1</span> + <span class="f">min</span>(table[i - <span class="d">1</span>][j - <span class="d">1</span>],
+                                      table[i - <span class="d">1</span>][j],
+                                      table[i][j - <span class="d">1</span>])
+    <span class="k">return</span> table[-<span class="d">1</span>][-<span class="d">1</span>]
+
+<span class="f">print</span>(<span class="f">edit_distance</span>(<span class="s">"kitten"</span>, <span class="s">"sitting"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">3</pre></div>
+<p>The table has as many boxes as the length of one word times the length of the other, and each box takes a few steps to fill in. Trying all possible ways of changing the word would take far longer than you could wait.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A thief stands in a street of houses, and each house holds some money. If he enters two houses that are next to each other, the alarm goes off. What is the largest amount he can take? For <code>[6, 7, 1, 8, 2, 4]</code> the answer is 19, from the houses with 7, 8 and 4. Answer the three questions first. What does box <code>i</code> mean?</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">most_money</span>(houses):
+    <span class="k">return</span> <span class="d">0</span>
+
+<span class="f">print</span>(<span class="f">most_money</span>([<span class="d">6</span>, <span class="d">7</span>, <span class="d">1</span>, <span class="d">8</span>, <span class="d">2</span>, <span class="d">4</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0</pre></div><details><summary>Show one answer</summary><p>Let box <code>i</code> be the most he can take from the first <code>i</code> houses. For the last of those houses he has two choices. He leaves it alone, and then he has what he could take from the houses before it. Or he takes it, and then he must skip its neighbour, so he has that house plus the best from everything before the neighbour. We only ever look back two boxes, so two variables are enough.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">most_money</span>(houses):
+    before, now = <span class="d">0</span>, <span class="d">0</span>
+    <span class="k">for</span> money <span class="k">in</span> houses:
+        before, now = now, <span class="f">max</span>(now, before + money)
+    <span class="k">return</span> now
+
+<span class="f">print</span>(<span class="f">most_money</span>([<span class="d">6</span>, <span class="d">7</span>, <span class="d">1</span>, <span class="d">8</span>, <span class="d">2</span>, <span class="d">4</span>]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">19</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What happens if a recursive function has no base case?</p><ul><li><button type="button" class="opt" data-ok="0">It runs once and ignores the inner call</button><p class="why" hidden>Python never ignores a call. It puts the current one on hold and does the new one first.</p></li><li><button type="button" class="opt" data-ok="0">It returns <code>None</code> after the first call</button><p class="why" hidden>It never gets as far as returning, because each call starts another one first.</p></li><li><button type="button" class="opt" data-ok="1">It keeps calling itself until Python stops with a <code>RecursionError</code></button><p class="why" hidden>Yes. There is nothing that would make it stop, and the pile of waiting calls grows until the limit is reached.</p></li></ul></div><div class="q"><p>2. Why is the first version of <code>ways</code> so slow?</p><ul><li><button type="button" class="opt" data-ok="0">It uses a table that becomes very large</button><p class="why" hidden>It uses no table at all, and that is the trouble. With a table it would be fast.</p></li><li><button type="button" class="opt" data-ok="0">Python is slow at adding large numbers</button><p class="why" hidden>The numbers are small, and adding them takes no time worth mentioning.</p></li><li><button type="button" class="opt" data-ok="1">It works out the same small questions many times</button><p class="why" hidden>Yes. <code>ways(4)</code> is worked out again under every larger question that needs it.</p></li></ul></div><div class="q"><p>3. What does memoisation do?</p><ul><li><button type="button" class="opt" data-ok="0">It uses less memory than plain recursion</button><p class="why" hidden>It uses more memory, because it stores the answers. You pay with memory and get speed.</p></li><li><button type="button" class="opt" data-ok="0">It replaces recursion with a loop</button><p class="why" hidden>The function still calls itself. Only the repeated questions are answered from the notes.</p></li><li><button type="button" class="opt" data-ok="1">It keeps answers that have been found, and looks them up the next time</button><p class="why" hidden>Yes. It turns repeated work into a quick look in a dictionary.</p></li></ul></div><div class="q"><p>4. In the coin table, how do you find <code>best[a]</code>?</p><ul><li><button type="button" class="opt" data-ok="0">Take the largest coin that fits and go on with the rest</button><p class="why" hidden>This gives three coins for 6 with coins 1, 3 and 4, although two are enough.</p></li><li><button type="button" class="opt" data-ok="1">Look at the boxes before each possible last coin, and add one to the smallest</button><p class="why" hidden>Yes. Whatever the best way to pay is, it ends with some last coin.</p></li><li><button type="button" class="opt" data-ok="0">Divide <code>a</code> by the largest coin</button><p class="why" hidden>This only works when <code>a</code> is a multiple of it.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Trees, heaps and graphs</b></div><a class="prev" href="stacks-queues-hashing.html">Previous: Stacks, queues, linked lists and hash tables</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/recursion-and-dp.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
