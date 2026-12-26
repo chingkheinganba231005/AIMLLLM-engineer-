@@ -21,7 +21,7 @@ print(T)
 
 `shape` tells you the size in every direction, `ndim` is the number of directions, and `size` is the number of values. A single row of numbers has the shape `(5,)`. The comma looks odd, but it only shows that this is a tuple with one entry. A table has two directions. A colour photo has three, namely height, width and colour, and a pile of colour photos has four.
 
-`dtype` is the type of the values. Whole numbers are usually `int64` and decimal numbers `float64`, where 64 is the number of bits. In machine learning we often use `float32` or even less, because it saves memory.
+`dtype` is the type of the values. Whole numbers are usually `int64` and decimal numbers `float64`, where 64 is the number of bits. (If you press Run on this page, you will read `int32`, because the Python inside a web page keeps whole numbers in a shorter form.) In machine learning we often use `float32` or even less, because it saves memory.
 
 There are quick ways to make arrays without typing the numbers.
 

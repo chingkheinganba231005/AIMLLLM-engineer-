@@ -70,9 +70,9 @@ models = {
     <span class="f">print</span>(<span class="s">f"{name:18} {root_mean_squared_error(d, m.predict(b)):.3f}"</span>)
 <span class="f">print</span>(<span class="s">"trees used:"</span>, models[<span class="s">"gradient boosting"</span>].n_iter_)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">linear regression  2.714
 random forest      1.642
-gradient boosting  1.251
-trees used: 212</pre></div>
-<p>The noise in this data has a size of 1, so no method can get below 1. The boosted trees come very close to it.</p>
+gradient boosting  1.277
+trees used: 191</pre></div>
+<p>The noise in this data has a size of 1, so no method can get below 1. The boosted trees come closest to it.</p>
 <h2 id="xgboost-lightgbm-and-catboost">XGBoost, LightGBM and CatBoost</h2>
 <p>scikit-learn has a good version, which we have just used. In industry you will most often meet one of three other packages. They follow the same idea and add clever engineering.</p>
 <p><dfn id="term-xgboost">XGBoost</dfn> made the method famous around 2015. It adds two things to what you have seen. First, it looks at the second derivative of the loss as well as the first. If you know how steep a valley is and also how strongly it bends, you can jump much closer to the bottom with one step. Secondly, it has a penalty built in, which makes the trees pay for every leaf and for large values in the leaves. A split is only made if it brings more than it costs.</p>

@@ -168,12 +168,12 @@ Chaoba    600</pre></div>
 
 <div class="cell" data-kind="sql"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> orders <span class="k">WHERE</span> customer_id = <span class="d">2</span>;
 <span class="k">CREATE</span> <span class="k">INDEX</span> orders_by_customer <span class="k">ON</span> orders (customer_id);
-<span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> orders <span class="k">WHERE</span> customer_id = <span class="d">2</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">id  parent  notused  detail
---  ------  -------  -----------
- 2       0      216  SCAN orders
-id  parent  notused  detail
---  ------  -------  ------------------------------------------------------------
- 3       0       61  SEARCH orders USING INDEX orders_by_customer (customer_id=?)</pre></div>
+<span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> orders <span class="k">WHERE</span> customer_id = <span class="d">2</span>;</code></pre><div class="bar"></div><pre class="out" aria-live="polite">detail
+-----------
+SCAN orders
+detail
+------------------------------------------------------------
+SEARCH orders USING INDEX orders_by_customer (customer_id=?)</pre></div>
 <p>The word <code>SCAN</code> means that the whole table is read, and <code>SEARCH</code> means that the index is used. You should have an index on the columns that you often search or join by. But don't put one on everything, because each index takes up space, and it has to be updated whenever a row is added.</p>
 <h2 id="all-or-nothing">All or nothing</h2>
 <p>Suppose somebody moves 500 dollars from one account to another. That takes two changes. The first account loses 500 and the second gains 500. If the computer stops between the two, the money is gone. A <dfn id="term-transaction">transaction</dfn> prevents this. You write <code>BEGIN</code>, make your changes, and write <code>COMMIT</code>. Either all of them happen, or none of them do. If you notice a problem on the way, you write <code>ROLLBACK</code>, and everything is as it was before.</p>

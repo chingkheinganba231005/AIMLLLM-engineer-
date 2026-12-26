@@ -44,7 +44,10 @@ def run_sql(code):
         if sqlite3.complete_statement(part):
             result = database.execute(part)
             if result.description:
-                print(table([c[0] for c in result.description], result.fetchall()))
+                head, rows = [c[0] for c in result.description], result.fetchall()
+                if head[2:] == ["notused", "detail"]:  # EXPLAIN QUERY PLAN, where only the last column tells a reader something
+                    head, rows = head[3:], [r[3:] for r in rows]
+                print(table(head, rows))
             part = ""
     database.commit()
 

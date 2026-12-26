@@ -72,11 +72,9 @@ Name: count, dtype: int64</pre></div>
 <h2 id="choosing-columns-and-rows">Choosing columns and rows</h2>
 <p>One name in square brackets gives you a column. A list of names gives you a smaller table. A condition gives you the rows for which it is true, in the same way as the masks in NumPy.</p>
 
-<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(df[<span class="s">"item"</span>].<span class="f">unique</span>())
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="f">print</span>(df[<span class="s">"item"</span>].<span class="f">unique</span>().<span class="f">tolist</span>())
 <span class="f">print</span>(df[[<span class="s">"item"</span>, <span class="s">"price"</span>]].<span class="f">head</span>(<span class="d">2</span>))
-<span class="f">print</span>(df[(df[<span class="s">"item"</span>] == <span class="s">"rice"</span>) &amp; (df[<span class="s">"count"</span>] &gt; <span class="d">1</span>)])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">&lt;ArrowStringArray&gt;
-['rice', 'dal', 'oil']
-Length: 3, dtype: str
+<span class="f">print</span>(df[(df[<span class="s">"item"</span>] == <span class="s">"rice"</span>) &amp; (df[<span class="s">"count"</span>] &gt; <span class="d">1</span>)])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['rice', 'dal', 'oil']
    item  price
 0  rice   60.0
 1  rice   72.0

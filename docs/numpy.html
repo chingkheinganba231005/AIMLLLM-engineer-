@@ -24,7 +24,7 @@ T = np.<span class="f">array</span>([[<span class="d">1</span>, <span class="d">
 [[1 2 3]
  [4 5 6]]</pre></div>
 <p><code>shape</code> tells you the size in every direction, <code>ndim</code> is the number of directions, and <code>size</code> is the number of values. A single row of numbers has the shape <code>(5,)</code>. The comma looks odd, but it only shows that this is a tuple with one entry. A table has two directions. A colour photo has three, namely height, width and colour, and a pile of colour photos has four.</p>
-<p><code>dtype</code> is the type of the values. Whole numbers are usually <code>int64</code> and decimal numbers <code>float64</code>, where 64 is the number of bits. In machine learning we often use <code>float32</code> or even less, because it saves memory.</p>
+<p><code>dtype</code> is the type of the values. Whole numbers are usually <code>int64</code> and decimal numbers <code>float64</code>, where 64 is the number of bits. (If you press Run on this page, you will read <code>int32</code>, because the Python inside a web page keeps whole numbers in a shorter form.) In machine learning we often use <code>float32</code> or even less, because it saves memory.</p>
 <p>There are quick ways to make arrays without typing the numbers.</p>
 
 <div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np

@@ -45,7 +45,7 @@ With seven rows you can see everything anyway. With a million rows, these are yo
 One name in square brackets gives you a column. A list of names gives you a smaller table. A condition gives you the rows for which it is true, in the same way as the masks in NumPy.
 
 ```py run
-print(df["item"].unique())
+print(df["item"].unique().tolist())
 print(df[["item", "price"]].head(2))
 print(df[(df["item"] == "rice") & (df["count"] > 1)])
 ```

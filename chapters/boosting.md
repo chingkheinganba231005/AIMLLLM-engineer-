@@ -75,7 +75,7 @@ for name, m in models.items():
 print("trees used:", models["gradient boosting"].n_iter_)
 ```
 
-The noise in this data has a size of 1, so no method can get below 1. The boosted trees come very close to it.
+The noise in this data has a size of 1, so no method can get below 1. The boosted trees come closest to it.
 
 ## XGBoost, LightGBM and CatBoost
 

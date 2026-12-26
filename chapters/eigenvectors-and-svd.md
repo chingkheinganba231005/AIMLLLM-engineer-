@@ -28,7 +28,7 @@ print("eigenvector:", v.round(3))
 print("A times v:  ", (A @ v).round(3))
 ```
 
-NumPy puts the eigenvectors into the columns of a matrix. This one is $[0.707, 0.707]$, which points diagonally up to the right, and the matrix makes it three times longer.
+NumPy puts the eigenvectors into the columns of a matrix. This one is $[0.707, 0.707]$, which points diagonally up to the right, and the matrix makes it three times longer. (The newest versions of NumPy write the numbers as `3.+0.j` and so on. The part with the `j` is zero here, so you can ignore it.)
 
 ## What happens if you do it again and again
 
