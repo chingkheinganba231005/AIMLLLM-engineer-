@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Text, files and errors | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="text-files-errors">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">6</span> Text, files and errors</h1>
+<p class="needs">Read first: <a href="collections.html">Lists, dictionaries, sets and tuples</a></p>
+<p>Most of the information that people care about is text, and most text lives in files. In this chapter you will learn how to take text apart and clean it up, how to read and write files, and what to do when something goes wrong halfway. The last part matters more than beginners expect, because in real work files are missing, numbers are misspelled, and a program that falls over at the first surprise is not much use to anybody.</p>
+<h2 id="text-is-a-row-of-characters">Text is a row of characters</h2>
+<p>A string behaves in many ways like a list of characters. You can ask for its length, take one character by its position, cut a slice out of it, and go through it with a <code>for</code> loop.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">word = <span class="s">"Manipur"</span>
+<span class="f">print</span>(<span class="f">len</span>(word), word[<span class="d">0</span>], word[-<span class="d">1</span>])
+<span class="f">print</span>(word[:<span class="d">3</span>], word[<span class="d">3</span>:])
+<span class="f">print</span>(<span class="s">"nip"</span> <span class="k">in</span> word)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">7 M r
+Man ipur
+True</pre></div>
+<p>There is one difference from a list. A string can't be changed once it exists. If you want different text, you make a new string, and all the string methods work like that. They leave the old text alone and hand you a new one.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">name = <span class="s">"  Leima Devi "</span>
+<span class="f">print</span>(name.<span class="f">strip</span>())            <span class="c"># without outer spaces</span>
+<span class="f">print</span>(name.<span class="f">upper</span>())
+<span class="f">print</span>(name.<span class="f">replace</span>(<span class="s">"Devi"</span>, <span class="s">"Chanu"</span>))
+<span class="f">print</span>(name)                    <span class="c"># still the same as before</span></code></pre><div class="bar"></div><pre class="out" aria-live="polite">Leima Devi
+  LEIMA DEVI 
+  Leima Chanu 
+  Leima Devi </pre></div>
+<p>If you want to keep the result, you have to give it a name, as in <code>name = name.strip()</code>. Forgetting this is a mistake that everybody makes a few times.</p>
+<p>Two methods are used so often that you will soon know them by heart. The method <code>split</code> cuts a text into a list, and <code>join</code> does the opposite and glues a list together with something in between.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">line = <span class="s">"rice,dal,oil"</span>
+items = line.<span class="f">split</span>(<span class="s">","</span>)
+<span class="f">print</span>(items)
+<span class="f">print</span>(<span class="s">" and "</span>.<span class="f">join</span>(items))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['rice', 'dal', 'oil']
+rice and dal and oil</pre></div>
+<h2 id="cleaning-text">Cleaning text</h2>
+<p>Text that people have typed is untidy. There are extra spaces, some words begin with a capital letter and some don't, and there are commas and question marks everywhere. If you want to count words or compare two pieces of text, you first have to bring them into the same form. Usually you do this with several small steps, one after the other.</p>
+
+<figure data-fig="clean"><div class="stage"></div><figcaption>Each row shows the text after one more step. Type your own untidy sentence and see what is left of it.</figcaption></figure>
+<p>In Python these steps can be written one after another with dots, because each method returns a new string and you can call the next method on that.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">text = <span class="s">"  Is this YOUR umbrella?  "</span>
+words = text.<span class="f">strip</span>().<span class="f">lower</span>().<span class="f">replace</span>(<span class="s">"?"</span>, <span class="s">""</span>).<span class="f">split</span>()
+<span class="f">print</span>(words)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['is', 'this', 'your', 'umbrella']</pre></div>
+<p>You have to think about whether each step is right for your problem. If you are looking for the names of people, turning everything into small letters throws away a useful hint. There is no cleaning recipe that is good for everything.</p>
+<h2 id="characters-that-you-can-t-see">Characters that you can't see</h2>
+<p>Some characters don't have a picture. The end of a line is a character too, and in Python you write it as <code>\n</code>. The backslash tells Python that the next letter has a special meaning.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">poem = <span class="s">"one\ntwo\nthree"</span>
+<span class="f">print</span>(poem)
+<span class="f">print</span>(<span class="f">len</span>(<span class="s">"a\nb"</span>))
+<span class="f">print</span>(poem.<span class="f">split</span>(<span class="s">"\n"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">one
+two
+three
+3
+['one', 'two', 'three']</pre></div>
+<p><code>\n</code> is one character, even though you type two, and this is why the length of <code>&quot;a\nb&quot;</code> is 3. When you read a file you will find a <code>\n</code> at the end of every line, and it causes trouble if you forget about it, because <code>&quot;yes\n&quot;</code> and <code>&quot;yes&quot;</code> are not equal. The method <code>strip</code> removes it together with the spaces.</p>
+<h2 id="letters-from-every-language">Letters from every language</h2>
+<p>In <a href="what-a-computer-does.html">chapter 1</a> we said that letters are stored as numbers, with one byte for each letter. A byte can only count up to 255, and that is not nearly enough for all the languages in the world. So today there is one very long table called <dfn id="term-unicode">Unicode</dfn> that gives a number to every character of every script, including Chinese, Devanagari and Meitei Mayek, and to small pictures as well. The usual way to store those numbers in bytes is called <dfn id="term-utf-8">UTF-8</dfn>. It uses one byte for the plain English letters and two, three or four bytes for the others.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> letter <span class="k">in</span> [<span class="s">"a"</span>, <span class="s">"é"</span>, <span class="s">"म"</span>, <span class="s">"你"</span>, <span class="s">"ꯃ"</span>]:
+    data = letter.<span class="f">encode</span>(<span class="s">"utf-8"</span>)
+    <span class="f">print</span>(letter, <span class="f">ord</span>(letter), <span class="f">len</span>(data), <span class="s">"bytes"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">a 97 1 bytes
+é 233 2 bytes
+म 2350 3 bytes
+你 20320 3 bytes
+ꯃ 43971 3 bytes</pre></div>
+<p>The function <code>ord</code> gives you the number of a character in the table, and <code>encode</code> turns text into bytes. You will meet this again in chapter 61, because it is one reason why language models often need more tokens for a sentence in Hindi or Manipuri than for the same sentence in English.</p>
+<p>When you open a file and see rubbish like <code>Ã©</code> where an é should be, somebody has read the bytes with the wrong table. Say <code>encoding=&quot;utf-8&quot;</code> whenever you open a text file and you will avoid nearly all of these problems.</p>
+<h2 id="writing-and-reading-files">Writing and reading files</h2>
+<p>To use a file, you open it, do something with it, and close it again.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">with</span> <span class="f">open</span>(<span class="s">"shopping.txt"</span>, <span class="s">"w"</span>, encoding=<span class="s">"utf-8"</span>) <span class="k">as</span> f:
+    f.<span class="f">write</span>(<span class="s">"rice,2\n"</span>)
+    f.<span class="f">write</span>(<span class="s">"oil,1\n"</span>)
+    f.<span class="f">write</span>(<span class="s">"salt,many\n"</span>)
+
+<span class="k">with</span> <span class="f">open</span>(<span class="s">"shopping.txt"</span>, encoding=<span class="s">"utf-8"</span>) <span class="k">as</span> f:
+    <span class="k">for</span> line <span class="k">in</span> f:
+        <span class="f">print</span>(line.<span class="f">strip</span>().<span class="f">split</span>(<span class="s">","</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['rice', '2']
+['oil', '1']
+['salt', 'many']</pre></div>
+<p>The second argument says what you want to do. The letter <code>&quot;w&quot;</code> means write, and it starts a new file, which also means that an old file with the same name is wiped out. Use <code>&quot;a&quot;</code> if you want to add to the end of a file. If you say nothing, the file is opened for reading.</p>
+<p>The word <code>with</code> makes sure that the file is closed when the lines under it are done, even if there was an error in the middle. An open file can hold text in memory that has not been written to the disk yet, so closing matters. Going through <code>f</code> with a <code>for</code> loop reads one line at a time. This way you can work with a file that is much larger than your memory, since only one line has to fit.</p>
+<p>Two kinds of text file turn up all the time in data work. A <dfn id="term-csv-file">CSV file</dfn> is a table in which the columns are separated by commas, like the shopping list above. A <dfn id="term-json-file">JSON file</dfn> can hold lists and dictionaries inside each other, and it looks almost the same as Python. There are modules for both, so you don't have to take the text apart yourself.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> json
+
+song = {<span class="s">"title"</span>: <span class="s">"Sanaleibak"</span>, <span class="s">"minutes"</span>: <span class="d">4.5</span>, <span class="s">"tags"</span>: [<span class="s">"folk"</span>, <span class="s">"live"</span>]}
+text = json.<span class="f">dumps</span>(song)
+<span class="f">print</span>(text)
+back = json.<span class="f">loads</span>(text)
+<span class="f">print</span>(back[<span class="s">"tags"</span>][<span class="d">0</span>])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">{&quot;title&quot;: &quot;Sanaleibak&quot;, &quot;minutes&quot;: 4.5, &quot;tags&quot;: [&quot;folk&quot;, &quot;live&quot;]}
+folk</pre></div>
+<p>The line <code>import json</code> brings in a <dfn id="term-module">module</dfn>, which is a file of functions that somebody else has written. <code>dumps</code> turns a Python value into JSON text, and <code>loads</code> turns the text back into a value. The s at the end of both names stands for string.</p>
+<h2 id="when-something-goes-wrong">When something goes wrong</h2>
+<p>An error stops the program, unless you say beforehand what should be done about it. The words for this are <code>try</code> and <code>except</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">to_number</span>(text):
+    <span class="k">try</span>:
+        <span class="k">return</span> <span class="f">int</span>(text)
+    <span class="k">except</span> ValueError:
+        <span class="f">print</span>(<span class="s">f"I can't read {text!r} as a number"</span>)
+        <span class="k">return</span> <span class="k">None</span>
+
+<span class="f">print</span>(<span class="f">to_number</span>(<span class="s">"12"</span>))
+<span class="f">print</span>(<span class="f">to_number</span>(<span class="s">"many"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">12
+I can't read 'many' as a number
+None</pre></div>
+<p>Python tries the lines under <code>try</code>. If one of them causes a <code>ValueError</code>, it jumps to the lines under <code>except</code> and then goes on with the rest of the program. If there is no error, the <code>except</code> part is skipped. The <code>!r</code> in the f-string shows the text with its quotation marks, which helps you to notice a stray space.</p>
+<p>Always name the kind of error that you expect. You can write <code>except:</code> without a name, and then it catches everything, including mistakes in your own code that you would like to hear about. A program that hides its errors is worse than one that stops, because it goes on and gives you wrong results without telling you.</p>
+<p>You can also cause an error yourself with <code>raise</code>. This is the right thing to do when a function is given something that makes no sense.</p>
+
+<div class="cell" data-kind="py" data-err="1"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">average</span>(numbers):
+    <span class="k">if</span> <span class="f">len</span>(numbers) == <span class="d">0</span>:
+        <span class="k">raise</span> <span class="f">ValueError</span>(<span class="s">"the average of nothing is not defined"</span>)
+    <span class="k">return</span> <span class="f">sum</span>(numbers) / <span class="f">len</span>(numbers)
+
+<span class="f">print</span>(<span class="f">average</span>([<span class="d">4</span>, <span class="d">8</span>]))
+<span class="f">print</span>(<span class="f">average</span>([]))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">6.0
+Traceback (most recent call last):
+  File &quot;example.py&quot;, line 7, in &lt;module&gt;
+    print(average([]))
+          ~~~~~~~^^^^
+  File &quot;example.py&quot;, line 3, in average
+    raise ValueError(&quot;the average of nothing is not defined&quot;)
+ValueError: the average of nothing is not defined</pre></div>
+<p>You might think it is kinder to return 0 for an empty list. But then the 0 would travel on into other calculations, and someone would find a strange number at the end of the week and have no idea where it came from. An error at the right place, with a message that explains it, saves everybody that search.</p>
+<p>There is a short relative of <code>raise</code> called <code>assert</code>. You write <code>assert something</code>, and the program stops if that something is not true. Programmers use it to write down what they believe at a certain point, for example <code>assert len(prices) == len(names)</code>.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>The file below has one line for each student, and some of the lines are damaged. Read it, collect the marks that can be used in a dictionary, and count how many lines you had to skip.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">with</span> <span class="f">open</span>(<span class="s">"marks.csv"</span>, <span class="s">"w"</span>) <span class="k">as</span> f:
+    f.<span class="f">write</span>(<span class="s">"Sana,71\nLeima,\nTomba,sixty\n\nIbemhal, 88\n"</span>)
+
+marks = {}
+skipped = <span class="d">0</span>
+<span class="c"># your code here</span>
+<span class="f">print</span>(marks, skipped)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">{} 0</pre></div><details><summary>Show one answer</summary><p>The empty line has no comma in it, so <code>split</code> gives a list with one part, and putting it into two names causes a <code>ValueError</code>. The other damaged lines cause a <code>ValueError</code> in <code>int</code>, so one <code>except</code> is enough for all of them.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">marks = {}
+skipped = <span class="d">0</span>
+<span class="k">with</span> <span class="f">open</span>(<span class="s">"marks.csv"</span>) <span class="k">as</span> f:
+    <span class="k">for</span> line <span class="k">in</span> f:
+        <span class="k">try</span>:
+            name, mark = line.<span class="f">strip</span>().<span class="f">split</span>(<span class="s">","</span>)
+            marks[name] = <span class="f">int</span>(mark)
+        <span class="k">except</span> ValueError:
+            skipped += <span class="d">1</span>
+<span class="f">print</span>(marks, skipped)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">{'Sana': 71, 'Ibemhal': 88} 3</pre></div>
+<p>The line with <code>&quot; 88&quot;</code> works, because <code>int</code> doesn't mind spaces around the number.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. After <code>s = &quot;hello&quot;</code> and <code>s.upper()</code>, what is <code>s</code>?</p><ul><li><button type="button" class="opt" data-ok="0"><code>None</code>, because a method was called on it</button><p class="why" hidden>Calling a method does not take the value away. The name <code>s</code> is still on the old string.</p></li><li><button type="button" class="opt" data-ok="1"><code>&quot;hello&quot;</code></button><p class="why" hidden>Yes. The method returned a new string, and since nobody gave it a name, it was lost. You would need <code>s = s.upper()</code>.</p></li><li><button type="button" class="opt" data-ok="0"><code>&quot;HELLO&quot;</code></button><p class="why" hidden>String methods never change the string they are called on. They hand you a new one.</p></li></ul></div><div class="q"><p>2. You read a line from a file and <code>line == &quot;stop&quot;</code> is <code>False</code>, although the line shows the word stop. What is the likely reason?</p><ul><li><button type="button" class="opt" data-ok="1">There is a <code>\n</code> at the end of the line</button><p class="why" hidden>Yes. Lines from a file keep their end-of-line character, so compare <code>line.strip()</code>.</p></li><li><button type="button" class="opt" data-ok="0">The word was stored as numbers in the file</button><p class="why" hidden>It was, but Python has already turned the numbers back into text for you.</p></li><li><button type="button" class="opt" data-ok="0">Files can only be compared with other files</button><p class="why" hidden>What you get from the file is an ordinary string, and you can compare it with any other.</p></li></ul></div><div class="q"><p>3. Why is <code>except ValueError:</code> better than <code>except:</code>?</p><ul><li><button type="button" class="opt" data-ok="0">The program needs less time to run</button><p class="why" hidden>There is no difference in speed that you would notice.</p></li><li><button type="button" class="opt" data-ok="0">A bare <code>except:</code> does not catch a <code>ValueError</code></button><p class="why" hidden>It does catch it, together with everything else, and that is the problem.</p></li><li><button type="button" class="opt" data-ok="1">Other mistakes in the code will still be reported</button><p class="why" hidden>Yes. If you misspelled a name, you want to see the NameError and not have it hidden.</p></li></ul></div><div class="q"><p>4. What happens to an old file when you open it with <code>&quot;w&quot;</code>?</p><ul><li><button type="button" class="opt" data-ok="0">You get an error because the file already exists</button><p class="why" hidden>You don't get any warning. If you do want an error in that case, there is the letter <code>&quot;x&quot;</code>.</p></li><li><button type="button" class="opt" data-ok="0">Your new text is added at the end</button><p class="why" hidden>That is what <code>&quot;a&quot;</code> does, which is short for append.</p></li><li><button type="button" class="opt" data-ok="1">Its contents are wiped out</button><p class="why" hidden>Yes. Use <code>&quot;a&quot;</code> when you want to keep the old text and add to the end.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="classes.html"><span>Next chapter</span><b>Classes and objects</b></a><a class="prev" href="collections.html">Previous: Lists, dictionaries, sets and tuples</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/text-files-errors.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
