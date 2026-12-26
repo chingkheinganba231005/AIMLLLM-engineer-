@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Making decisions and repeating work | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="decisions-and-loops">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">3</span>Making decisions and repeating work</h1>
+<p class="needs">Read first: <a href="first-python.html">Your first Python</a></p>
+<p>The programs in the last chapter always did the same thing. They started at the top, ran every line once, and stopped at the bottom. Two things are still missing. We would like a program to do different things in different situations, and we would like it to repeat a piece of work without us writing the lines again and again. Once you have both of these, you can write any program at all. Everything that comes later only makes it easier to write or faster to run.</p>
+<h2 id="questions-with-a-yes-or-no-answer">Questions with a yes or no answer</h2>
+<p>A computer makes a decision by asking a question that can only be answered with yes or no. In Python, yes is <code>True</code> and no is <code>False</code>, and those are the bool values from the last chapter. You get them by comparing things.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">age = <span class="d">17</span>
+<span class="f">print</span>(age &gt; <span class="d">12</span>)
+<span class="f">print</span>(age &gt;= <span class="d">18</span>)
+<span class="f">print</span>(age == <span class="d">17</span>)
+<span class="f">print</span>(age != <span class="d">17</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">True
+False
+True
+False</pre></div>
+<p>Most of these signs look like the ones from school. The sign <code>&gt;=</code> means &quot;greater than or equal to&quot;. The sign <code>!=</code> means &quot;not equal to&quot;. The one to be careful with is <code>==</code>, which asks whether two things are equal. It needs two equals signs because a single one already has another job, which is giving a name to a value. Everyone mixes them up now and then.</p>
+<p>You can also join questions together with the words <code>and</code>, <code>or</code> and <code>not</code>. With <code>and</code>, the answer is <code>True</code> only when both sides are true. With <code>or</code>, one true side is enough. The word <code>not</code> turns the answer around.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">height = <span class="d">150</span>
+with_parent = <span class="k">True</span>
+<span class="f">print</span>(height &gt; <span class="d">140</span> <span class="k">and</span> with_parent)
+<span class="f">print</span>(height &gt; <span class="d">160</span> <span class="k">or</span> with_parent)
+<span class="f">print</span>(<span class="k">not</span> with_parent)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">True
+True
+False</pre></div>
+<h2 id="doing-something-only-sometimes">Doing something only sometimes</h2>
+<p>To act on the answer to a question, you use <code>if</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">temperature = <span class="d">31</span>
+<span class="k">if</span> temperature &gt; <span class="d">28</span>:
+    <span class="f">print</span>(<span class="s">"Turn on the fan"</span>)
+    <span class="f">print</span>(<span class="s">"Drink some water"</span>)
+<span class="f">print</span>(<span class="s">"Have a nice day"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Turn on the fan
+Drink some water
+Have a nice day</pre></div>
+<p>Look at the shape of this program. The line with <code>if</code> ends in a colon, and the two lines after it start with four spaces. Those spaces are how Python knows which lines belong to the <code>if</code>. The two lines run only when the answer is <code>True</code>. The last line has no spaces in front of it, so it doesn't belong to the <code>if</code>, and it always runs. Change the temperature to 20 and run it again to see this.</p>
+<p>Many languages use brackets to mark which lines belong together, and in those languages the spaces are only there to look tidy. In Python the spaces are part of the meaning, so if you get them wrong, the program will do something else or it won't run.</p>
+<p>Often there is something to do in the other case as well, and for that there is <code>else</code>. When there are more than two cases, you can put <code>elif</code> between them, which is short for &quot;else if&quot;.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">marks = <span class="d">72</span>
+<span class="k">if</span> marks &gt;= <span class="d">80</span>:
+    grade = <span class="s">"A"</span>
+<span class="k">elif</span> marks &gt;= <span class="d">60</span>:
+    grade = <span class="s">"B"</span>
+<span class="k">elif</span> marks &gt;= <span class="d">40</span>:
+    grade = <span class="s">"C"</span>
+<span class="k">else</span>:
+    grade = <span class="s">"F"</span>
+<span class="f">print</span>(grade)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">B</pre></div>
+<p>Python goes down the list and stops at the first question whose answer is <code>True</code>. It runs the lines under that question and skips all the rest. This means that the order matters. A student with 90 marks also has more than 60 marks and more than 40 marks, but the first question already caught them, so Python never asks the others.</p>
+
+<figure data-fig="grades"><div class="stage"></div><figcaption>Move the slider and follow the path that Python takes. It leaves the list at the first question that is true.</figcaption></figure>
+<p>What would happen if we asked about 40 first? Then everybody with 40 marks or more would get a C, and nobody would ever get an A or a B. Python would not complain, because there is nothing wrong with the program as far as Python can see. Mistakes like this one, where the program runs well and gives a wrong answer, are harder to find than the ones that produce an error message.</p>
+<h2 id="repeating-while-something-is-true">Repeating while something is true</h2>
+<p>Suppose you put 1000 dollars in a bank that pays 5 percent every year, and you would like to know how many years it takes until the money has doubled. You could write one line for each year, but you don't know how many lines you need. A <dfn id="term-loop">loop</dfn> solves this. It is a piece of a program that runs again and again.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln">money = <span class="d">1000</span></span><span class="ln">years = <span class="d">0</span></span><span class="ln"><span class="k">while</span> money &lt; <span class="d">1300</span>:</span><span class="ln">    money = money * <span class="d">1.05</span></span><span class="ln">    years = years + <span class="d">1</span></span><span class="ln"><span class="f">print</span>(years)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[2,[["",[["money","1000"]]]],0],[3,[["",[["money","1000"],["years","0"]]]],0],[4,[["",[["money","1000"],["years","0"]]]],0],[5,[["",[["money","1050.0"],["years","0"]]]],0],[3,[["",[["money","1050.0"],["years","1"]]]],0],[4,[["",[["money","1050.0"],["years","1"]]]],0],[5,[["",[["money","1102.5"],["years","1"]]]],0],[3,[["",[["money","1102.5"],["years","2"]]]],0],[4,[["",[["money","1102.5"],["years","2"]]]],0],[5,[["",[["money","1157.625"],["years","2"]]]],0],[3,[["",[["money","1157.625"],["years","3"]]]],0],[4,[["",[["money","1157.625"],["years","3"]]]],0],[5,[["",[["money","1215.5062500000001"],["years","3"]]]],0],[3,[["",[["money","1215.5062500000001"],["years","4"]]]],0],[4,[["",[["money","1215.5062500000001"],["years","4"]]]],0],[5,[["",[["money","1276.2815625000003"],["years","4"]]]],0],[3,[["",[["money","1276.2815625000003"],["years","5"]]]],0],[4,[["",[["money","1276.2815625000003"],["years","5"]]]],0],[5,[["",[["money","1340.0956406250004"],["years","5"]]]],0],[3,[["",[["money","1340.0956406250004"],["years","6"]]]],0],[6,[["",[["money","1340.0956406250004"],["years","6"]]]],0],[0,[["",[["money","1340.0956406250004"],["years","6"]]]],2]],"out":"6\n"}</script></div>
+<p>The word <code>while</code> works like an <code>if</code> that goes back to the question when it is done. Python asks whether the money is less than 1300. If the answer is yes, it runs the lines that belong to the loop and then goes back up and asks again. Once the answer is no, it leaves the loop and carries on below. I used 1300 in the box above so that there are not too many steps to press through. In the box below you can put in 2000 and find the real answer.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">money = <span class="d">1000</span>
+years = <span class="d">0</span>
+<span class="k">while</span> money &lt; <span class="d">2000</span>:
+    money = money * <span class="d">1.05</span>
+    years = years + <span class="d">1</span>
+<span class="f">print</span>(<span class="s">f"After {years} years there is {money:.2f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">After 15 years there is 2078.93</pre></div>
+<p>Something inside the loop has to change, or else the answer to the question will stay the same for ever. If you forget the line that makes the money grow, the program goes round and round without an end. This is called an infinite loop, and every programmer writes one sooner or later. When it happens on this page, press the Stop button. When it happens on your own computer, hold down the Ctrl key and press C.</p>
+<h2 id="going-through-things-one-by-one">Going through things one by one</h2>
+<p>Very often you want to do the same thing for every item in a row of items, or you want to do something a certain number of times. For this there is the <code>for</code> loop, and in practice you will use it far more than <code>while</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> day <span class="k">in</span> [<span class="s">"Monday"</span>, <span class="s">"Tuesday"</span>, <span class="s">"Wednesday"</span>]:
+    <span class="f">print</span>(<span class="s">f"On {day} I will study"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">On Monday I will study
+On Tuesday I will study
+On Wednesday I will study</pre></div>
+<p>The square brackets hold a <dfn id="term-list">list</dfn>, which is several values kept together in order. We will look at lists properly in chapter 5. The loop takes the first value out of the list, gives it the name <code>day</code>, and runs the line below. Then it does the same with the second value, and then with the third. When the list is finished, so is the loop.</p>
+<p>If you want to count, there is a function called <code>range</code> that gives you the numbers one at a time.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="d">5</span>):
+    <span class="f">print</span>(i)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">0
+1
+2
+3
+4</pre></div>
+<p>This prints five numbers, but they are 0, 1, 2, 3 and 4. The counting starts at 0, and it stops just before the number you wrote. This feels odd at first. There is a good reason behind it that you will see when we get to positions in a list, and after a few weeks you won't notice it any more. You can also give <code>range</code> a place to start and a step. <code>range(2, 10, 2)</code> gives 2, 4, 6 and 8, and again the last number, 10, is left out.</p>
+<h2 id="collecting-an-answer-as-you-go">Collecting an answer as you go</h2>
+<p>There is one pattern that you will see in almost every program in this book. Before the loop you make a variable for the answer. Inside the loop you update it a little for each item. After the loop, the answer is ready.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln">total = <span class="d">0</span></span><span class="ln"><span class="k">for</span> n <span class="k">in</span> [<span class="d">4</span>, <span class="d">7</span>, <span class="d">1</span>]:</span><span class="ln">    total = total + n</span><span class="ln"><span class="f">print</span>(total)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[2,[["",[["total","0"]]]],0],[3,[["",[["total","0"],["n","4"]]]],0],[2,[["",[["total","4"],["n","4"]]]],0],[3,[["",[["total","4"],["n","7"]]]],0],[2,[["",[["total","11"],["n","7"]]]],0],[3,[["",[["total","11"],["n","1"]]]],0],[2,[["",[["total","12"],["n","1"]]]],0],[4,[["",[["total","12"],["n","1"]]]],0],[0,[["",[["total","12"],["n","1"]]]],3]],"out":"12\n"}</script></div>
+<p>Step through this one slowly and watch how <code>total</code> grows. People do the same thing when they add up a shopping bill in their head. They keep one number in mind, and each new price changes it. Later on, when we train a neural network, the total error of the network on a pile of examples will be collected in the same way.</p>
+<p>Because <code>total = total + n</code> is written so often, there is a shorter form, <code>total += n</code>. The two mean the same. There is also <code>-=</code>, <code>*=</code> and <code>/=</code>.</p>
+<p>The pattern works for other questions too. To find the largest number in a list, keep the largest one that you have seen so far, and replace it whenever you meet a larger one. To count how many numbers are even, start at zero and add one every time you find an even number.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">numbers = [<span class="d">12</span>, <span class="d">5</span>, <span class="d">8</span>, <span class="d">31</span>, <span class="d">9</span>, <span class="d">20</span>]
+largest = numbers[<span class="d">0</span>]
+even = <span class="d">0</span>
+<span class="k">for</span> n <span class="k">in</span> numbers:
+    <span class="k">if</span> n &gt; largest:
+        largest = n
+    <span class="k">if</span> n % <span class="d">2</span> == <span class="d">0</span>:
+        even += <span class="d">1</span>
+<span class="f">print</span>(<span class="s">f"The largest is {largest}, and {even} of them are even"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">The largest is 31, and 3 of them are even</pre></div>
+<p>Here the <code>if</code> lines are inside the loop, so they are pushed in by four spaces, and the lines that belong to an <code>if</code> are pushed in by eight. You can put loops inside loops as well. The inner loop then runs from start to finish every time the outer loop takes one step.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> row <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">4</span>):
+    line = <span class="s">""</span>
+    <span class="k">for</span> column <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">6</span>):
+        line += <span class="s">f"{row * column:4}"</span>
+    <span class="f">print</span>(line)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">   1   2   3   4   5
+   2   4   6   8  10
+   3   6   9  12  15</pre></div>
+<p>The outer loop runs three times, the inner loop runs five times for each of those, and so the line in the middle runs fifteen times. Keep this multiplication in mind. When a program is slow, a loop inside a loop is one of the first things to look for, and we will come back to it in chapter 12.</p>
+<h2 id="leaving-early-or-skipping-one">Leaving early, or skipping one</h2>
+<p>Sometimes you find what you were looking for before the loop is over, and there is no point in going on. The word <code>break</code> leaves the loop at once. The word <code>continue</code> skips the rest of this round and goes on with the next item.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> n <span class="k">in</span> <span class="f">range</span>(<span class="d">20</span>, <span class="d">40</span>):
+    <span class="k">if</span> n % <span class="d">2</span> == <span class="d">0</span>:
+        <span class="k">continue</span>
+    <span class="k">if</span> n % <span class="d">7</span> == <span class="d">0</span>:
+        <span class="f">print</span>(<span class="s">f"The first odd number that 7 divides is {n}"</span>)
+        <span class="k">break</span></code></pre><div class="bar"></div><pre class="out" aria-live="polite">The first odd number that 7 divides is 21</pre></div>
+<p>Use both of them with some care, because a loop with many ways out is hard to follow. When you can write the same thing with a plain <code>if</code>, the plain version is usually better for the reader.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>There is an old game for children. You count upwards from 1, but for every number that can be divided by 3 you say &quot;ping&quot;, for every number that can be divided by 5 you say &quot;pong&quot;, and for a number that can be divided by both you say &quot;ping pong&quot;. Write a program that plays the game up to 20. This is a common first question in job interviews, and what catches people out is the order of the questions.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> n <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">21</span>):
+    <span class="f">print</span>(n)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20</pre></div><details><summary>Show one answer</summary><p>Ask about &quot;both&quot; first. If you ask about 3 first, then 15 is caught by that question and never gets as far as the one about both.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">for</span> n <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">21</span>):
+    <span class="k">if</span> n % <span class="d">3</span> == <span class="d">0</span> <span class="k">and</span> n % <span class="d">5</span> == <span class="d">0</span>:
+        <span class="f">print</span>(<span class="s">"ping pong"</span>)
+    <span class="k">elif</span> n % <span class="d">3</span> == <span class="d">0</span>:
+        <span class="f">print</span>(<span class="s">"ping"</span>)
+    <span class="k">elif</span> n % <span class="d">5</span> == <span class="d">0</span>:
+        <span class="f">print</span>(<span class="s">"pong"</span>)
+    <span class="k">else</span>:
+        <span class="f">print</span>(n)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1
+2
+ping
+4
+pong
+ping
+7
+8
+ping
+pong
+11
+ping
+13
+14
+ping pong
+16
+17
+ping
+19
+pong</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. How many times does the loop <code>for i in range(3, 7)</code> run?</p><ul><li><button type="button" class="opt" data-ok="1">Four times</button><p class="why" hidden>Yes. It gives 3, 4, 5 and 6. The last number is always left out.</p></li><li><button type="button" class="opt" data-ok="0">Seven times</button><p class="why" hidden>The 7 is where the counting stops. The counting starts at 3.</p></li><li><button type="button" class="opt" data-ok="0">Five times</button><p class="why" hidden>That would be so if 7 were included, but <code>range</code> stops just before the second number.</p></li></ul></div><div class="q"><p>2. <code>x</code> is 50. The program asks <code>if x &gt; 10</code>, then <code>elif x &gt; 40</code>, then <code>else</code>. Which part runs?</p><ul><li><button type="button" class="opt" data-ok="1">Only the part under <code>x &gt; 10</code></button><p class="why" hidden>Yes. Python stops at the first question that is true, and 50 is greater than 10.</p></li><li><button type="button" class="opt" data-ok="0">Only the part under <code>x &gt; 40</code></button><p class="why" hidden>That question is true as well, but Python never gets to it, because the first question was already true.</p></li><li><button type="button" class="opt" data-ok="0">The parts under both questions</button><p class="why" hidden>An <code>elif</code> is only looked at when everything above it was false. To run both parts you would need two separate <code>if</code> lines.</p></li></ul></div><div class="q"><p>3. A <code>while</code> loop never ends. What is the most likely reason?</p><ul><li><button type="button" class="opt" data-ok="0">The loop has too many lines inside it</button><p class="why" hidden>The number of lines makes each round slower. It does not stop the loop from ending.</p></li><li><button type="button" class="opt" data-ok="0">The question was already false at the start</button><p class="why" hidden>Then the loop would not run at all. It would be skipped.</p></li><li><button type="button" class="opt" data-ok="1">Nothing inside the loop changes the answer to its question</button><p class="why" hidden>Yes. If the question gives the same answer every time, the loop has no reason to stop.</p></li></ul></div><div class="q"><p>4. What is <code>total</code> after this? <code>total = 1</code>, then <code>for n in [2, 3, 4]:</code> with <code>total = total * n</code> inside it</p><ul><li><button type="button" class="opt" data-ok="0">9</button><p class="why" hidden>That is the sum of the three numbers. The line inside the loop multiplies.</p></li><li><button type="button" class="opt" data-ok="1">24</button><p class="why" hidden>Yes. It goes 1, 2, 6, 24. When you multiply, you start from 1, because multiplying by 0 would keep the answer at 0.</p></li><li><button type="button" class="opt" data-ok="0">4</button><p class="why" hidden>That would be the answer if every round started again from 1. The variable keeps its value from one round to the next.</p></li></ul></div><div class="q"><p>5. What is the difference between <code>=</code> and <code>==</code>?</p><ul><li><button type="button" class="opt" data-ok="0"><code>==</code> compares numbers and <code>=</code> compares pieces of text</button><p class="why" hidden><code>==</code> compares any two values, numbers or text. A single <code>=</code> never compares anything.</p></li><li><button type="button" class="opt" data-ok="0">They mean the same, but <code>==</code> is needed inside loops</button><p class="why" hidden>They are different everywhere. In an <code>if</code> or a <code>while</code> you nearly always want the question, <code>==</code>.</p></li><li><button type="button" class="opt" data-ok="1"><code>=</code> gives a name to a value, and <code>==</code> asks whether two values are equal</button><p class="why" hidden>Yes. One is an instruction and the other is a question with a True or False answer.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Functions</b></div><a class="prev" href="first-python.html">Previous: Your first Python</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/decisions-and-loops.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
