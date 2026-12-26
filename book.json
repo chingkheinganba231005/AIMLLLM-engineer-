@@ -1,7 +1,7 @@
 {
   "title": "AI and machine learning engineering, starting from zero",
   "repo": "chingkheinganba231005/AIMLLLM-engineer-",
-  "site": "https://chingkheinganba231005.github.io/AIMLLLM-engineer-/",
+  "site": "https://chingkheinganba231005.github.io/AIMLLLM-engineer-/docs/",
   "about": "A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.",
   "intro": "This book begins with what a computer does when it runs a program, and it ends with training and serving large language models on many GPUs. You don't need to know any programming or any maths before you open it. What you do need is to read it in order, because every chapter is built on the ones before it.\n\nTake your time with it. Most pages have code that you can change and run inside the page, and most figures move when you touch them, so please play with them before you read on. At the end of each chapter there are a few questions. If you get one wrong, the answer tells you why, and it is usually a sign that one part of the chapter deserves a second reading.",
   "figure": "Move any blue point with your finger or mouse. The amber line keeps looking for the place where the red gaps are smallest, and that small search is what most of machine learning is made of.",

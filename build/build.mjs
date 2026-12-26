@@ -172,10 +172,14 @@ function buildChapter(c) {
 function buildHome() {
   const first = chapters.find(c => c.ready);
   const parts = book.parts.map((p, i) => `<section class="part"><h2>Part ${i + 1}. ${esc(p.title)}</h2><p>${esc(p.about)}</p><ul class="toc">${chapters.filter(c => c.part === i).map(c => (c.ready ? `<li data-slug="${c.slug}" data-n="${c.n}"><span class="n">${c.n}</span><a href="${c.slug}.html">${esc(c.title)}</a></li>` : `<li class="soon"><span class="n">${c.n}</span><span>${esc(c.title)}</span></li>`)).join('')}</ul></section>`).join('\n');
-  write(at('docs/index.html'), shell({
+  const home = shell({
     title: book.title, cls: 'home', scripts: ['home'],
     body: `<main>\n<h1>${esc(book.title)}</h1>\n${md.render(book.intro)}\n<figure data-fig="home"><div class="stage"></div><figcaption>${esc(book.figure)}</figcaption></figure>\n${first ? `<p class="start"><a href="${first.slug}.html">Start with chapter ${first.n}</a></p>` : ''}\n${parts}\n<p style="margin-top:3rem"><a href="terms.html">Index of terms</a></p>\n</main>`,
-  }));
+  });
+  write(at('docs/index.html'), home);
+  // GitHub Pages serves the top folder of the repository, so the contents page lives there too.
+  write(at('index.html'), home.replace('<head>', '<head><base href="docs/">'));
+  write(at('.nojekyll'), '');
   const seen = new Map();
   for (const c of chapters.filter(c => c.ready)) for (const [t, id] of JSON.parse(read(at('build/terms', c.slug + '.json')))) if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), [t, c, id]);
   const list = [...seen.values()].sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()));

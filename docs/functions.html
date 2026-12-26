@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Functions | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="functions">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">4</span>Functions</h1>
+<p class="needs">Read first: <a href="decisions-and-loops.html">Making decisions and repeating work</a></p>
+<p>When somebody in your family asks you to make tea, they say &quot;please make tea&quot;. They don't tell you to fill the pot, light the stove, wait for the water and add the leaves, because you learned those steps once and now the whole job has a short name. If two people want tea at different times of the day, the same few words are enough each time.</p>
+<p>Functions do this for programs. You write down the steps once and give them a name, and after that you only need to use the name. You have already been using functions that other people wrote, such as <code>print</code>, <code>type</code> and <code>range</code>. In this chapter you will write your own.</p>
+<h2 id="writing-one">Writing one</h2>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">greet</span>(name):
+    <span class="f">print</span>(<span class="s">f"Good morning, {name}"</span>)
+    <span class="f">print</span>(<span class="s">"Did you sleep well?"</span>)
+
+<span class="f">greet</span>(<span class="s">"Leima"</span>)
+<span class="f">greet</span>(<span class="s">"Tomba"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Good morning, Leima
+Did you sleep well?
+Good morning, Tomba
+Did you sleep well?</pre></div>
+<p>The word <code>def</code> is short for &quot;define&quot;. After it comes the name of the function, and then a pair of brackets with the names of the things that the function needs to be told. Such a name is called a <dfn id="term-parameter">parameter</dfn>. The lines that are pushed in by four spaces are the work itself.</p>
+<p>When Python reads the <code>def</code> part, it doesn't do the work yet. It only learns what <code>greet</code> means. The work happens when you write <code>greet(&quot;Leima&quot;)</code>, and we say that you <dfn id="term-call">call</dfn> the function. The value that you hand over in the brackets, here <code>&quot;Leima&quot;</code>, is called an <dfn id="term-argument">argument</dfn>. While the function runs, the parameter <code>name</code> is a label on that value. The second call runs the same lines again with a different value.</p>
+<h2 id="handing-back-an-answer">Handing back an answer</h2>
+<p>Showing something on the screen is not always what you want. Most functions work something out and hand the answer back to whoever asked for it. The word for this is <code>return</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">fare</span>(km):
+    cost = <span class="d">29</span>
+    <span class="k">if</span> km &gt; <span class="d">2</span>:
+        cost = cost + (km - <span class="d">2</span>) * <span class="d">10.5</span>
+    <span class="k">return</span> cost
+
+going = <span class="f">fare</span>(<span class="d">6</span>)
+coming = <span class="f">fare</span>(<span class="d">9</span>)
+<span class="f">print</span>(<span class="s">f"Both trips together cost {going + coming:.2f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Both trips together cost 173.50</pre></div>
+<p>This function works out the price of a taxi ride. The first two kilometres cost 29 dollars, and every kilometre after that costs 10.50. The call <code>fare(6)</code> is replaced by the number that comes back, so <code>going</code> becomes 71.0, and you can carry on calculating with it.</p>
+
+<figure data-fig="machine"><div class="stage"></div><figcaption>A function is like a small machine. A value goes in on the left, the work is done where you can't see it, and an answer comes out on the right.</figcaption></figure>
+<p>People who are new to programming often mix up <code>print</code> and <code>return</code>, so let us be careful here. <code>print</code> puts text on the screen for a person to read, and the program itself gets nothing from it. <code>return</code> hands a value back to the program, and nothing appears on the screen. If <code>fare</code> printed the cost and did not return it, you could see both prices, but you could not add them. A function that has no <code>return</code> line hands back a special value called <code>None</code>, which is Python's way of saying &quot;nothing&quot;.</p>
+<p>As soon as Python reaches a <code>return</code>, the function is over, even when there are more lines below. You can use this to deal with special cases early and get them out of the way.</p>
+<h2 id="what-happens-inside-stays-inside">What happens inside stays inside</h2>
+<p>When a function runs, it gets a sheet of scrap paper of its own for its names. When it is done, the paper is thrown away. Step through this program and watch the names appear and disappear.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln"><span class="k">def</span> <span class="f">add_tax</span>(price):</span><span class="ln">    total = price * <span class="d">1.1</span></span><span class="ln">    <span class="k">return</span> total</span><span class="ln"> </span><span class="ln">total = <span class="d">500</span></span><span class="ln">paid = <span class="f">add_tax</span>(<span class="d">200</span>)</span><span class="ln"><span class="f">print</span>(total, paid)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[5,[["",[]]],0],[6,[["",[["total","500"]]]],0],[2,[["",[["total","500"]]],["add_tax",[["price","200"]]]],0],[3,[["",[["total","500"]]],["add_tax",[["price","200"],["total","220.00000000000003"]]]],0],[3,[["",[["total","500"]]],["add_tax",[["price","200"],["total","220.00000000000003"]]]],0,"220.00000000000003"],[7,[["",[["total","500"],["paid","220.00000000000003"]]]],0],[0,[["",[["total","500"],["paid","220.00000000000003"]]]],23]],"out":"500 220.00000000000003\n"}</script></div>
+<p>There are two different variables called <code>total</code> here. One belongs to the main program, and the other one lives on the scrap paper of <code>add_tax</code>. Setting the inner one to 220 did not touch the outer one, which is still 500 at the end. A name that lives inside a function is called a <dfn id="term-local-variable">local variable</dfn>.</p>
+<p>At first this may look like a trap, but it is a great help. It means that you can write a function without knowing which names the rest of the program uses, and you can use somebody else's function without checking the names in it. A function can look at names from outside when it has none of its own with that spelling, but it is better not to depend on this. If a function needs something, pass it in as an argument, so that everybody can see what the function depends on.</p>
+<h2 id="functions-that-use-other-functions">Functions that use other functions</h2>
+<p>A function may call another function. Python then puts the first one on hold, does the second one, and comes back to the place where it left off.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln"><span class="k">def</span> <span class="f">square</span>(x):</span><span class="ln">    <span class="k">return</span> x * x</span><span class="ln"> </span><span class="ln"><span class="k">def</span> <span class="f">distance</span>(a, b):</span><span class="ln">    across = <span class="f">square</span>(a)</span><span class="ln">    up = <span class="f">square</span>(b)</span><span class="ln">    <span class="k">return</span> (across + up) ** <span class="d">0.5</span></span><span class="ln"> </span><span class="ln"><span class="f">print</span>(<span class="f">distance</span>(<span class="d">3</span>, <span class="d">4</span>))</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[4,[["",[]]],0],[9,[["",[]]],0],[5,[["",[]],["distance",[["a","3"],["b","4"]]]],0],[2,[["",[]],["distance",[["a","3"],["b","4"]]],["square",[["x","3"]]]],0],[2,[["",[]],["distance",[["a","3"],["b","4"]]],["square",[["x","3"]]]],0,"9"],[6,[["",[]],["distance",[["a","3"],["b","4"],["across","9"]]]],0],[2,[["",[]],["distance",[["a","3"],["b","4"],["across","9"]]],["square",[["x","4"]]]],0],[2,[["",[]],["distance",[["a","3"],["b","4"],["across","9"]]],["square",[["x","4"]]]],0,"16"],[7,[["",[]],["distance",[["a","3"],["b","4"],["across","9"],["up","16"]]]],0],[7,[["",[]],["distance",[["a","3"],["b","4"],["across","9"],["up","16"]]]],0,"5.0"],[0,[["",[]]],4]],"out":"5.0\n"}</script></div>
+<p>While <code>square</code> is running, <code>distance</code> is waiting with its half-finished work. If <code>square</code> called a third function, then two would be waiting. Python keeps track of who is waiting for whom with a list that is called the <dfn id="term-call-stack">call stack</dfn>. It works like a pile of plates. Each new call puts a plate on top, and only the top one is being worked on. When you see a long error message with many &quot;File ... line ...&quot; parts, you are looking at this pile at the moment the program broke. The last part is the place where it broke, and the parts above it show how the program got there.</p>
+<h2 id="making-functions-pleasant-to-use">Making functions pleasant to use</h2>
+<p>A parameter can have a value that is used when the caller doesn't give one.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">power</span>(base, exponent=<span class="d">2</span>):
+    <span class="k">return</span> base ** exponent
+
+<span class="f">print</span>(<span class="f">power</span>(<span class="d">5</span>))
+<span class="f">print</span>(<span class="f">power</span>(<span class="d">5</span>, <span class="d">3</span>))
+<span class="f">print</span>(<span class="f">power</span>(exponent=<span class="d">4</span>, base=<span class="d">2</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">25
+125
+16</pre></div>
+<p>The last line shows another thing you can do. If you write the names of the parameters in the call, the order no longer matters, and the reader can see what each number is for. A call like <code>train(model, 0.001, 32, 10)</code> tells the reader very little, while <code>train(model, learning_rate=0.001, batch_size=32, epochs=10)</code> can be read without looking anything up. In machine learning code you will see the second style nearly everywhere.</p>
+<p>A function can also hand back several values at once, separated by commas, and the caller can give each of them a name.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">smallest_and_largest</span>(numbers):
+    <span class="s">"""Return the smallest and the largest number in a list."""</span>
+    small = big = numbers[<span class="d">0</span>]
+    <span class="k">for</span> n <span class="k">in</span> numbers:
+        <span class="k">if</span> n &lt; small:
+            small = n
+        <span class="k">if</span> n &gt; big:
+            big = n
+    <span class="k">return</span> small, big
+
+low, high = <span class="f">smallest_and_largest</span>([<span class="d">31</span>, <span class="d">28</span>, <span class="d">35</span>, <span class="d">26</span>, <span class="d">33</span>])
+<span class="f">print</span>(low, high)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">26 35</pre></div>
+<p>The text in triple quotation marks under the <code>def</code> line is a <dfn id="term-docstring">docstring</dfn>. It says what the function is for. Tools can read it, and <code>help(smallest_and_largest)</code> will show it to you.</p>
+<h2 id="a-function-is-a-value-too">A function is a value too</h2>
+<p>You can put a label on a number or on a piece of text, and you can also put one on a function. If you leave out the brackets, you are talking about the function itself and you are not calling it.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">double</span>(x):
+    <span class="k">return</span> <span class="d">2</span> * x
+
+<span class="k">def</span> <span class="f">twice</span>(work, value):
+    <span class="k">return</span> <span class="f">work</span>(<span class="f">work</span>(value))
+
+<span class="f">print</span>(<span class="f">twice</span>(double, <span class="d">5</span>))
+<span class="f">print</span>(<span class="f">twice</span>(<span class="k">lambda</span> x: x + <span class="d">100</span>, <span class="d">5</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">20
+205</pre></div>
+<p>The function <code>twice</code> receives another function under the name <code>work</code> and uses it two times. In the last line I did not bother to give a name to the function I handed over. A <code>lambda</code> is a very short function without a name. The part before the colon is the parameter, and the part after it is what gets returned.</p>
+<p>You may not see the use of this yet. It becomes very natural later on. When you train a model, you hand the training program a function that measures how wrong the model is, and the training program calls it thousands of times without knowing anything about what is inside.</p>
+<h2 id="how-to-cut-a-program-into-functions">How to cut a program into functions</h2>
+<p>There is no fixed rule, but some advice has worked well for many people. Give each function one job, and give it a name that says what the job is. If you have trouble finding a name without the word &quot;and&quot; in it, the function is probably doing two jobs. When you catch yourself copying lines from one place to another, turn them into a function, because one day you will find a mistake in those lines, and you will only want to mend it once. And try to keep functions short enough that you can see the whole of one on your screen.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A number is called prime if it is greater than 1 and nothing divides it except 1 and itself. Write a function <code>is_prime(n)</code> that returns <code>True</code> or <code>False</code>, and then use it to print all the primes below 30.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">is_prime</span>(n):
+    <span class="c"># your code here</span>
+    <span class="k">return</span> <span class="k">False</span>
+
+<span class="k">for</span> n <span class="k">in</span> <span class="f">range</span>(<span class="d">30</span>):
+    <span class="k">if</span> <span class="f">is_prime</span>(n):
+        <span class="f">print</span>(n)</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><p>As soon as we find something that divides <code>n</code>, we know the answer and can return at once. If the loop ends without finding anything, <code>n</code> is prime.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">is_prime</span>(n):
+    <span class="k">if</span> n &lt; <span class="d">2</span>:
+        <span class="k">return</span> <span class="k">False</span>
+    <span class="k">for</span> d <span class="k">in</span> <span class="f">range</span>(<span class="d">2</span>, n):
+        <span class="k">if</span> n % d == <span class="d">0</span>:
+            <span class="k">return</span> <span class="k">False</span>
+    <span class="k">return</span> <span class="k">True</span>
+
+<span class="f">print</span>([n <span class="k">for</span> n <span class="k">in</span> <span class="f">range</span>(<span class="d">30</span>) <span class="k">if</span> <span class="f">is_prime</span>(n)])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]</pre></div>
+<p>The last line uses a short way of building a list that you will meet in chapter 8.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. A function prints its answer but has no <code>return</code>. You write <code>x = that_function()</code>. What is <code>x</code>?</p><ul><li><button type="button" class="opt" data-ok="0">An empty piece of text</button><p class="why" hidden>A function without a <code>return</code> gives back <code>None</code>, which is a special value of its own and not a piece of text.</p></li><li><button type="button" class="opt" data-ok="0">The answer that was printed</button><p class="why" hidden>Printing only puts text on the screen. To get the value into <code>x</code>, the function has to return it.</p></li><li><button type="button" class="opt" data-ok="1"><code>None</code></button><p class="why" hidden>Yes. The answer was shown on the screen, but nothing was handed back to the program.</p></li></ul></div><div class="q"><p>2. When does the code inside a <code>def</code> run?</p><ul><li><button type="button" class="opt" data-ok="0">At the end of the program</button><p class="why" hidden>It runs when you call it, and that can be anywhere, many times or never.</p></li><li><button type="button" class="opt" data-ok="0">Once, when Python reads the <code>def</code> lines</button><p class="why" hidden>At that point Python only remembers the steps. It carries them out when you call the function.</p></li><li><button type="button" class="opt" data-ok="1">Each time the function is called</button><p class="why" hidden>Yes. The <code>def</code> lines only teach Python what the name means.</p></li></ul></div><div class="q"><p>3. The main program has <code>n = 5</code>. A function sets its own <code>n = 9</code> and returns. What is <code>n</code> in the main program now?</p><ul><li><button type="button" class="opt" data-ok="1">5</button><p class="why" hidden>Yes. The function has its own scrap paper for names, and it was thrown away when the function ended.</p></li><li><button type="button" class="opt" data-ok="0"><code>None</code>, because the function has ended</button><p class="why" hidden>The local <code>n</code> is gone, but the one in the main program was never touched.</p></li><li><button type="button" class="opt" data-ok="0">9</button><p class="why" hidden>The <code>n</code> inside the function is a different variable that happens to have the same name.</p></li></ul></div><div class="q"><p>4. What is the difference between <code>f</code> and <code>f()</code>?</p><ul><li><button type="button" class="opt" data-ok="1"><code>f</code> is the function itself, and <code>f()</code> calls it and gives you what it returns</button><p class="why" hidden>Yes. Without the brackets you can hand the function to somebody else to use.</p></li><li><button type="button" class="opt" data-ok="0"><code>f</code> runs the function without printing, and <code>f()</code> runs it and prints</button><p class="why" hidden>Whether anything is printed depends on the code inside. Without brackets the function does not run at all.</p></li><li><button type="button" class="opt" data-ok="0">There is no difference if the function has no parameters</button><p class="why" hidden>You still need the brackets to call it. Without them nothing is run.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="collections.html"><span>Next chapter</span><b>Lists, dictionaries, sets and tuples</b></a><a class="prev" href="decisions-and-loops.html">Previous: Making decisions and repeating work</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/functions.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

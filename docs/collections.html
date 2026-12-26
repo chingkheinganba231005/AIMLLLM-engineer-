@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lists, dictionaries, sets and tuples | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="collections">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">5</span>Lists, dictionaries, sets and tuples</h1>
+<p class="needs">Read first: <a href="functions.html">Functions</a></p>
+<p>So far each of our variables has held one value. Real programs deal with many values at once, such as the marks of a whole class, the words of a book or the dots of a photo. Python gives you four ways to keep many values together, and they are good at different things. If you pick the right one, the rest of the program often becomes short and easy, so it is worth getting to know all four.</p>
+<h2 id="lists">Lists</h2>
+<p>A <dfn id="term-list">list</dfn> keeps values in order. You write it with square brackets.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">marks = [<span class="d">72</span>, <span class="d">65</span>, <span class="d">90</span>, <span class="d">48</span>, <span class="d">81</span>]
+<span class="f">print</span>(marks[<span class="d">0</span>])
+<span class="f">print</span>(marks[<span class="d">1</span>])
+<span class="f">print</span>(marks[-<span class="d">1</span>])
+<span class="f">print</span>(<span class="f">len</span>(marks))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">72
+65
+81
+5</pre></div>
+<p>To get one value out of the list, you write its position in square brackets after the name. The position is called the <dfn id="term-index">index</dfn>. As with <code>range</code>, the counting starts at 0, so <code>marks[0]</code> is the first value and <code>marks[1]</code> is the second. If you use a minus sign, Python counts from the end, so <code>marks[-1]</code> is the last one. The function <code>len</code> tells you how many values there are. The list has five values, so its last index is 4, and <code>marks[5]</code> would give you an <code>IndexError</code>.</p>
+<p>You can also take out a piece of a list, which is called a <dfn id="term-slice">slice</dfn>. You write where the slice starts and where it stops.</p>
+
+<figure data-fig="slice"><div class="stage"></div><figcaption>The easiest way to read a slice is to imagine that the numbers sit on the lines between the boxes. You cut at the two lines and keep what is in the middle.</figcaption></figure>
+<p>This picture also explains the odd rule that the last number is left out. If you cut at line 1 and at line 4, you keep the three boxes in between, and 4 - 1 is 3. The length of a slice is the difference of the two numbers. Another nice thing is that <code>marks[0:2]</code> and <code>marks[2:5]</code> fit together without a gap and without sharing a box. If you leave out the first number, Python starts at the beginning, and if you leave out the second, it goes on to the end. So <code>marks[:2]</code> means the first two values, and <code>marks[2:]</code> means all the rest.</p>
+<p>A list can be changed after you have made it.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">queue = [<span class="s">"Ibemhal"</span>, <span class="s">"Sana"</span>]
+queue.<span class="f">append</span>(<span class="s">"Chaoba"</span>)        <span class="c"># put at the end</span>
+queue.<span class="f">insert</span>(<span class="d">0</span>, <span class="s">"Thoibi"</span>)     <span class="c"># put at position 0</span>
+queue[<span class="d">1</span>] = <span class="s">"Memcha"</span>           <span class="c"># replace one</span>
+<span class="f">print</span>(queue)
+first = queue.<span class="f">pop</span>(<span class="d">0</span>)          <span class="c"># take out position 0</span>
+<span class="f">print</span>(first, <span class="s">"has left"</span>)
+<span class="f">print</span>(queue, <span class="s">"Sana"</span> <span class="k">in</span> queue)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['Thoibi', 'Memcha', 'Sana', 'Chaoba']
+Thoibi has left
+['Memcha', 'Sana', 'Chaoba'] True</pre></div>
+<p>Words like <code>append</code> and <code>pop</code> are functions that belong to the list. You write the list, a dot, and then the name of the function. A function that belongs to a value like this is called a <dfn id="term-method">method</dfn>, and in chapter 7 you will learn to make your own.</p>
+<h2 id="one-list-with-two-names">One list with two names</h2>
+<p>You know from <a href="first-python.html">chapter 2</a> that a name is only a label on a value. With lists this has a consequence that surprises people.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln">a = [<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>]</span><span class="ln">b = a</span><span class="ln">b.<span class="f">append</span>(<span class="d">4</span>)</span><span class="ln">c = a.<span class="f">copy</span>()</span><span class="ln">c.<span class="f">append</span>(<span class="d">5</span>)</span><span class="ln"><span class="f">print</span>(a, b, c)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[2,[["",[["a","[1, 2, 3]"]]]],0],[3,[["",[["a","[1, 2, 3]"],["b","[1, 2, 3]"]]]],0],[4,[["",[["a","[1, 2, 3, 4]"],["b","[1, 2, 3, 4]"]]]],0],[5,[["",[["a","[1, 2, 3, 4]"],["b","[1, 2, 3, 4]"],["c","[1, 2, 3, 4]"]]]],0],[6,[["",[["a","[1, 2, 3, 4]"],["b","[1, 2, 3, 4]"],["c","[1, 2, 3, 4, 5]"]]]],0],[0,[["",[["a","[1, 2, 3, 4]"],["b","[1, 2, 3, 4]"],["c","[1, 2, 3, 4, 5]"]]]],42]],"out":"[1, 2, 3, 4] [1, 2, 3, 4] [1, 2, 3, 4, 5]\n"}</script></div>
+<p>The line <code>b = a</code> did not make a second list. It put a second label on the same list, so when we added 4 through the name <code>b</code>, we saw the change through the name <code>a</code> as well. This never came up with numbers, because a number can't be changed. You can only move the label to another number. A list can be changed, so it matters whether two names share one list. When you want a separate list, ask for one with <code>copy</code>.</p>
+<p>The same thing happens when you hand a list to a function. The function gets a label on your list and not a copy of it, so if it changes the list, you will see the change after the call. Sometimes that is what you want, and sometimes it causes a mistake that takes an afternoon to find.</p>
+<h2 id="tuples">Tuples</h2>
+<p>A <dfn id="term-tuple">tuple</dfn> is like a list that can't be changed. You write it with round brackets, or often with no brackets at all.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">point = (<span class="d">3</span>, <span class="d">5</span>)
+x, y = point
+<span class="f">print</span>(x, y)
+red = <span class="d">200</span>, <span class="d">30</span>, <span class="d">30</span>
+<span class="f">print</span>(red[<span class="d">0</span>], <span class="f">len</span>(red))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">3 5
+200 3</pre></div>
+<p>You might ask why anybody would want a list that can do less. A tuple is good for a few values that belong together and have a fixed meaning, like the two coordinates of a point or the red, green and blue of a colour. Because it can't change, you can hand it around without worrying that somebody will alter it. When a function returned two values in the last chapter, it was really returning one tuple. In machine learning you will meet tuples most often as the shape of a table of numbers, for example <code>(1000, 28, 28)</code> for a thousand pictures that are 28 dots high and 28 dots wide.</p>
+<h2 id="dictionaries">Dictionaries</h2>
+<p>Suppose you want to find the phone number of a friend. In a list you would have to know the position, or go through all the entries from the start. A paper phone book is better, because you look up the name and the number is next to it. A Python <dfn id="term-dictionary">dictionary</dfn> does this. It keeps pairs, and each pair has a <dfn id="term-key">key</dfn>, which is what you look up, and a value, which is what you get.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">stock = {<span class="s">"rice"</span>: <span class="d">20</span>, <span class="s">"dal"</span>: <span class="d">8</span>, <span class="s">"oil"</span>: <span class="d">3</span>}
+<span class="f">print</span>(stock[<span class="s">"dal"</span>])
+stock[<span class="s">"salt"</span>] = <span class="d">12</span>
+stock[<span class="s">"oil"</span>] = stock[<span class="s">"oil"</span>] - <span class="d">1</span>
+<span class="f">print</span>(stock)
+<span class="f">print</span>(<span class="s">"sugar"</span> <span class="k">in</span> stock)
+<span class="f">print</span>(stock.<span class="f">get</span>(<span class="s">"sugar"</span>, <span class="d">0</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">8
+{'rice': 20, 'dal': 8, 'oil': 2, 'salt': 12}
+False
+0</pre></div>
+<p>You write a dictionary with curly brackets, with a colon between each key and its value. Asking for a key that isn't there, like <code>stock[&quot;sugar&quot;]</code>, gives a <code>KeyError</code>. When you are not sure, ask with <code>in</code> first, or use <code>get</code>, which lets you say what you would like to have in case the key is missing.</p>
+<p>A dictionary finds a key quickly even when it holds millions of them, and it takes about the same time as with ten. You will see how it manages that in chapter 13.</p>
+<p>One of the most common uses of a dictionary is counting. The program below counts how often each word appears. It is worth stepping through, because language models begin their life with counts like these, taken over a large part of the internet.</p>
+
+<div class="trace"><pre class="src" tabindex="0"><code><span class="ln">text = <span class="s">"the cat saw the dog"</span></span><span class="ln">counts = {}</span><span class="ln"><span class="k">for</span> word <span class="k">in</span> text.<span class="f">split</span>():</span><span class="ln">    counts[word] = counts.<span class="f">get</span>(word, <span class="d">0</span>) + <span class="d">1</span></span><span class="ln"><span class="f">print</span>(counts)</span></code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">{"steps":[[1,[["",[]]],0],[2,[["",[["text","'the cat saw the dog'"]]]],0],[3,[["",[["text","'the cat saw the dog'"],["counts","{}"]]]],0],[4,[["",[["text","'the cat saw the dog'"],["counts","{}"],["word","'the'"]]]],0],[3,[["",[["text","'the cat saw the dog'"],["counts","{'the': 1}"],["word","'the'"]]]],0],[4,[["",[["text","'the cat saw the dog'"],["counts","{'the': 1}"],["word","'cat'"]]]],0],[3,[["",[["text","'the cat saw the dog'"],["counts","{'the': 1, 'cat': 1}"],["word","'cat'"]]]],0],[4,[["",[["text","'the cat saw the dog'"],["counts","{'the': 1, 'cat': 1}"],["word","'saw'"]]]],0],[3,[["",[["text","'the cat saw the dog'"],["counts","{'the': 1, 'cat': 1, 'saw': 1}"],["word","'saw'"]]]],0],[4,[["",[["text","'the cat saw the dog'"],["counts","{'the': 1, 'cat': 1, 'saw': 1}"],["word","'the'"]]]],0],[3,[["",[["text","'the cat saw the dog'"],["counts","{'the': 2, 'cat': 1, 'saw': 1}"],["word","'the'"]]]],0],[4,[["",[["text","'the cat saw the dog'"],["counts","{'the': 2, 'cat': 1, 'saw': 1}"],["word","'dog'"]]]],0],[3,[["",[["text","'the cat saw the dog'"],["counts","{'the': 2, 'cat': 1, 'saw': 1, 'dog': 1}"],["word","'dog'"]]]],0],[5,[["",[["text","'the cat saw the dog'"],["counts","{'the': 2, 'cat': 1, 'saw': 1, 'dog': 1}"],["word","'dog'"]]]],0],[0,[["",[["text","'the cat saw the dog'"],["counts","{'the': 2, 'cat': 1, 'saw': 1, 'dog': 1}"],["word","'dog'"]]]],41]],"out":"{'the': 2, 'cat': 1, 'saw': 1, 'dog': 1}\n"}</script></div>
+<p>The method <code>split</code> cuts the text at the spaces and gives a list of words. For each word we look up how often we have seen it so far, taking 0 if we haven't seen it, and then we store that number plus one.</p>
+<p>To go through a dictionary, use <code>items</code>, which gives you the key and the value together.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">prices = {<span class="s">"rice"</span>: <span class="d">60</span>, <span class="s">"dal"</span>: <span class="d">110</span>, <span class="s">"oil"</span>: <span class="d">160</span>}
+<span class="k">for</span> name, price <span class="k">in</span> prices.<span class="f">items</span>():
+    <span class="f">print</span>(<span class="s">f"{name:6} {price:5}"</span>)
+<span class="f">print</span>(<span class="f">sum</span>(prices.<span class="f">values</span>()))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">rice      60
+dal      110
+oil      160
+330</pre></div>
+<h2 id="sets">Sets</h2>
+<p>A <dfn id="term-set">set</dfn> holds each value only once and does not care about order. It is useful for two things. One is getting rid of repeats, and the other is asking which things two groups have in common.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">monday = {<span class="s">"Leima"</span>, <span class="s">"Tomba"</span>, <span class="s">"Sana"</span>}
+friday = {<span class="s">"Sana"</span>, <span class="s">"Chaoba"</span>, <span class="s">"Leima"</span>}
+<span class="f">print</span>(<span class="f">sorted</span>(monday &amp; friday))   <span class="c"># came on both days</span>
+<span class="f">print</span>(<span class="f">sorted</span>(monday | friday))   <span class="c"># came at least once</span>
+<span class="f">print</span>(<span class="f">sorted</span>(monday - friday))   <span class="c"># came only on Monday</span>
+<span class="f">print</span>(<span class="f">len</span>(<span class="f">set</span>([<span class="d">3</span>, <span class="d">1</span>, <span class="d">3</span>, <span class="d">3</span>, <span class="d">2</span>, <span class="d">1</span>])))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['Leima', 'Sana']
+['Chaoba', 'Leima', 'Sana', 'Tomba']
+['Tomba']
+3</pre></div>
+<p>I put <code>sorted</code> around the sets because Python may show the values of a set in any order, and <code>sorted</code> turns them into a list from small to large. Checking whether something is in a set is as quick as looking up a key in a dictionary. Checking a long list is slow, because Python has to walk through it from the start. If your program asks &quot;have I seen this before?&quot; many times, keep what you have seen in a set.</p>
+<h2 id="lists-inside-lists">Lists inside lists</h2>
+<p>The values in a list can be anything, and they can be lists as well. This is how you store a table.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">table = [
+    [<span class="d">1</span>, <span class="d">2</span>, <span class="d">3</span>],
+    [<span class="d">4</span>, <span class="d">5</span>, <span class="d">6</span>],
+]
+<span class="f">print</span>(table[<span class="d">1</span>])
+<span class="f">print</span>(table[<span class="d">1</span>][<span class="d">2</span>])
+<span class="f">print</span>(<span class="f">len</span>(table), <span class="s">"rows,"</span>, <span class="f">len</span>(table[<span class="d">0</span>]), <span class="s">"columns"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[4, 5, 6]
+6
+2 rows, 3 columns</pre></div>
+<p><code>table[1]</code> gives the second row, which is a list, and <code>[2]</code> after it takes the third value from that row. You will also see lists of dictionaries very often, because that is how information usually arrives from a website: one dictionary for each customer, song or message.</p>
+<h2 id="which-one-should-you-use">Which one should you use?</h2>
+<div class="table"><table><thead>
+<tr>
+<th>You want to</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>keep things in order, and add or remove some</td>
+<td>a list</td>
+</tr>
+<tr>
+<td>keep a few values together that won't change</td>
+<td>a tuple</td>
+</tr>
+<tr>
+<td>look something up by its name</td>
+<td>a dictionary</td>
+</tr>
+<tr>
+<td>know whether something is there, or remove repeats</td>
+<td>a set</td>
+</tr>
+</tbody>
+</table></div>
+<section class="try"><h3>Try it yourself</h3><p>You are given the marks of some students, and a student may appear more than once. Build a dictionary with the highest mark of each student, and then print the names of those whose highest mark is at least 70.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">results = [(<span class="s">"Sana"</span>, <span class="d">64</span>), (<span class="s">"Leima"</span>, <span class="d">81</span>), (<span class="s">"Sana"</span>, <span class="d">77</span>),
+           (<span class="s">"Tomba"</span>, <span class="d">58</span>), (<span class="s">"Leima"</span>, <span class="d">79</span>), (<span class="s">"Tomba"</span>, <span class="d">66</span>)]
+best = {}
+<span class="c"># your code here</span>
+<span class="f">print</span>(best)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">{}</pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">results = [(<span class="s">"Sana"</span>, <span class="d">64</span>), (<span class="s">"Leima"</span>, <span class="d">81</span>), (<span class="s">"Sana"</span>, <span class="d">77</span>),
+           (<span class="s">"Tomba"</span>, <span class="d">58</span>), (<span class="s">"Leima"</span>, <span class="d">79</span>), (<span class="s">"Tomba"</span>, <span class="d">66</span>)]
+best = {}
+<span class="k">for</span> name, mark <span class="k">in</span> results:
+    <span class="k">if</span> mark &gt; best.<span class="f">get</span>(name, <span class="d">0</span>):
+        best[name] = mark
+<span class="f">print</span>(best)
+<span class="k">for</span> name, mark <span class="k">in</span> best.<span class="f">items</span>():
+    <span class="k">if</span> mark &gt;= <span class="d">70</span>:
+        <span class="f">print</span>(name)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">{'Sana': 77, 'Leima': 81, 'Tomba': 66}
+Sana
+Leima</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is <code>[10, 20, 30, 40][1:3]</code>?</p><ul><li><button type="button" class="opt" data-ok="1"><code>[20, 30]</code></button><p class="why" hidden>Yes. Cut at line 1 and at line 3, and keep the two boxes between them.</p></li><li><button type="button" class="opt" data-ok="0"><code>[20, 30, 40]</code></button><p class="why" hidden>The slice stops just before position 3, so the 40 is left out.</p></li><li><button type="button" class="opt" data-ok="0"><code>[10, 20, 30]</code></button><p class="why" hidden>The counting starts at 0, so position 1 is the 20, and the slice begins there.</p></li></ul></div><div class="q"><p>2. After <code>a = [1, 2]</code>, <code>b = a</code> and <code>b.append(3)</code>, what is <code>a</code>?</p><ul><li><button type="button" class="opt" data-ok="0">An error, since <code>a</code> was changed from outside</button><p class="why" hidden>Python allows this. It is a common source of confusion because there is no warning at all.</p></li><li><button type="button" class="opt" data-ok="0"><code>[1, 2]</code></button><p class="why" hidden>That would be right if <code>b</code> were a copy. The line <code>b = a</code> only adds a second label to the same list.</p></li><li><button type="button" class="opt" data-ok="1"><code>[1, 2, 3]</code></button><p class="why" hidden>Yes. There is only one list, and it has two names. A change made through one name is seen through the other.</p></li></ul></div><div class="q"><p>3. You have a million usernames and need to check many times whether a name is taken. What do you keep them in?</p><ul><li><button type="button" class="opt" data-ok="0">A list</button><p class="why" hidden>It works, but for each question Python may have to walk through the whole million.</p></li><li><button type="button" class="opt" data-ok="0">A tuple</button><p class="why" hidden>A tuple has the same problem as a list here, and you couldn't add new names to it either.</p></li><li><button type="button" class="opt" data-ok="1">A set</button><p class="why" hidden>Yes. A set can tell you at once whether something is in it, however many values it holds.</p></li></ul></div><div class="q"><p>4. What does <code>d.get(&quot;x&quot;, 0)</code> do when <code>&quot;x&quot;</code> is not a key of <code>d</code>?</p><ul><li><button type="button" class="opt" data-ok="0">It adds the key <code>&quot;x&quot;</code> with the value 0</button><p class="why" hidden><code>get</code> only looks. To add the pair you would write <code>d[&quot;x&quot;] = 0</code>.</p></li><li><button type="button" class="opt" data-ok="0">It stops with a <code>KeyError</code></button><p class="why" hidden>That is what <code>d[&quot;x&quot;]</code> does. The method <code>get</code> is there so that you can avoid it.</p></li><li><button type="button" class="opt" data-ok="1">It gives back 0</button><p class="why" hidden>Yes. The second value is what you get when the key is missing. The dictionary itself stays as it was.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Text, files and errors</b></div><a class="prev" href="functions.html">Previous: Functions</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/collections.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
