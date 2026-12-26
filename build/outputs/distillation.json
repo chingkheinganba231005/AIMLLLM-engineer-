@@ -1,0 +1,1 @@
+{"hash":"b2627d909ae5","results":[{"ok":true,"out":"teacher: 0.976\n60 pictures, true labels           0.798\n60 pictures, teacher's opinion     0.874\n1,203 pictures, teacher's opinion  0.943"},{"ok":true,"out":"T =  1.0  0.801\nT =  4.0  0.874\nT = 20.0  0.912"}]}
