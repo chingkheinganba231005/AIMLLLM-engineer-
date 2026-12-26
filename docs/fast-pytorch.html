@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Making PyTorch fast | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="fast-pytorch">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">92</span> Making PyTorch fast</h1>
+<p class="needs">Read first: <a href="number-formats.html">Number formats and mixed precision</a>, <a href="gpu-libraries.html">cuBLAS, cuDNN, NCCL and Triton</a>, <a href="pytorch.html">PyTorch</a></p>
+<p>You rent a graphics card for three dollars an hour, start your training, and it is busy for only 30% of the time. This is not an extreme example. It is what usually happens when nobody has looked. In this chapter we go through the things that make a PyTorch program slow, in the order in which you should check them. Most of the repairs need only one or two lines.</p>
+<h2 id="measure-in-the-right-way">Measure in the right way</h2>
+<p>Before you change anything, you need a clock that you can trust. You know from <a href="cuda-sync.html">chapter 89</a> that the processor only gives orders to the card and doesn't wait for the result. So before you look at the time, you have to call <code>torch.cuda.synchronize()</code>. The first runs are always slower, because memory is reserved and programs are loaded, so leave them out. And repeat the measurement a few times.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/fast-pytorch.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> time
+<span class="k">import</span> torch
+
+<span class="k">def</span> <span class="f">clock</span>(f, *inputs, times=<span class="d">10</span>):
+    <span class="f">f</span>(*inputs)                                  <span class="c"># warm up</span>
+    <span class="k">if</span> torch.cuda.<span class="f">is_available</span>():
+        torch.cuda.<span class="f">synchronize</span>()
+    start = time.<span class="f">perf_counter</span>()
+    <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(times):
+        <span class="f">f</span>(*inputs)
+    <span class="k">if</span> torch.cuda.<span class="f">is_available</span>():
+        torch.cuda.<span class="f">synchronize</span>()                <span class="c"># wait for the card</span>
+    <span class="k">return</span> (time.<span class="f">perf_counter</span>() - start) / times * <span class="d">1000</span>
+
+x, W = torch.<span class="f">randn</span>(<span class="d">2000</span>, <span class="d">64</span>), torch.<span class="f">randn</span>(<span class="d">64</span>, <span class="d">64</span>)
+
+<span class="k">def</span> <span class="f">one_by_one</span>(x):
+    <span class="k">return</span> torch.<span class="f">stack</span>([torch.<span class="f">relu</span>(W @ row) <span class="k">for</span> row <span class="k">in</span> x])
+
+<span class="k">def</span> <span class="f">all_together</span>(x):
+    <span class="k">return</span> torch.<span class="f">relu</span>(x @ W.T)
+
+<span class="f">print</span>(<span class="s">f"loop in Python  {clock(one_by_one, x):8.3f} ms"</span>)
+<span class="f">print</span>(<span class="s">f"one operation   {clock(all_together, x):8.3f} ms"</span>)
+<span class="f">print</span>(<span class="s">"same result:"</span>, torch.<span class="f">allclose</span>(<span class="f">one_by_one</span>(x), <span class="f">all_together</span>(x), atol=<span class="d">1e-5</span>))</code></pre><pre class="out">loop in Python     7.153 ms
+one operation      0.136 ms
+same result: True</pre></div>
+<p>This also shows the first rule. Never go through the elements of a tensor with a loop in Python. Each small operation has a fixed cost for calling it, and on a graphics card this cost is even larger than here. Express the calculation with whole tensors, as you learned in <a href="numpy.html">chapter 35</a>.</p>
+<h2 id="is-the-card-waiting-for-data">Is the card waiting for data?</h2>
+<p>In very many programs the card is fine, but it gets its data too slowly. Opening a photo, making it smaller and changing it at random takes the processor a few milliseconds, and a batch has 256 of them.</p>
+<p>There is an easy test. Take one batch, keep it on the card, and train on it again and again. If this is much faster than your normal training, the loading of the data is the problem.</p>
+
+<div class="code"><pre tabindex="0"><code>loader = <span class="f">DataLoader</span>(data, batch_size=<span class="d">256</span>, shuffle=<span class="k">True</span>,
+                    num_workers=<span class="d">8</span>, pin_memory=<span class="k">True</span>,
+                    persistent_workers=<span class="k">True</span>, drop_last=<span class="k">True</span>)
+<span class="k">for</span> x, y <span class="k">in</span> loader:
+    x = x.<span class="f">to</span>(<span class="s">"cuda"</span>, non_blocking=<span class="k">True</span>)
+    y = y.<span class="f">to</span>(<span class="s">"cuda"</span>, non_blocking=<span class="k">True</span>)</code></pre></div>
+<p>With <code>num_workers=8</code>, eight processes prepare the batches at the same time. The pinned memory and <code>non_blocking</code> let the transport run while the card calculates. If this isn't enough, do the slow work once in advance. Make the photos smaller before the training, or turn the texts into tokens and store them in one large file, as we did in <a href="pretraining-data.html">chapter 66</a>.</p>
+<h2 id="don-t-ask-too-often">Don't ask too often</h2>
+<p>The processor hurries ahead and puts orders into a list, and the card works through them. This is very efficient, as long as nobody interrupts it. But a line such as <code>print(loss.item())</code> needs the real number. So the processor has to wait until the card has finished everything, and only then can it prepare new orders. Meanwhile the card has nothing to do.</p>
+
+<figure data-fig="sync"><div class="stage"></div><figcaption>The processor gives the orders, and the card carries them out. The red gaps are lost time.</figcaption></figure>
+<p>The same happens with <code>.cpu()</code>, with <code>if loss &gt; 5:</code>, and with <code>print(tensor)</code>. Collect the losses on the card and look at them every hundred steps.</p>
+
+<div class="code"><pre tabindex="0"><code>total += loss.<span class="f">detach</span>()                 <span class="c"># stays on the card</span>
+<span class="k">if</span> step % <span class="d">100</span> == <span class="d">0</span>:
+    <span class="f">print</span>(total.<span class="f">item</span>() / <span class="d">100</span>)          <span class="c"># one interruption in 100 steps</span>
+    total.<span class="f">zero_</span>()</code></pre></div>
+<h2 id="use-the-whole-card">Use the whole card</h2>
+<p>If the card has 24 GB and your program uses 5, you are wasting it. Make the batch larger until the memory is nearly full. The card then calculates more in each step without needing much more time, and remember to raise the learning rate a little, as in <a href="optimisers.html">chapter 52</a>.</p>
+<p>If the opposite is true, and the batch that you would like doesn't fit, you can split it. You calculate the gradients for four small batches one after another, let them add up, and make only one step. This is called <dfn id="term-gradient-accumulation">gradient accumulation</dfn>.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">for</span> i, (x, y) <span class="k">in</span> <span class="f">enumerate</span>(loader):
+    <span class="k">with</span> torch.<span class="f">autocast</span>(<span class="s">"cuda"</span>, dtype=torch.bfloat16):
+        loss = <span class="f">loss_fn</span>(<span class="f">model</span>(x), y) / <span class="d">4</span>
+    loss.<span class="f">backward</span>()                    <span class="c"># the gradients add up</span>
+    <span class="k">if</span> (i + <span class="d">1</span>) % <span class="d">4</span> == <span class="d">0</span>:
+        opt.<span class="f">step</span>()
+        opt.<span class="f">zero_grad</span>()</code></pre></div>
+<p>You also see the mixed precision from the last chapter here. If you aren't using it yet, begin with it, because it brings the most for the least work.</p>
+<h2 id="let-a-compiler-do-it">Let a compiler do it</h2>
+<p>Normally PyTorch runs your model line by line. Each line starts one kernel, which reads its input from the slow memory and writes its result back. The function <dfn id="term-torch-compile">torch.compile</dfn> looks at the whole model first. It joins neighbouring operations into one kernel, which is the fusion from <a href="gpu-libraries.html">chapter 90</a>, and leaves out everything that isn't needed.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">def</span> <span class="f">chain</span>(a, b):
+    x = a * <span class="d">2</span> + b
+    x = x * x - a
+    x = x * <span class="d">0.5</span> + b * <span class="d">3</span>
+    x = x - a * b
+    <span class="k">return</span> (x * x + <span class="d">1</span>).<span class="f">sqrt</span>()
+
+fast = torch.<span class="f">compile</span>(chain)
+a, b = torch.<span class="f">randn</span>(<span class="d">4_000_000</span>), torch.<span class="f">rand</span>(<span class="d">4_000_000</span>)
+<span class="f">print</span>(<span class="s">f"line by line  {clock(chain, a, b):.1f} ms"</span>)
+<span class="f">print</span>(<span class="s">f"compiled      {clock(fast, a, b):.1f} ms"</span>)</code></pre><pre class="out">line by line  11.1 ms
+compiled      1.3 ms</pre></div>
+<p>These numbers are from an ordinary processor with two cores. Line by line, eleven operations each go through the whole memory. After the compilation there is only one pass, in which everything is done together. On a graphics card it works in the same way. If the operations themselves are expensive, such as a sine or a sigmoid, the gain is much smaller, because then the memory isn't the limit. For a complete model you write <code>model = torch.compile(model)</code>, and nothing else has to be changed.</p>
+<p>The first call takes long, sometimes a minute, because the compiler has to do its work. If the shape of the input changes, it has to work again. So try to use a few fixed lengths for your texts and not a different one for each batch. And if there is something in the model that the compiler doesn't understand, such as a <code>print</code> or an <code>if</code> that depends on a value, the model is cut into pieces at this place. This is called a graph break. With <code>torch.compile(model, fullgraph=True)</code> you get an error message in this case, which shows you the place.</p>
+<h2 id="attention-without-the-big-table">Attention without the big table</h2>
+<p>In <a href="attention.html">chapter 56</a> we calculated a table with the scores of every token with every other token, then the softmax, and then the product with the values. For a long text this table is enormous.</p>
+
+<figure data-fig="flash"><div class="stage"></div><figcaption>The table of the attention for one layer with 32 heads and 2 bytes for each number. The small square, which is drawn much too large here, is what has to be in memory at any moment when the work is done in tiles.</figcaption></figure>
+<p>In 2022, Tri Dao and his colleagues noticed that nobody needs the table itself. We only want the final result. So they cut the work into tiles, as in <a href="cuda-memory.html">chapter 88</a>. For a small tile of queries and keys, the scores are calculated in the fast memory, used at once, and forgotten. Only the running result for each query is kept. The method is called <dfn id="term-flashattention">FlashAttention</dfn>. It calculates exactly the same result, not an approximation, and it needs far less memory and time.</p>
+<p>In PyTorch you get it by using <code>F.scaled_dot_product_attention</code>, as we have always done in this book. It chooses the fastest version that your card supports.</p>
+<h2 id="a-few-small-switches">A few small switches</h2>
+<ul>
+<li><code>torch.optim.AdamW(..., fused=True)</code> does the step for all the weights in a few large kernels and not in thousands of small ones.</li>
+<li><code>torch.set_float32_matmul_precision(&quot;high&quot;)</code> lets the card use its tensor cores for numbers with 32 bits, with a little less accuracy.</li>
+<li>For convolutional networks, <code>model.to(memory_format=torch.channels_last)</code> stores the pictures in an order that suits the card better.</li>
+<li>Create new tensors directly on the card with <code>torch.zeros(n, device=&quot;cuda&quot;)</code>, and don't create them on the processor and send them over.</li>
+</ul>
+<p>If you have done all of this and it is still too slow, you need to look more closely, and this is the subject of the next chapter.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Find five things that make this training slow.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">for</span> epoch <span class="k">in</span> <span class="f">range</span>(<span class="d">10</span>):
+    <span class="k">for</span> x, y <span class="k">in</span> <span class="f">DataLoader</span>(data, batch_size=<span class="d">8</span>):
+        x, y = x.<span class="f">cuda</span>(), y.<span class="f">cuda</span>()
+        noise = torch.<span class="f">randn</span>(x.shape).<span class="f">cuda</span>()
+        loss = <span class="f">loss_fn</span>(<span class="f">model</span>(x + noise), y)
+        loss.<span class="f">backward</span>()
+        opt.<span class="f">step</span>()
+        opt.<span class="f">zero_grad</span>()
+        losses.<span class="f">append</span>(loss.<span class="f">item</span>())
+        <span class="f">print</span>(step, loss.<span class="f">item</span>())
+        torch.cuda.<span class="f">empty_cache</span>()</code></pre></div><details><summary>Show one answer</summary><p>The DataLoader has no workers, so the card waits for every batch. The batch with 8 examples is probably much too small for the card. The noise is made on the processor and then sent over, although <code>torch.randn(x.shape, device=&quot;cuda&quot;)</code> would do it on the card. The two calls of <code>.item()</code> stop everything in each step. And <code>empty_cache()</code> gives the reserved memory back to the system, only to ask for it again in the next step, which is slow and useless.</p>
+<p>There are also no mixed precision and no compilation. With all of these repairs, such a program can easily become ten times faster.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. You train on one single batch that stays on the card, and it is five times faster than your normal training. What does this tell you?</p><ul><li><button type="button" class="opt" data-ok="0">The model is too large</button><p class="why" hidden>Then the test with one batch would be just as slow.</p></li><li><button type="button" class="opt" data-ok="0">The learning rate is too small</button><p class="why" hidden>It has no influence on the speed of a step.</p></li><li><button type="button" class="opt" data-ok="1">The loading of the data is too slow</button><p class="why" hidden>Yes. The card itself could do much more.</p></li></ul></div><div class="q"><p>2. Why is <code>print(loss.item())</code> in every step a bad idea?</p><ul><li><button type="button" class="opt" data-ok="0">Printing needs a lot of memory</button><p class="why" hidden>It needs almost none.</p></li><li><button type="button" class="opt" data-ok="1">The processor has to wait for the card each time, and the card then runs out of work</button><p class="why" hidden>Yes. Do it only every hundred steps.</p></li><li><button type="button" class="opt" data-ok="0">It changes the value of the loss</button><p class="why" hidden>The value stays the same.</p></li></ul></div><div class="q"><p>3. What does FlashAttention give up to be faster?</p><ul><li><button type="button" class="opt" data-ok="0">It rounds the scores</button><p class="why" hidden>They are calculated as before.</p></li><li><button type="button" class="opt" data-ok="1">Nothing, because the result is the same</button><p class="why" hidden>Yes. It only does the calculation in a cleverer order.</p></li><li><button type="button" class="opt" data-ok="0">It looks only at the nearest tokens</button><p class="why" hidden>This is sliding window attention, which is a different method.</p></li></ul></div><div class="q"><p>4. The first step after <code>torch.compile</code> takes a minute. What do you do?</p><ul><li><button type="button" class="opt" data-ok="0">Make the batch smaller</button><p class="why" hidden>This has nothing to do with it.</p></li><li><button type="button" class="opt" data-ok="1">Nothing, this is the time for the compilation</button><p class="why" hidden>Yes. The following steps are faster, and for a long training it is quickly made up.</p></li><li><button type="button" class="opt" data-ok="0">Switch it off again, because it makes everything slower</button><p class="why" hidden>You have to look at the later steps.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="profiling-gpus.html"><span>Next chapter</span><b>Profiling and the roofline model</b></a><a class="prev" href="number-formats.html">Previous: Number formats and mixed precision</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/fast-pytorch.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
