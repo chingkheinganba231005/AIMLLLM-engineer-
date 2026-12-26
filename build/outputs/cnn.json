@@ -1,0 +1,1 @@
+{"hash":"824e87209ead","results":[{"ok":true,"out":"[[0. 3. 3. 0.]\n [0. 3. 3. 0.]\n [0. 3. 3. 0.]\n [0. 3. 3. 0.]]"},{"ok":true,"out":"ordinary       9610 weights  normal 0.976  moved 0.494\nconvolutional  5978 weights  normal 0.983  moved 0.730"},{"ok":true,"out":"torch.Size([1, 32, 32, 32])\n2432"}]}

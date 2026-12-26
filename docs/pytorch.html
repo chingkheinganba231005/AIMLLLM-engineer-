@@ -122,7 +122,7 @@ epoch 10  loss 0.0648  test accuracy 0.960</pre></div>
 <p>Let us go through the lines that are new.</p>
 <p><code>opt</code> is the <dfn id="term-optimiser">optimiser</dfn>. It holds the list of all the weights and knows how to change them once the gradients are there. We will compare several of them in the next chapter.</p>
 <p><code>opt.zero_grad()</code> sets the old gradients to zero. PyTorch always adds new gradients to the ones that are there, just as we did with <code>+=</code>. If you forget this line, each step uses the sum of all the gradients since the beginning.</p>
-<p><code>model.train()</code> and <code>model.eval()</code> switch between two modes. Some layers behave differently in training and in use, as you will see in chapter 53. For our small network it makes no difference, but get into the habit now.</p>
+<p><code>model.train()</code> and <code>model.eval()</code> switch between two modes. Some layers behave differently in training and in use, as you will see in <a href="healthy-training.html">chapter 53</a>. For our small network it makes no difference, but get into the habit now.</p>
 <p><code>torch.no_grad()</code> tells PyTorch not to keep track of the calculations. When you only want predictions, you don't need any gradients, and this saves time and a lot of memory.</p>
 <p><code>.to(device)</code> moves things to the graphics card. The model and the data have to be in the same place. If they aren't, you get an error that says &quot;Expected all tensors to be on the same device&quot;, and everybody has seen that one.</p>
 <h2 id="saving-and-loading">Saving and loading</h2>
