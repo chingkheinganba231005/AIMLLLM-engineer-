@@ -73,7 +73,7 @@ print("median:", np.median(waiting))
 print("range:", np.percentile(medians, [2.5, 97.5]))
 ```
 
-The range from the 2.5th to the 97.5th percentile holds the middle 95 percent of the results. A percentile says how many percent of the values lie below. I use this method whenever I compare two models, because it needs no formula and hardly any thinking.
+The range from the 2.5th to the 97.5th percentile holds the middle 95 percent of the results. A percentile says how many percent of the values lie below. It is a very good way to compare two models, because it needs no formula and hardly any thinking.
 
 ## A sample can be wrong in two ways
 
