@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory, caches, processes and threads | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="inside-the-machine">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">18</span> Memory, caches, processes and threads</h1>
+<p class="needs">Read first: <a href="speed-of-programs.html">Why some programs are slow</a>, <a href="terminal.html">The terminal, Linux and SSH</a></p>
+<p>In the first chapter we compared the computer to a kitchen. The cook was the processor, the worktop was the memory, and the store room was the storage. That picture is good enough to write programs. To write fast programs, and to understand graphics cards later, we have to look a little closer. You will see that a modern processor spends most of its life waiting for data, and that a kitchen can have more than one cook.</p>
+<h2 id="the-ladder-of-memory">The ladder of memory</h2>
+<p>There are many kinds of memory in a computer, and they form a ladder. At the top they are tiny and very fast. The lower you go, the larger and slower they get. The processor can only calculate with numbers that are at the very top, in its registers, so everything has to climb the ladder before it can be used.</p>
+<p>The times are so short that it is hard to feel the differences. So let us pretend that one step of the processor, which really takes about a third of a nanosecond, lasts one second. A nanosecond is a billionth of a second.</p>
+
+<figure data-fig="ladder"><div class="stage"></div><figcaption>How long the processor waits for a piece of data, in real time and in a world where one step of the processor takes a second. The numbers are typical for a computer of today.</figcaption></figure>
+<p>Look at the step from the cache to the main memory, and then at the one from the main memory to the disk. If the thing you need is in the nearest cache, you wait a few seconds. If it is in the main memory, you have time to make a cup of tea. If it is on the disk, you can go on holiday for a few days. So a program that keeps asking for things far down on the ladder is slow, even if it does very little arithmetic.</p>
+<h2 id="caches">Caches</h2>
+<p>The steps between the registers and the main memory are called <dfn id="term-caches">caches</dfn>. They hold copies of the data that was used most recently, because a program that has just used something will probably use it again soon. There are usually three of them, called L1, L2 and L3. You don't control them from your program. The processor fills them by itself. But you can write your program so that it gets on well with them.</p>
+<p>When the processor fetches one number from the main memory, it doesn't bring only that number. It brings the whole stretch of 64 bytes around it, which is called a <dfn id="term-cache-line">cache line</dfn>. That is eight ordinary numbers of 8 bytes each. The reason is the same as when you go to a shop that is far away. If you have to walk all the way for the milk, you also bring the eggs and the bread that stand next to it.</p>
+<p>So if you go through memory in order, one trip serves the next eight numbers. If you jump around, each number needs a trip of its own.</p>
+
+<figure data-fig="lines"><div class="stage"></div><figcaption>A table is stored row after row. Going along the rows uses everything that each trip brings. Going down the columns throws most of it away.</figcaption></figure>
+<p>You can measure this. The two parts below add up the same numbers, once by rows and once by columns. <code>numpy</code> is a package for tables of numbers, and we will get to it properly in chapter 35.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> time
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+a = np.<span class="f">ones</span>((<span class="d">3000</span>, <span class="d">3000</span>))
+
+<span class="k">def</span> <span class="f">by_rows</span>():
+    <span class="k">return</span> <span class="f">sum</span>(a[i, :].<span class="f">sum</span>() <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="d">3000</span>))
+
+<span class="k">def</span> <span class="f">by_columns</span>():
+    <span class="k">return</span> <span class="f">sum</span>(a[:, j].<span class="f">sum</span>() <span class="k">for</span> j <span class="k">in</span> <span class="f">range</span>(<span class="d">3000</span>))
+
+<span class="k">def</span> <span class="f">best_time</span>(work):
+    times = []
+    <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="d">3</span>):
+        start = time.<span class="f">perf_counter</span>()
+        <span class="f">work</span>()
+        times.<span class="f">append</span>(time.<span class="f">perf_counter</span>() - start)
+    <span class="k">return</span> <span class="f">min</span>(times)
+
+<span class="f">print</span>(<span class="s">"Same sum:"</span>, <span class="f">by_rows</span>() == <span class="f">by_columns</span>())
+<span class="f">print</span>(<span class="s">"Rows are faster:"</span>, <span class="f">best_time</span>(by_rows) &lt; <span class="f">best_time</span>(by_columns))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Same sum: True
+Rows are faster: True</pre></div>
+<p>On the machine where I tried it with a table of 6000 by 6000, the rows took 0.03 seconds and the columns took 0.08. The arithmetic is the same. All of the difference is waiting.</p>
+<h2 id="why-a-python-list-is-slow-for-numbers">Why a Python list is slow for numbers</h2>
+<p>A Python list of a million numbers doesn't hold the numbers. It holds a million references, and each of them points to a number object somewhere else in memory. When Python adds them up, it has to follow each reference, look at what type of thing it finds there, and only then add. A NumPy array stores the bare numbers side by side.</p>
+
+<div class="code"><pre tabindex="0"><code>list:    [ * ][ * ][ * ]          array:  [ 7 ][ 2 ][ 9 ]
+           |    |    |
+           v    v    v
+          (7)  (2)  (9)</code></pre></div>
+<p>The list with its number objects takes about 36 megabytes, and the array takes 8. And because the values lie side by side, the processor can use them eight at a time. This is the main reason why all machine learning in Python is done with arrays.</p>
+<h2 id="more-than-one-cook">More than one cook</h2>
+<p>For a long time, processors became faster every year. Around 2005 this came to an end, because they would have got too hot. Since then the makers have put several processors into one chip, and each of them is called a <dfn id="term-core">core</dfn>. A laptop has perhaps eight or twelve, and a large server can have more than a hundred. If you want your program to be quicker, you have to give work to more than one of them, and there are two ways to do that.</p>
+<p>One way is to open a second kitchen. You start another process, with its own cook and its own worktop. The two can't get in each other's way, because they share nothing. But if one of them needs something from the other, it has to be packed up and carried across.</p>
+<p>The other way is to put a second cook into the same kitchen. This is called a <dfn id="term-thread">thread</dfn>. All the threads of a process share the same memory, so they can use each other's data without copying it. The price is that they can bump into each other.</p>
+<h2 id="when-two-cooks-reach-for-the-same-bowl">When two cooks reach for the same bowl</h2>
+<p>Suppose two threads count visitors, and both of them use the same variable. To add one, a thread reads the number, adds one to it, and writes it back. These are three steps, and the other thread can come in between.</p>
+
+<figure data-fig="race"><div class="stage"></div><figcaption>Two threads each want to add one. The result should be 7. Step through both orders of events.</figcaption></figure>
+<p>This is called a <dfn id="term-race-condition">race condition</dfn>. It is one of the nastiest kinds of mistake, because the program is right most of the time and wrong only when the timing is unlucky. When you try to find the mistake, it doesn't show itself.</p>
+<p>The usual remedy is a <dfn id="term-lock">lock</dfn>. A thread must take the lock before it touches the shared variable, and it gives the lock back afterwards. While it has the lock, everybody else who wants it must wait.</p>
+
+<div class="code"><p class="label">with a lock.py</p><pre tabindex="0"><code><span class="k">import</span> threading
+
+count = <span class="d">0</span>
+lock = threading.<span class="f">Lock</span>()
+
+<span class="k">def</span> <span class="f">visitor</span>():
+    <span class="k">global</span> count
+    <span class="k">with</span> lock:
+        count += <span class="d">1</span></code></pre></div>
+<p>Locks bring a trouble of their own. If thread A holds the first lock and waits for the second, and thread B holds the second and waits for the first, they will wait for each other for ever. This is called a <dfn id="term-deadlock">deadlock</dfn>. The simplest way to avoid it is to let all threads take the locks in the same order, or to share as little as possible in the first place.</p>
+<h2 id="python-and-its-one-microphone">Python and its one microphone</h2>
+<p>Python has a peculiarity that you need to know about. Imagine a meeting with only one microphone, where people may only speak while they are holding it. The usual version of Python has such a microphone, and it is called the <dfn id="term-gil">GIL</dfn> (global interpreter lock). However many threads you start, only one of them can run Python code at any moment.</p>
+<p>Here is what I measured with a small program on a machine with two cores. The first job only waits, as a program does when it is waiting for an answer from a website. The second job counts to twenty million in Python.</p>
+
+<pre class="out">waiting, one by one          4.0 s
+waiting, 8 threads           0.5 s
+counting, one by one         1.3 s
+counting, 2 threads          1.5 s
+counting, 2 processes        0.8 s</pre>
+<p>A thread that is waiting puts the microphone down, so eight of them can wait together, and threads help a great deal. A thread that is calculating needs the microphone the whole time, so two threads are no faster than one, and even a little slower because they keep passing it back and forth. Two processes each have their own Python with its own microphone, and they really do run side by side.</p>
+<p>This sounds worse than it is. NumPy and PyTorch put the microphone down while they are busy with their calculations, because those are not written in Python. There is now also a version of Python without the GIL, but many packages are still being adapted to it.</p>
+<p>So here is a rule that will serve you well for a long time. If your program is slow because it waits for many things, use threads, or the method from the next chapter. If it is slow because it calculates, first see whether NumPy can do the calculation, and if it can't, use several processes.</p>
+
+<div class="code"><p class="label">many processes.py</p><pre tabindex="0"><code><span class="k">from</span> concurrent.futures <span class="k">import</span> ProcessPoolExecutor
+
+<span class="k">def</span> <span class="f">work</span>(n):
+    <span class="k">return</span> <span class="f">sum</span>(i * i <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(n))
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="k">with</span> <span class="f">ProcessPoolExecutor</span>() <span class="k">as</span> pool:
+        <span class="k">for</span> answer <span class="k">in</span> pool.<span class="f">map</span>(work, [<span class="d">10</span>**<span class="d">6</span>, <span class="d">10</span>**<span class="d">6</span>, <span class="d">10</span>**<span class="d">6</span>]):
+            <span class="f">print</span>(answer)</code></pre></div>
+<h2 id="one-instruction-for-many-numbers">One instruction for many numbers</h2>
+<p>There is one more way to do several things at once, and it happens inside a single core. Modern processors have wide registers that hold eight numbers next to each other, and instructions that add all eight in one step. This is called <dfn id="term-simd">SIMD</dfn>, which stands for &quot;single instruction, multiple data&quot;. You rarely use it directly, but NumPy does, and it is one of the reasons why it is so quick.</p>
+<p>Keep this idea in the back of your mind. A graphics card takes it much further. It has thousands of small calculating units that all follow the same instructions on different numbers, and part 7 of this book is about how to use them.</p>
+
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. A program reads numbers that lie side by side in memory. Why is this faster than jumping around?</p><ul><li><button type="button" class="opt" data-ok="0">Numbers side by side take up less space</button><p class="why" hidden>They take the same space. What you save is trips to the main memory.</p></li><li><button type="button" class="opt" data-ok="0">The processor adds neighbouring numbers without errors</button><p class="why" hidden>The arithmetic is the same wherever the numbers lie. The difference is in the waiting.</p></li><li><button type="button" class="opt" data-ok="1">Each trip to memory brings the neighbours along</button><p class="why" hidden>Yes. Memory is fetched in lines of 64 bytes, so the next few numbers are already in the cache.</p></li></ul></div><div class="q"><p>2. What is the main difference between threads and processes?</p><ul><li><button type="button" class="opt" data-ok="0">Threads run on the graphics card and processes on the processor</button><p class="why" hidden>Both of them run on the ordinary processor.</p></li><li><button type="button" class="opt" data-ok="1">Threads share their memory, and processes each have their own</button><p class="why" hidden>Yes. Sharing saves copying, but it makes mistakes like race conditions possible.</p></li><li><button type="button" class="opt" data-ok="0">A process can only do one thing, and a thread can do many</button><p class="why" hidden>It is more the other way round. One process can contain many threads.</p></li></ul></div><div class="q"><p>3. You need to download 200 web pages in Python. What helps?</p><ul><li><button type="button" class="opt" data-ok="0">Nothing helps, because of the GIL</button><p class="why" hidden>The GIL only stops threads from calculating side by side. Waiting is no problem.</p></li><li><button type="button" class="opt" data-ok="0">Sorting the addresses first</button><p class="why" hidden>The order makes no difference to the waiting.</p></li><li><button type="button" class="opt" data-ok="1">Threads, since nearly all the time is spent waiting</button><p class="why" hidden>Yes. A waiting thread gives up the GIL, so many of them can wait at the same time.</p></li></ul></div><div class="q"><p>4. Two threads run <code>count += 1</code> a thousand times each without a lock. What can happen?</p><ul><li><button type="button" class="opt" data-ok="1">The result is less than 2000</button><p class="why" hidden>Yes. If both read the same old value, one of the two additions is lost.</p></li><li><button type="button" class="opt" data-ok="0">The result is more than 2000</button><p class="why" hidden>An addition can get lost, but nothing here can be counted twice.</p></li><li><button type="button" class="opt" data-ok="0">Python stops with an error</button><p class="why" hidden>There is no error message. This is what makes race conditions so hard to find.</p></li></ul></div></section>
+</main>
+<nav class="after"><div class="nextlink"><span>Next chapter, coming soon</span><b>Waiting well, and finding the slow part</b></div><a class="prev" href="sql.html">Previous: Asking a database questions with SQL</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/inside-the-machine.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
