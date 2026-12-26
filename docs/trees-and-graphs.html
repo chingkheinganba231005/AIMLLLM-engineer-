@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trees, heaps and graphs | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="trees-and-graphs">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">15</span> Trees, heaps and graphs</h1>
+<p class="needs">Read first: <a href="recursion-and-dp.html">Recursion and dynamic programming</a></p>
+<p>Lists are good for things that come one after another. Many things in life have a different shape. A company has a boss, the boss has managers, and each of the managers has a team. A city has streets that meet at crossings, and you can go from one place to another in many ways. The first shape is a tree and the second is a graph. Both of them will follow us to the end of this book, because a decision tree is a tree, and a neural network, seen in the right way, is a graph.</p>
+<h2 id="trees">Trees</h2>
+<p>A <dfn id="term-tree">tree</dfn> begins with one item at the top, which is called the <dfn id="term-root">root</dfn>. Every item can have some items below it, and we call those its children. An item without children is a <dfn id="term-leaf">leaf</dfn>. In computer science trees are drawn upside down, with the root at the top, and nobody remembers why.</p>
+<p>In <a href="recursion-and-dp.html">chapter 14</a> you worked out the size of a folder. Folders are a tree, and the method we used there works for all trees. Do something with this item, and then do the same with each of its children.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">class</span> Person:
+    <span class="k">def</span> <span class="f">__init__</span>(self, name, team=()):
+        self.name = name
+        self.team = <span class="f">list</span>(team)
+
+boss = <span class="f">Person</span>(<span class="s">"Ibemhal"</span>, [
+    <span class="f">Person</span>(<span class="s">"Sana"</span>, [<span class="f">Person</span>(<span class="s">"Tomba"</span>), <span class="f">Person</span>(<span class="s">"Leima"</span>)]),
+    <span class="f">Person</span>(<span class="s">"Chaoba"</span>),
+])
+
+<span class="k">def</span> <span class="f">show</span>(person, depth=<span class="d">0</span>):
+    <span class="f">print</span>(<span class="s">"   "</span> * depth + person.name)
+    <span class="k">for</span> p <span class="k">in</span> person.team:
+        <span class="f">show</span>(p, depth + <span class="d">1</span>)
+
+<span class="k">def</span> <span class="f">count</span>(person):
+    <span class="k">return</span> <span class="d">1</span> + <span class="f">sum</span>(<span class="f">count</span>(p) <span class="k">for</span> p <span class="k">in</span> person.team)
+
+<span class="f">show</span>(boss)
+<span class="f">print</span>(<span class="f">count</span>(boss), <span class="s">"people"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">Ibemhal
+   Sana
+      Tomba
+      Leima
+   Chaoba
+5 people</pre></div>
+<h2 id="a-tree-that-keeps-things-in-order">A tree that keeps things in order</h2>
+<p>In a <dfn id="term-binary-tree">binary tree</dfn> every item has at most two children, a left one and a right one. If we add one more rule, the tree becomes a tool for searching. Everything on the left of an item must be smaller than the item, and everything on the right must be larger. Such a tree is called a binary search tree.</p>
+<p>To find a number, start at the root. If your number is smaller, go left, and if it is larger, go right. At each step you leave one whole side of the tree behind you, so this is binary search again, drawn as a picture. To add a number, you walk down in the same way until you come to an empty place, and you put it there.</p>
+
+<figure data-fig="bst"><div class="stage"></div><figcaption>Add numbers and watch each of them find its place. Then start again and add 10, 20, 30, 40, 50 in this order to see what can go wrong.</figcaption></figure>
+<p>When the tree is bushy, it has about <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">\log n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span></span></span></span> levels, and finding or adding something takes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>log</mi><mo>⁡</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(\log n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>. But if you add numbers that are already in order, every new one goes to the right of the last one, and the tree turns into a long chain. Then you are back at <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>. There are clever versions of the tree that rearrange themselves to stay bushy, and databases use a relative of these to find one row among millions. You will see that in chapter 17.</p>
+<h2 id="heaps">Heaps</h2>
+<p>Sometimes you don't need everything in order. You only want to know which item is the smallest, again and again, while new ones keep arriving. A hospital has this problem. The most urgent patient goes next, and at any moment another patient may come in.</p>
+<p>A <dfn id="term-heap">heap</dfn> is made for this. It is a binary tree with a weaker rule: every item is smaller than its children. So the smallest is always at the root, and you can look at it at once. Beyond that, the heap makes no promises about the order. Adding an item or taking out the smallest needs <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>log</mi><mo>⁡</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(\log n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> steps, because the item only has to travel up or down one branch of the tree.</p>
+<p>In Python, a heap is an ordinary list that is looked after by the functions of the module <code>heapq</code>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> heapq
+
+waiting = []
+heapq.<span class="f">heappush</span>(waiting, (<span class="d">3</span>, <span class="s">"sore throat"</span>))
+heapq.<span class="f">heappush</span>(waiting, (<span class="d">1</span>, <span class="s">"heart attack"</span>))
+heapq.<span class="f">heappush</span>(waiting, (<span class="d">2</span>, <span class="s">"broken arm"</span>))
+
+<span class="k">while</span> waiting:
+    <span class="f">print</span>(heapq.<span class="f">heappop</span>(waiting))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">(1, 'heart attack')
+(2, 'broken arm')
+(3, 'sore throat')</pre></div>
+<p>A very common use is to find the largest few out of a very long list. Suppose you have a million search results with scores, and you want the best ten. You could sort all of them, but that is a waste. Keep a heap with the ten best so far. For each new score, compare it with the smallest of the ten, and swap if the new one is better. This needs only one pass, and the heap never has more than ten items. Python has it ready as <code>heapq.nlargest(10, scores)</code>. We will come across this again when a language model has to choose among its most likely next words.</p>
+<h2 id="graphs">Graphs</h2>
+<p>A <dfn id="term-graph">graph</dfn> is a set of points with lines between some of them. The points are called <dfn id="term-nodes">nodes</dfn> and the lines are called <dfn id="term-edges">edges</dfn>. Your friends form a graph, where an edge means that two people know each other. So do the web pages of the internet, where an edge is a link. Sometimes the edges have a direction, because a page can link to another one without being linked back. Sometimes they have a number on them, such as the length of a road.</p>
+<p>The usual way to store a graph in Python is a dictionary that gives you the neighbours of each node.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">roads = {
+    <span class="s">"home"</span>: [<span class="s">"market"</span>, <span class="s">"school"</span>],
+    <span class="s">"market"</span>: [<span class="s">"home"</span>, <span class="s">"station"</span>],
+    <span class="s">"school"</span>: [<span class="s">"home"</span>, <span class="s">"station"</span>, <span class="s">"library"</span>],
+    <span class="s">"station"</span>: [<span class="s">"market"</span>, <span class="s">"school"</span>],
+    <span class="s">"library"</span>: [<span class="s">"school"</span>],
+}
+<span class="f">print</span>(roads[<span class="s">"school"</span>])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['home', 'station', 'library']</pre></div>
+<p>A tree is a graph too, but a very tidy one, because there is only one way to get from the root to any item. In a general graph you can walk in circles. Whenever you explore a graph, you therefore have to remember where you have already been, or you may walk for ever.</p>
+<h2 id="two-ways-to-explore">Two ways to explore</h2>
+<p>Imagine you are in a maze and you want to visit every corner of it. There are two natural plans.</p>
+<p>The first plan is to follow one path as far as it goes. When you get stuck, you go back to the last crossing where there was another way and try that one. This is <dfn id="term-depth-first-search">depth-first search</dfn>, or DFS.</p>
+<p>The second plan is to be careful and to spread out evenly. First visit all the places that are one step away, then all the places that are two steps away, and so on, like the ring that spreads when you drop a stone into water. This is <dfn id="term-breadth-first-search">breadth-first search</dfn>, or BFS.</p>
+
+<figure data-fig="maze"><div class="stage"></div><figcaption>The numbers show the order in which the places are visited, starting from the blue one. The green place is the goal, and the line shows the path that was found.</figcaption></figure>
+<p>You might expect that the two need very different programs. In fact there is only one difference between them. Both keep a collection of places that they have seen but not yet visited. DFS takes the newest one, so it uses a stack. BFS takes the oldest one, so it uses a queue.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">from</span> collections <span class="k">import</span> deque
+
+<span class="k">def</span> <span class="f">bfs</span>(graph, start, goal):
+    came_from = {start: <span class="k">None</span>}
+    waiting = <span class="f">deque</span>([start])
+    <span class="k">while</span> waiting:
+        here = waiting.<span class="f">popleft</span>()
+        <span class="k">if</span> here == goal:
+            <span class="k">break</span>
+        <span class="k">for</span> there <span class="k">in</span> graph[here]:
+            <span class="k">if</span> there <span class="k">not</span> <span class="k">in</span> came_from:
+                came_from[there] = here
+                waiting.<span class="f">append</span>(there)
+    path = [goal]
+    <span class="k">while</span> came_from[path[-<span class="d">1</span>]] <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+        path.<span class="f">append</span>(came_from[path[-<span class="d">1</span>]])
+    <span class="k">return</span> path[::-<span class="d">1</span>]
+
+<span class="f">print</span>(<span class="f">bfs</span>(roads, <span class="s">"home"</span>, <span class="s">"library"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['home', 'school', 'library']</pre></div>
+<p>The dictionary <code>came_from</code> does two jobs. It remembers which places have been seen, and it remembers for each place where we came from, so that at the end we can walk back from the goal to the start. The <code>[::-1]</code> turns a list around. If you replace <code>popleft()</code> with <code>pop()</code>, the program becomes a depth-first search.</p>
+<p>Because BFS spreads out evenly, the first time it reaches a place, it has done so with the smallest number of steps. So when somebody asks you for the shortest way in a graph where every step counts the same, the answer is BFS. DFS gives you some way, and it may be a long one. On the other hand, DFS is easy to write with recursion, and it is good for questions like &quot;is there any way at all?&quot; and &quot;does this graph have a circle in it?&quot;</p>
+<h2 id="when-the-edges-have-lengths">When the edges have lengths</h2>
+<p>If the roads have different lengths, the way with the fewest steps may not be the shortest one. We need one small change. We always go on from the place that is nearest to the start so far, and for &quot;give me the smallest again and again&quot; we have the heap. This method is called <dfn id="term-dijkstra-s-algorithm">Dijkstra's algorithm</dfn>, after the Dutch computer scientist who thought of it in a café in 1956.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> heapq
+
+km = {
+    <span class="s">"home"</span>: {<span class="s">"market"</span>: <span class="d">2</span>, <span class="s">"school"</span>: <span class="d">7</span>},
+    <span class="s">"market"</span>: {<span class="s">"home"</span>: <span class="d">2</span>, <span class="s">"school"</span>: <span class="d">3</span>, <span class="s">"station"</span>: <span class="d">8</span>},
+    <span class="s">"school"</span>: {<span class="s">"home"</span>: <span class="d">7</span>, <span class="s">"market"</span>: <span class="d">3</span>, <span class="s">"station"</span>: <span class="d">1</span>},
+    <span class="s">"station"</span>: {<span class="s">"market"</span>: <span class="d">8</span>, <span class="s">"school"</span>: <span class="d">1</span>},
+}
+
+<span class="k">def</span> <span class="f">shortest</span>(graph, start):
+    best = {}
+    waiting = [(<span class="d">0</span>, start)]
+    <span class="k">while</span> waiting:
+        far, here = heapq.<span class="f">heappop</span>(waiting)
+        <span class="k">if</span> here <span class="k">in</span> best:
+            <span class="k">continue</span>
+        best[here] = far
+        <span class="k">for</span> there, length <span class="k">in</span> graph[here].<span class="f">items</span>():
+            heapq.<span class="f">heappush</span>(waiting, (far + length, there))
+    <span class="k">return</span> best
+
+<span class="f">print</span>(<span class="f">shortest</span>(km, <span class="s">"home"</span>))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">{'home': 0, 'market': 2, 'school': 5, 'station': 6}</pre></div>
+<p>The direct road from home to school is 7 kilometres long, but going through the market takes only 5, and the program found that.</p>
+<h2 id="doing-things-in-the-right-order">Doing things in the right order</h2>
+<p>Here is one more job for graphs, and it is one that matters for deep learning. You want to cook a meal, and some steps have to be done before others. The rice must be washed before it is boiled, and the vegetables must be cut before they are fried. If you draw an arrow from each step to the steps that have to wait for it, you get a graph with directions. An order in which every step comes after everything it needs is called a <dfn id="term-topological-order">topological order</dfn>.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">needs = {
+    <span class="s">"wash rice"</span>: [],
+    <span class="s">"boil rice"</span>: [<span class="s">"wash rice"</span>],
+    <span class="s">"cut vegetables"</span>: [],
+    <span class="s">"fry vegetables"</span>: [<span class="s">"cut vegetables"</span>],
+    <span class="s">"serve"</span>: [<span class="s">"boil rice"</span>, <span class="s">"fry vegetables"</span>],
+}
+
+<span class="k">def</span> <span class="f">order</span>(needs):
+    done = []
+    <span class="k">def</span> <span class="f">visit</span>(step):
+        <span class="k">if</span> step <span class="k">in</span> done:
+            <span class="k">return</span>
+        <span class="k">for</span> before <span class="k">in</span> needs[step]:
+            <span class="f">visit</span>(before)
+        done.<span class="f">append</span>(step)
+    <span class="k">for</span> step <span class="k">in</span> needs:
+        <span class="f">visit</span>(step)
+    <span class="k">return</span> done
+
+<span class="f">print</span>(<span class="f">order</span>(needs))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">['wash rice', 'boil rice', 'cut vegetables', 'fry vegetables', 'serve']</pre></div>
+<p>This is a depth-first search. Before a step is written down, everything that it needs is written down. It only works when there is no circle in the graph, because if A has to wait for B and B has to wait for A, nobody can ever begin.</p>
+<p>When PyTorch trains a neural network, it records every calculation as a node in a graph, with arrows to the calculations that use its result. To find out how each number influenced the final error, it walks through this graph in reverse topological order. You will write a small version of that yourself in chapter 50, and it will have a function that looks almost the same as <code>visit</code>.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>You are given a picture made of rows of text, where <code>#</code> is land and <code>.</code> is water. How many islands are there? Two pieces of land belong to the same island if they touch along an edge. Whenever you find land that hasn't been seen yet, you have found a new island, and you should then visit all of it so that it isn't counted twice.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">sea = [<span class="s">"##..#"</span>,
+       <span class="s">"#...#"</span>,
+       <span class="s">"..#.."</span>,
+       <span class="s">".##.#"</span>]</code></pre><div class="bar"></div><pre class="out" aria-live="polite"></pre></div><details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">sea = [<span class="s">"##..#"</span>,
+       <span class="s">"#...#"</span>,
+       <span class="s">"..#.."</span>,
+       <span class="s">".##.#"</span>]
+
+<span class="k">def</span> <span class="f">count_islands</span>(sea):
+    seen = <span class="f">set</span>()
+    islands = <span class="d">0</span>
+    <span class="k">for</span> r <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(sea)):
+        <span class="k">for</span> c <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(sea[<span class="d">0</span>])):
+            <span class="k">if</span> sea[r][c] == <span class="s">"#"</span> <span class="k">and</span> (r, c) <span class="k">not</span> <span class="k">in</span> seen:
+                islands += <span class="d">1</span>
+                stack = [(r, c)]
+                <span class="k">while</span> stack:
+                    a, b = stack.<span class="f">pop</span>()
+                    <span class="k">if</span> (a, b) <span class="k">in</span> seen:
+                        <span class="k">continue</span>
+                    seen.<span class="f">add</span>((a, b))
+                    <span class="k">for</span> x, y <span class="k">in</span> [(a+<span class="d">1</span>, b), (a-<span class="d">1</span>, b), (a, b+<span class="d">1</span>), (a, b-<span class="d">1</span>)]:
+                        <span class="k">if</span> <span class="d">0</span> &lt;= x &lt; <span class="f">len</span>(sea) <span class="k">and</span> <span class="d">0</span> &lt;= y &lt; <span class="f">len</span>(sea[<span class="d">0</span>]):
+                            <span class="k">if</span> sea[x][y] == <span class="s">"#"</span>:
+                                stack.<span class="f">append</span>((x, y))
+    <span class="k">return</span> islands
+
+<span class="f">print</span>(<span class="f">count_islands</span>(sea))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">4</pre></div></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. In a binary search tree with 50 at the root, where is the number 30?</p><ul><li><button type="button" class="opt" data-ok="1">Somewhere on the left side</button><p class="why" hidden>Yes. Everything on the left of an item is smaller than the item.</p></li><li><button type="button" class="opt" data-ok="0">Directly under the root, on the left</button><p class="why" hidden>It could be, but it may also be further down on that side, depending on the order in which the numbers were added.</p></li><li><button type="button" class="opt" data-ok="0">On either side, depending on when it was added</button><p class="why" hidden>The order of adding changes how deep it sits. It doesn't change the side.</p></li></ul></div><div class="q"><p>2. You want the way with the fewest changes of train. Which search do you use?</p><ul><li><button type="button" class="opt" data-ok="0">Depth-first search</button><p class="why" hidden>It follows one line to the end first, and may reach the goal by a long detour.</p></li><li><button type="button" class="opt" data-ok="1">Breadth-first search</button><p class="why" hidden>Yes. It visits all places that are one step away, then two, so it finds the goal with the fewest steps.</p></li><li><button type="button" class="opt" data-ok="0">Binary search</button><p class="why" hidden>That one is for values in order. A railway map has no such order.</p></li></ul></div><div class="q"><p>3. Why do we have to remember visited nodes in a graph?</p><ul><li><button type="button" class="opt" data-ok="1">A graph can contain circles, and we could go round for ever</button><p class="why" hidden>Yes. In a tree this can't happen, because there is only one way to each item.</p></li><li><button type="button" class="opt" data-ok="0">To be able to print them at the end</button><p class="why" hidden>You may want to do that, but the search needs it for a more important reason.</p></li><li><button type="button" class="opt" data-ok="0">Because a dictionary can't hold the same key twice</button><p class="why" hidden>This is true of dictionaries, but it is not the reason why the search needs a memory.</p></li></ul></div><div class="q"><p>4. What is a heap good for?</p><ul><li><button type="button" class="opt" data-ok="1">Getting the smallest item again and again while new ones arrive</button><p class="why" hidden>Yes. Looking at the smallest is immediate, and adding or removing takes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>log</mi><mo>⁡</mo><mi>n</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(\log n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>.</p></li><li><button type="button" class="opt" data-ok="0">Finding out quickly whether a value is present</button><p class="why" hidden>For that you would use a set. In a heap you would have to look through everything.</p></li><li><button type="button" class="opt" data-ok="0">Keeping all items in order from small to large</button><p class="why" hidden>A heap only promises that the smallest is on top. The rest is only loosely ordered.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="problem-patterns.html"><span>Next chapter</span><b>Patterns for solving coding problems</b></a><a class="prev" href="recursion-and-dp.html">Previous: Recursion and dynamic programming</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/trees-and-graphs.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
