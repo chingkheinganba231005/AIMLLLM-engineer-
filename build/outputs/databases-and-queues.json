@@ -1,0 +1,1 @@
+{"hash":"066dc64f7179","results":[{"ok":true,"out":"done [('Leima', 50), ('Tomba', 120)]\nrefused, and nothing was changed [('Leima', 50), ('Tomba', 120)]"},{"ok":true,"out":"room for   10 of 10000 things: hit rate 13%\nroom for  100 of 10000 things: hit rate 39%\nroom for 1000 of 10000 things: hit rate 67%\nroom for 5000 of 10000 things: hit rate 88%"}]}
