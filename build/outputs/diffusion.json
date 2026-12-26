@@ -1,0 +1,1 @@
+{"hash":"638f26bd4e39","results":[{"ok":true,"out":"step    1  loss 0.941\nstep 1000  loss 0.360\nstep 6000  loss 0.316"},{"ok":true,"out":"pure noise      0.430\nafter cleaning  0.018\nreal points     0.007"},{"ok":true,"out":"199 steps  distance 0.018\n 40 steps  distance 0.020\n 10 steps  distance 0.031\n  4 steps  distance 0.099\n  2 steps  distance 0.239"}]}
