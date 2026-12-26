@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How GPUs share their work | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="gpus-talking">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">94</span> How GPUs share their work</h1>
+<p class="needs">Read first: <a href="how-gpus-work.html">How a GPU works</a>, <a href="networks.html">How computers talk to each other</a></p>
+<p>One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take a few hundred years. So large models are trained on hundreds or thousands of cards that work together on one single task. This last part of the book is about how they do it.</p>
+<p>The difficulty isn't the calculation. Each card is fast enough. The difficulty is that they have to talk to each other all the time, and talking is slow. So before we divide any work, we look at how the cards talk.</p>
+<h2 id="many-copies-of-one-program">Many copies of one program</h2>
+<p>You don't write one program that commands a thousand cards. You write an ordinary program, and it is started once for each card. All the copies run the same code at the same time. Each copy has a number, which is called its <dfn id="term-rank">rank</dfn>, and it knows how many there are in total, which is called the <dfn id="term-world-size">world size</dfn>. The copies differ only in what they do with their number. For example, the copy with rank 3 takes the fourth part of the data.</p>
+<p>With PyTorch, the tool <code>torchrun</code> starts the copies. The following program can run with any number of processes, and you don't even need a graphics card to try it. With &quot;gloo&quot; the processes talk over the ordinary processor, and with &quot;nccl&quot; they use the graphics cards.</p>
+
+<p class="label">These programs start several processes at once, which a web page can't do. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/gpus-talking.ipynb">Open this chapter's code in Google Colab</a> and run it there.</p><div class="cell static"><p class="label">talk.py</p><pre class="src" tabindex="0"><code><span class="k">import</span> torch
+<span class="k">import</span> torch.distributed <span class="k">as</span> dist
+
+dist.<span class="f">init_process_group</span>(<span class="s">"gloo"</span>)          <span class="c"># on graphics cards: "nccl"</span>
+rank, world = dist.<span class="f">get_rank</span>(), dist.<span class="f">get_world_size</span>()
+
+x = torch.<span class="f">tensor</span>([<span class="f">float</span>(rank + <span class="d">1</span>)] * <span class="d">3</span>)  <span class="c"># each process has its own numbers</span>
+dist.<span class="f">all_reduce</span>(x, op=dist.ReduceOp.SUM)
+
+<span class="k">for</span> r <span class="k">in</span> <span class="f">range</span>(world):                   <span class="c"># print one after another</span>
+    <span class="k">if</span> r == rank:
+        <span class="f">print</span>(<span class="s">f"rank {rank} of {world} has {x.tolist()}"</span>, flush=<span class="k">True</span>)
+    dist.<span class="f">barrier</span>()
+dist.<span class="f">destroy_process_group</span>()</code></pre><pre class="out">rank 0 of 4 has [10.0, 10.0, 10.0]
+rank 1 of 4 has [10.0, 10.0, 10.0]
+rank 2 of 4 has [10.0, 10.0, 10.0]
+rank 3 of 4 has [10.0, 10.0, 10.0]</pre></div>
+<p>It was started with <code>torchrun --nproc_per_node=4 talk.py</code>. Before the call, the four processes had 1, 2, 3 and 4. After it, all of them have the sum, which is 10.</p>
+<h2 id="the-common-patterns">The common patterns</h2>
+<p>Cards rarely send messages like people who write letters to each other. Nearly always, all of them take part in a pattern at the same moment. These patterns are called <dfn id="term-collective-operations">collective operations</dfn>, and there are only a few that you have to know.</p>
+
+<figure data-fig="coll"><div class="stage"></div><figcaption>Four cards before and after a collective operation. Each colour belongs to the card where the numbers came from.</figcaption></figure>
+<p><dfn id="term-broadcast">Broadcast</dfn> sends the numbers of one card to all the others, for example the starting weights. <dfn id="term-all-gather">All-gather</dfn> collects the pieces of all the cards, and in the end everybody has the complete set. <dfn id="term-all-reduce">All-reduce</dfn> adds up the numbers of all the cards, and everybody gets the sum. This is the most important one, because it is used for the gradients. <dfn id="term-reduce-scatter">Reduce-scatter</dfn> also adds up, but each card gets only a part of the sum. If you do a reduce-scatter and then an all-gather, you have an all-reduce, and in fact this is how it is usually built. With <dfn id="term-all-to-all">all-to-all</dfn>, every card sends something different to every other card, which is needed for mixtures of experts.</p>
+<p>Every card has to take part. If one of them forgets to call the function, or calls another one, the others wait for ever. When a large training hangs without any message, this is one of the first things to suspect.</p>
+<h2 id="going-round-in-a-ring">Going round in a ring</h2>
+<p>How would you add up the gradients of eight cards? The simple way is that seven cards send everything to the first one, which adds them up and sends the result back. But then the first card has to receive seven times as much as the others, and everybody waits for it.</p>
+<p>A better way is to put the cards in a circle and to cut the numbers into as many pieces as there are cards. Each card sends one piece to its right neighbour and gets another one from the left. It adds what it has got to its own piece and passes it on in the next step.</p>
+
+<figure data-fig="ring"><div class="stage"></div><figcaption>Four cards add up their numbers in a ring. Each has four pieces. The number shows how many cards are already contained in a piece.</figcaption></figure>
+<p>With <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> cards this takes <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">2(N-1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span> steps, and each card sends in total about twice the size of the gradients, no matter how many cards there are. That is the beauty of it. Nobody is overloaded, and every connection is busy in every step.</p>
+<h2 id="few-large-messages">Few large messages</h2>
+<p>Each message has two costs. There is a fixed time until the first byte arrives, which is called the <dfn id="term-latency">latency</dfn>, and then the time for all the bytes, which depends on the bandwidth.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>time</mtext><mo>=</mo><mtext>latency</mtext><mo>+</mo><mfrac><mtext>size</mtext><mtext>bandwidth</mtext></mfrac></mrow><annotation encoding="application/x-tex">\text{time} = \text{latency} + \frac{\text{size}}{\text{bandwidth}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6679em;"></span><span class="mord text"><span class="mord">time</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">latency</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.0309em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3449em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">bandwidth</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">size</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">send</span>(total, pieces, latency=<span class="d">5e-6</span>, bandwidth=<span class="d">50e9</span>):
+    <span class="k">return</span> pieces * (latency + total / pieces / bandwidth)
+
+<span class="k">for</span> pieces <span class="k">in</span> (<span class="d">1</span>, <span class="d">100</span>, <span class="d">10_000</span>, <span class="d">1_000_000</span>):
+    t = <span class="f">send</span>(<span class="d">1e9</span>, pieces)
+    <span class="f">print</span>(<span class="s">f"1 GB in {pieces:9,} messages: {t * 1000:9.1f} ms"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1 GB in         1 messages:      20.0 ms
+1 GB in       100 messages:      20.5 ms
+1 GB in    10,000 messages:      70.0 ms
+1 GB in 1,000,000 messages:    5020.0 ms</pre></div>
+<p>If you send a gigabyte in a million small messages, almost all of the time is spent on waiting for the first byte. It is as if you brought home a bag of rice from the shop, one grain at a time. So all the libraries collect small tensors until they have a few megabytes, and then they send them together.</p>
+<h2 id="the-roads-between-the-cards">The roads between the cards</h2>
+<p>Not all connections are equally good.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Connection</th>
+<th>Between</th>
+<th>Bytes per second</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVLink</td>
+<td>cards in one computer</td>
+<td>about 900 billion</td>
+</tr>
+<tr>
+<td>PCIe</td>
+<td>a card and the processor</td>
+<td>about 64 billion</td>
+</tr>
+<tr>
+<td>InfiniBand or fast Ethernet</td>
+<td>computers in one hall</td>
+<td>50 to 100 billion</td>
+</tr>
+<tr>
+<td>normal network</td>
+<td>computers in an office</td>
+<td>about 1 billion</td>
+</tr>
+</tbody>
+</table></div><p>Inside one computer, usually with eight cards, <dfn id="term-nvlink">NVLink</dfn> is more than ten times faster than the way to the next computer. So the work has to be divided with this map in mind. What needs to talk a lot should stay inside one computer, and what talks rarely can be spread over many. The newest systems connect 72 cards with NVLink, so that they behave almost like one gigantic card.</p>
+<p><dfn id="term-infiniband">InfiniBand</dfn> is a network that was made for such halls. A card can write directly into the memory of a card in another computer, without disturbing the processors. This is called RDMA. There is also a version that runs over special Ethernet switches.</p>
+<h2 id="the-slowest-one-decides">The slowest one decides</h2>
+<p>There is one more thing that changes when many cards work together. In each step, all of them have to wait until the last one is ready. If one card out of a thousand is 10% slower, because it is too hot for example, then the whole training is 10% slower. Such a card is called a straggler, and people who run large systems spend a lot of time hunting for them.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Eight cards have to add up their gradients, which have a size of 14 GB. Each connection carries 400 GB per second. How long does the ring take, if we ignore the latency? How long would it take if one card had to receive everything from the others and send the result back over its one connection?</p>
+<details><summary>Show one answer</summary><p>In the ring, there are <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>⋅</mo><mn>7</mn><mo>=</mo><mn>14</mn></mrow><annotation encoding="application/x-tex">2 \cdot 7 = 14</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">7</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">14</span></span></span></span> steps, and in each one a card sends an eighth of the gradients, which is 1.75 GB. That makes 24.5 GB in total, and with 400 GB per second it takes about 61 milliseconds.</p>
+<p>In the simple way, the first card receives <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7</mn><mo>⋅</mo><mn>14</mn><mo>=</mo><mn>98</mn></mrow><annotation encoding="application/x-tex">7 \cdot 14 = 98</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">14</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">98</span></span></span></span> GB and sends the same amount back. This takes 245 milliseconds in each direction, so about half a second. With more cards, the ring takes only a little longer, and the simple way gets slower and slower.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. After an all-reduce with a sum, what does each card have?</p><ul><li><button type="button" class="opt" data-ok="0">The numbers of all the cards, one after another</button><p class="why" hidden>This is the result of an all-gather.</p></li><li><button type="button" class="opt" data-ok="1">The sum of the numbers of all the cards</button><p class="why" hidden>Yes, and all of them have the same one.</p></li><li><button type="button" class="opt" data-ok="0">A part of the sum</button><p class="why" hidden>This is the result of a reduce-scatter.</p></li></ul></div><div class="q"><p>2. What is a rank?</p><ul><li><button type="button" class="opt" data-ok="1">The number of a process in the group</button><p class="why" hidden>Yes. It decides which part of the work the process does.</p></li><li><button type="button" class="opt" data-ok="0">The size of a message</button><p class="why" hidden>This is measured in bytes.</p></li><li><button type="button" class="opt" data-ok="0">The speed of a card</button><p class="why" hidden>The word sounds like it, but it has nothing to do with it.</p></li></ul></div><div class="q"><p>3. Why are many small tensors packed together before they are sent?</p><ul><li><button type="button" class="opt" data-ok="0">Small tensors are less exact</button><p class="why" hidden>Their numbers are as exact as all others.</p></li><li><button type="button" class="opt" data-ok="0">The network accepts only large messages</button><p class="why" hidden>It accepts small ones too, but they are inefficient.</p></li><li><button type="button" class="opt" data-ok="1">Each message has a fixed cost, no matter how small it is</button><p class="why" hidden>Yes. With one large message, you pay it only once.</p></li></ul></div><div class="q"><p>4. Which cards should exchange the most data with each other?</p><ul><li><button type="button" class="opt" data-ok="1">The ones in the same computer</button><p class="why" hidden>Yes. NVLink is more than ten times faster than the network.</p></li><li><button type="button" class="opt" data-ok="0">The ones that are furthest apart</button><p class="why" hidden>This would be the slowest choice.</p></li><li><button type="button" class="opt" data-ok="0">It makes no difference</button><p class="why" hidden>The connections are very different.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="data-parallel.html"><span>Next chapter</span><b>Data parallel training</b></a><a class="prev" href="profiling-gpus.html">Previous: Profiling and the roofline model</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/gpus-talking.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

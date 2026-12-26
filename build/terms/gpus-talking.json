@@ -1,0 +1,1 @@
+[["rank","term-rank"],["world size","term-world-size"],["collective operations","term-collective-operations"],["Broadcast","term-broadcast"],["All-gather","term-all-gather"],["All-reduce","term-all-reduce"],["Reduce-scatter","term-reduce-scatter"],["all-to-all","term-all-to-all"],["latency","term-latency"],["NVLink","term-nvlink"],["InfiniBand","term-infiniband"]]
