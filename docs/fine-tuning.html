@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fine-tuning, LoRA and QLoRA | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="fine-tuning">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">68</span> Fine-tuning, LoRA and QLoRA</h1>
+<p class="needs">Read first: <a href="build-a-gpt.html">Building a small GPT</a>, <a href="scaling-laws.html">Scaling laws and the cost of training</a>, <a href="matrices.html">Matrices</a></p>
+<p>A model that has only read the internet is a strange thing to talk to. Ask it &quot;What is the capital of France?&quot;, and it may answer &quot;What is the capital of Germany? What is the capital of Spain?&quot; It isn't stupid. It has learned to continue texts, and on the internet a question like this often stands in a list of similar questions.</p>
+<p>Such a model is called a <dfn id="term-base-model">base model</dfn>. To turn it into an assistant, or to teach it the special way of working in your company, you train it a little further with examples of what you want. This is called <dfn id="term-fine-tuning">fine-tuning</dfn>. In this chapter you will learn how it works, how to do it with little money, and when you should leave it alone.</p>
+<h2 id="do-you-need-it-at-all">Do you need it at all?</h2>
+<p>There are three ways to make a model do what you want, and you should try them in this order.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Way</th>
+<th>Good for</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Write better instructions, see <a href="prompting.html">chapter 71</a></td>
+<td>most things</td>
+<td>minutes</td>
+</tr>
+<tr>
+<td>Give it your documents, see <a href="rag.html">chapter 72</a></td>
+<td>facts that are new, private or often change</td>
+<td>days</td>
+</tr>
+<tr>
+<td>Fine-tune it</td>
+<td>a fixed style or format, a narrow task that must be fast and cheap</td>
+<td>weeks</td>
+</tr>
+</tbody>
+</table></div><p>Fine-tuning is good at teaching a behaviour. It is bad at teaching facts. If you train a model on the price list of your shop, it will remember some prices, mix up others, and next month they are all wrong. Put the price list into the question instead.</p>
+<h2 id="learning-from-examples">Learning from examples</h2>
+<p>You collect examples of conversations that went well. Each of them has a question from a user and a good answer. Then you train the model on them, with the same loop as in <a href="build-a-gpt.html">chapter 63</a>. This is called <dfn id="term-supervised-fine-tuning">supervised fine-tuning</dfn>, or SFT. A few thousand good examples are often enough, because the model already knows the language and the world. It only has to learn how to behave.</p>
+<p>To the model, a conversation is one long row of tokens. Special tokens mark who is speaking. The exact form is different for each family of models and is called its <dfn id="term-chat-template">chat template</dfn>. If you train with one form and use another one later, the results are poor, and there is no error message.</p>
+
+<figure data-fig="turns"><div class="stage"></div><figcaption>How a conversation looks to the model, and which of its tokens are used for the loss.</figcaption></figure>
+<p>We don't want the model to learn how to ask the questions of the user. So the loss is calculated only for the tokens of the answers. For all the others we do the forward pass, but we ignore the prediction. This is called loss masking.</p>
+<h2 id="the-trouble-with-large-models">The trouble with large models</h2>
+<p>You could train all the weights again, with a small learning rate. This is called full fine-tuning, and for a small model it is fine. But you know from <a href="scaling-laws.html">chapter 67</a> that training takes about 16 bytes for each weight. For a model with 8 billion weights this makes 128 GB, and you would need several expensive cards. For each new task you would also get a complete copy of the model with 16 GB. And if you train too long, the model forgets what it knew before, which is called <dfn id="term-catastrophic-forgetting">catastrophic forgetting</dfn>.</p>
+<h2 id="lora">LoRA</h2>
+<p>In 2021, researchers at Microsoft had an idea that solved all of this at once. They kept the original weights frozen and trained only a small correction to them.</p>
+<p>Take a layer with a weight matrix <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> of size 4096 × 4096. That makes about 17 million weights. The correction would be another matrix of the same size, and nothing would be gained. But the correction doesn't need to be complicated. You remember from <a href="eigenvectors-and-svd.html">chapter 25</a> that a matrix of low rank can be written as a product of two thin matrices. So we say that the correction must have this form.</p>
+
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>W</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo>=</mo><mi>W</mi><mo>+</mo><mi>B</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">W&#x27; = W + B A</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8019em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span></span></div>
+<p>If the rank is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">r = 16</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">16</span></span></span></span>, then <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span> has the size 16 × 4096 and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> has the size 4096 × 16. Together they have 131,072 weights, which is less than one percent of the original. The method is called <dfn id="term-lora">LoRA</dfn>, for low-rank adaptation.</p>
+
+<figure data-fig="lora"><div class="stage"></div><figcaption>The large matrix stays as it is, and only the two thin ones are trained. Change the rank and the size of the layer.</figcaption></figure>
+<p>At the start <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> is full of zeros, so the correction is zero, and the model behaves exactly like before. Then the training slowly moves it away from there.</p>
+<p>The result of the training is a small file, often less than 100 MB, which is called an <dfn id="term-adapter">adapter</dfn>. You can have one adapter for legal texts and one for customer letters, and use them with the same large model. When you are finished, you can also add <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">BA</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> to <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> once and for all, and the model is as fast as before.</p>
+<h2 id="let-us-do-it">Let us do it</h2>
+<p>We take our little GPT, which can write Shakespeare, and teach it a small service. The user gives it a word, and it should answer with the same word in capital letters, for example &quot;king: KING&quot;. The program builds LoRA from nothing.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/fine-tuning.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> math
+<span class="k">import</span> re
+<span class="k">import</span> sys
+<span class="k">import</span> torch
+<span class="k">from</span> torch <span class="k">import</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+<span class="k">from</span> urllib.request <span class="k">import</span> urlopen, urlretrieve
+
+base = (<span class="s">"https://raw.githubusercontent.com/chingkheinganba231005/"</span>
+        <span class="s">"AIMLLLM-engineer-/main/models/"</span>)
+<span class="k">for</span> name <span class="k">in</span> (<span class="s">"little_gpt.py"</span>, <span class="s">"little-gpt.pt"</span>):
+    <span class="f">urlretrieve</span>(base + name, name)
+sys.path.<span class="f">insert</span>(<span class="d">0</span>, <span class="s">"."</span>)
+<span class="k">from</span> little_gpt <span class="k">import</span> load, encode, decode
+
+<span class="k">class</span> <span class="f">LoRA</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(self, layer, r):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        self.layer = layer
+        out, into = layer.weight.shape
+        self.A = nn.<span class="f">Parameter</span>(torch.<span class="f">randn</span>(r, into) / math.<span class="f">sqrt</span>(into))
+        self.B = nn.<span class="f">Parameter</span>(torch.<span class="f">zeros</span>(out, r))
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        <span class="k">return</span> self.<span class="f">layer</span>(x) + x @ self.A.T @ self.B.T
+
+torch.<span class="f">manual_seed</span>(<span class="d">0</span>)
+model = <span class="f">load</span>(<span class="s">"little-gpt.pt"</span>)
+<span class="k">for</span> w <span class="k">in</span> model.<span class="f">parameters</span>():
+    w.requires_grad = <span class="k">False</span>                    <span class="c"># freeze everything</span>
+<span class="k">for</span> block <span class="k">in</span> model.blocks:                     <span class="c"># and add the corrections</span>
+    block.attention.qkv = <span class="f">LoRA</span>(block.attention.qkv, <span class="d">8</span>)
+    block.attention.out = <span class="f">LoRA</span>(block.attention.out, <span class="d">8</span>)
+    block.mlp[<span class="d">0</span>] = <span class="f">LoRA</span>(block.mlp[<span class="d">0</span>], <span class="d">8</span>)
+    block.mlp[<span class="d">2</span>] = <span class="f">LoRA</span>(block.mlp[<span class="d">2</span>], <span class="d">8</span>)
+
+new = [w <span class="k">for</span> w <span class="k">in</span> model.<span class="f">parameters</span>() <span class="k">if</span> w.requires_grad]
+total = <span class="f">sum</span>(w.<span class="f">numel</span>() <span class="k">for</span> w <span class="k">in</span> model.<span class="f">parameters</span>())
+<span class="f">print</span>(<span class="s">f"{sum(w.numel() for w in new):,} of {total:,} weights are trained"</span>)</code></pre><pre class="out">98,304 of 1,924,608 weights are trained</pre></div>
+<p>For the exercises we take words from the plays. A thousand of them are kept back for the test, so that we see whether the model has learned the rule and not the words.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code>url = (<span class="s">"https://raw.githubusercontent.com/karpathy/char-rnn/master/"</span>
+       <span class="s">"data/tinyshakespeare/input.txt"</span>)
+words = <span class="f">sorted</span>(<span class="f">set</span>(re.<span class="f">findall</span>(<span class="s">r"\b[a-z]{3,9}\b"</span>, <span class="f">urlopen</span>(url).<span class="f">read</span>().<span class="f">decode</span>())))
+order = torch.<span class="f">randperm</span>(<span class="f">len</span>(words)).<span class="f">tolist</span>()
+exam = [words[i] <span class="k">for</span> i <span class="k">in</span> order[:<span class="d">1000</span>]]
+school = [words[i] <span class="k">for</span> i <span class="k">in</span> order[<span class="d">1000</span>:]]
+
+<span class="k">def</span> <span class="f">batch</span>(n=<span class="d">64</span>, length=<span class="d">22</span>):
+    x = torch.<span class="f">zeros</span>(n, length, dtype=torch.long)       <span class="c"># 0 is a new line</span>
+    learn = torch.<span class="f">zeros</span>(n, length, dtype=torch.bool)
+    <span class="k">for</span> row, i <span class="k">in</span> <span class="f">enumerate</span>(torch.<span class="f">randint</span>(<span class="d">0</span>, <span class="f">len</span>(school), (n,))):
+        w = school[i]
+        ids = <span class="f">encode</span>(<span class="s">f"{w}: {w.upper()}\n"</span>)
+        x[row, :<span class="f">len</span>(ids)] = ids
+        learn[row, <span class="f">len</span>(w) + <span class="d">2</span> : <span class="f">len</span>(ids)] = <span class="k">True</span>       <span class="c"># only the answer</span>
+    <span class="k">return</span> x, learn
+
+<span class="d">@torch.no_grad</span>()
+<span class="k">def</span> <span class="f">right</span>():
+    n = <span class="d">0</span>
+    <span class="k">for</span> w <span class="k">in</span> exam:
+        ids = <span class="f">encode</span>(<span class="s">f"{w}: "</span>)[<span class="k">None</span>]
+        <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(w) + <span class="d">1</span>):
+            ids = torch.<span class="f">cat</span>([ids, <span class="f">model</span>(ids)[:, -<span class="d">1</span>:].<span class="f">argmax</span>(-<span class="d">1</span>)], dim=<span class="d">1</span>)
+        n += <span class="f">decode</span>(ids[<span class="d">0</span>]) == <span class="s">f"{w}: {w.upper()}\n"</span>
+    <span class="k">return</span> n / <span class="f">len</span>(exam)
+
+<span class="f">print</span>(<span class="s">f"before: {right():.1%} right"</span>)
+opt = torch.optim.<span class="f">AdamW</span>(new, lr=<span class="d">3e-3</span>)
+<span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(<span class="d">1</span>, <span class="d">601</span>):
+    opt.param_groups[<span class="d">0</span>][<span class="s">"lr"</span>] = <span class="d">3e-3</span> * (<span class="d">1</span> - step / <span class="d">601</span>)   <span class="c"># slower and slower</span>
+    x, learn = <span class="f">batch</span>()
+    scores = <span class="f">model</span>(x[:, :-<span class="d">1</span>])
+    loss = F.<span class="f">cross_entropy</span>(scores[learn[:, <span class="d">1</span>:]], x[:, <span class="d">1</span>:][learn[:, <span class="d">1</span>:]])
+    opt.<span class="f">zero_grad</span>(); loss.<span class="f">backward</span>(); opt.<span class="f">step</span>()
+    <span class="k">if</span> step <span class="k">in</span> (<span class="d">100</span>, <span class="d">300</span>, <span class="d">600</span>):
+        <span class="f">print</span>(<span class="s">f"step {step}: loss {loss.item():.3f}, {right():.1%} right"</span>)</code></pre><pre class="out">before: 0.0% right
+step 100: loss 0.241, 54.5% right
+step 300: loss 0.010, 99.3% right
+step 600: loss 0.002, 99.7% right</pre></div>
+<p>Look at the line that calculates the loss. The table <code>learn</code> picks out the tokens of the answer, and only these are compared. This is the loss masking that we talked about.</p>
+<p>Before the training, the model has never seen this game and gets nothing right. At the end it writes nearly all of the thousand test words correctly, although none of them was in the exercises. So it has learned the rule and not the words, and for this only five percent of the weights were needed.</p>
+<h2 id="even-less-memory">Even less memory</h2>
+<p>With LoRA we don't need gradients and Adam averages for the large matrices, but we still have to load them. For a model with 8 billion weights this makes 16 GB. <dfn id="term-qlora">QLoRA</dfn> stores the frozen weights with only 4 bits each. They are a little less exact then, but they aren't trained anyway, and the correction can make up for some of the errors. The 8 billion weights now need about 4 GB, and the training runs on a card that you can find in a good gaming computer. How numbers can be squeezed into 4 bits is explained in <a href="quantisation.html">chapter 101</a>.</p>
+<h2 id="with-the-usual-libraries">With the usual libraries</h2>
+<p>In practice you don't write LoRA yourself. The libraries of Hugging Face do it for you. <code>transformers</code> loads the model, <code>peft</code> adds the corrections, and <code>trl</code> has the training loop. The file <code>data.jsonl</code> contains one conversation in each line.</p>
+
+<div class="code"><pre tabindex="0"><code>{<span class="k">"messages"</span>: [{<span class="k">"role"</span>: <span class="s">"user"</span>, <span class="k">"content"</span>: <span class="s">"Where is the king?"</span>}, {<span class="k">"role"</span>: <span class="s">"assistant"</span>, <span class="k">"content"</span>: <span class="s">"The king is in the garden."</span>}]}</code></pre></div>
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> datasets <span class="k">import</span> load_dataset
+<span class="k">from</span> peft <span class="k">import</span> LoraConfig
+<span class="k">from</span> trl <span class="k">import</span> SFTConfig, SFTTrainer
+
+data = <span class="f">load_dataset</span>(<span class="s">"json"</span>, data_files=<span class="s">"data.jsonl"</span>, split=<span class="s">"train"</span>)
+
+trainer = <span class="f">SFTTrainer</span>(
+    model=<span class="s">"Qwen/Qwen2.5-0.5B-Instruct"</span>,       <span class="c"># any model from the hub</span>
+    train_dataset=data,
+    peft_config=<span class="f">LoraConfig</span>(r=<span class="d">16</span>, lora_alpha=<span class="d">32</span>,
+                           target_modules=<span class="s">"all-linear"</span>),
+    args=<span class="f">SFTConfig</span>(output_dir=<span class="s">"adapter"</span>, num_train_epochs=<span class="d">2</span>,
+                   per_device_train_batch_size=<span class="d">4</span>, learning_rate=<span class="d">2e-4</span>),
+)
+trainer.<span class="f">train</span>()
+trainer.<span class="f">save_model</span>()</code></pre></div>
+<p>The setting <code>lora_alpha</code> divided by <code>r</code> is a factor in front of the correction. As it stands here, the library uses the whole conversation for the loss. With <code>assistant_only_loss=True</code> it uses only the answers, if the chat template of the model supports this.</p>
+<h2 id="the-examples-decide">The examples decide</h2>
+<p>The program is the easy part. The quality of the result depends almost entirely on the examples, so spend your time there.</p>
+<p>Read them yourself, at least a few hundred. If ten of them contain a mistake, the model will learn to make this mistake. The examples should be as varied as the questions that will come later. If all the answers are long, the model will never give a short one. And it should also see cases in which the right answer is &quot;I don't know&quot; or a question back to the user.</p>
+<p>Keep a part of the examples for testing. Write down before the training how well the original model does, with your best instructions. Afterwards, compare the new one with it, on your task and also on a few general questions, to see whether it has forgotten something. You will often find that the difference is smaller than you had hoped, and then the simpler way is the better one.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Change the task. The model should answer with the word and a letter s at the end, for example &quot;king: kings&quot;. Do you expect it to be easier or harder than capital letters? Does it need as many steps?</p>
+<details><summary>Show one answer</summary><p>It is easier, because the letters stay the same and copying is a part of many things that the model has already learned. In the function <code>batch</code> and in the test, replace <code>w.upper()</code> by <code>w + &quot;s&quot;</code>. Don't forget to build the model again from the original weights, or it will start with the habit of the first task.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. Your chatbot should know the current prices of your products. What do you do?</p><ul><li><button type="button" class="opt" data-ok="0">Fine-tune the model on the price list</button><p class="why" hidden>It would remember some of them, and next month they would all be wrong.</p></li><li><button type="button" class="opt" data-ok="1">Put the prices into the question each time</button><p class="why" hidden>Yes. Prices change, and a model that has learned them by heart mixes them up.</p></li><li><button type="button" class="opt" data-ok="0">Train a new model from the beginning</button><p class="why" hidden>This would cost far more and have the same problem.</p></li></ul></div><div class="q"><p>2. What does LoRA train?</p><ul><li><button type="button" class="opt" data-ok="0">The whole matrix, but with a very small learning rate</button><p class="why" hidden>This is full fine-tuning.</p></li><li><button type="button" class="opt" data-ok="0">Only the last layer</button><p class="why" hidden>It usually adds corrections to all the layers.</p></li><li><button type="button" class="opt" data-ok="1">Two thin matrices whose product is added to the frozen weights</button><p class="why" hidden>Yes. They have about one percent of the weights.</p></li></ul></div><div class="q"><p>3. Why is the matrix <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> full of zeros at the beginning?</p><ul><li><button type="button" class="opt" data-ok="0">Zeros need less memory</button><p class="why" hidden>They take as much space as all other numbers.</p></li><li><button type="button" class="opt" data-ok="1">So that the model starts exactly where the original one stopped</button><p class="why" hidden>Yes. The correction is zero at first and grows during the training.</p></li><li><button type="button" class="opt" data-ok="0">Because the layer is frozen</button><p class="why" hidden>The frozen layer is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>, and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> is trained.</p></li></ul></div><div class="q"><p>4. Why do we ignore the tokens of the user in the loss?</p><ul><li><button type="button" class="opt" data-ok="0">The user may have made spelling mistakes</button><p class="why" hidden>This could happen, but it isn't the main reason.</p></li><li><button type="button" class="opt" data-ok="1">The model should learn to answer and not to ask</button><p class="why" hidden>Yes. It still reads the question, but it isn't marked for predicting it.</p></li><li><button type="button" class="opt" data-ok="0">They aren't given to the model</button><p class="why" hidden>They are given to the model. Otherwise it couldn't answer.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="preferences.html"><span>Next chapter</span><b>Learning from preferences and rewards</b></a><a class="prev" href="scaling-laws.html">Previous: Scaling laws and the cost of training</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/fine-tuning.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

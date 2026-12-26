@@ -1,0 +1,1 @@
+{"hash":"9e90d44ff6cf","results":[{"ok":true,"out":"98,304 of 1,924,608 weights are trained"},{"ok":true,"out":"before: 0.0% right\nstep 100: loss 0.241, 54.5% right\nstep 300: loss 0.010, 99.3% right\nstep 600: loss 0.002, 99.7% right"}]}
