@@ -27,7 +27,7 @@ Databases know the same difference. A database that runs a shop stores rows, bec
 
 ## When one machine isn't enough
 
-pandas needs the whole table in memory. Polars and a small database called DuckDB can work with files that are larger than the memory, and on one good machine they manage hundreds of gigabytes. Try that first. Many teams set up a large cluster for data that would have fitted on a laptop.
+pandas needs the whole table in memory. Polars and a small database called DuckDB can work with files that are larger than the memory, and on one good machine they manage hundreds of gigabytes. Try that first. Many teams rent dozens of machines for data that would have fitted on a laptop.
 
 When the data really is too large, you spread it over many machines. The most common tool for this is ==Apache Spark==. Your table is cut into parts, which are called partitions, and each machine works on some of them. You write something that looks almost like pandas, and Spark works out who does what.
 

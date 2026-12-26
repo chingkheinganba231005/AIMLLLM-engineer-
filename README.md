@@ -28,4 +28,4 @@ node build/build.mjs first-python     # one chapter
 cd docs && python3 -m http.server     # then open http://localhost:8000
 ```
 
-Python 3 with NumPy, pandas and scikit-learn is needed to run changed examples. The deep learning chapters also need PyTorch.
+Python 3 with NumPy, pandas and scikit-learn is needed to run changed examples. The deep learning chapters also need PyTorch, and the C++ examples need `g++`. The folder `models/` holds the weights of the small GPT that is trained in the book and used again in later chapters.

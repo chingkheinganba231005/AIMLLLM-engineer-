@@ -27,7 +27,7 @@ $$C = \frac{1}{n} X^\top X$$
 
 This matrix is symmetric, and its eigenvectors are exactly the directions that we are looking for. The eigenvalue tells you how much variance lies in each direction. We met eigenvectors as the directions that a matrix leaves alone, and here they are the natural axes of the cloud.
 
-In practice one takes the SVD of $X$ directly, because it is more exact and gives the same result. The rows of $V^\top$ are the directions.
+In practice people take the SVD of $X$ directly, because it is more exact and gives the same result. The rows of $V^\top$ are the directions.
 
 ```py run
 import numpy as np

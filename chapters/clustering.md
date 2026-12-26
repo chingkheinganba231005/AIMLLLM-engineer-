@@ -115,7 +115,7 @@ Q. What are the two steps of k-means that take turns?
 + Each point chooses its nearest centre, and each centre moves to the middle of its points | Yes. It goes on until nobody changes any more.
 - Each centre splits in two, and the worse half is removed | There are related methods that split and join groups, but plain k-means keeps the number of centres fixed.
 - The features are scaled, and the distances are calculated | Scaling is something that you do once before you start.
-Q. Why does one usually run k-means several times?
+Q. Why do people usually run k-means several times?
 + The result depends on where the centres begin | Yes. A bad start can leave two centres in one group. The best of several runs is kept.
 - The first run is only for training, and the second is for testing | There are no labels, so there is no test in this sense.
 - Each run finds one more group | Each run finds all $k$ groups. The runs only differ in where they begin.
