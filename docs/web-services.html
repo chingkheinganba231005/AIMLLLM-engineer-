@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Putting a model behind a web address | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="web-services">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">76</span> Putting a model behind a web address</h1>
+<p class="needs">Read first: <a href="networks.html">How computers talk to each other</a>, <a href="async-and-profiling.html">Waiting well, and finding the slow part</a>, <a href="data-pipelines.html">Moving large amounts of data</a></p>
+<p>You have trained a model, and it works well in your notebook. But nobody else can use it there. The app on a phone, the website of a shop and the program of a colleague in another country all need a way to ask your model a question. The usual way is to put the model behind a web address. In this chapter you will learn how this works and what you have to think about, so that it still works when a thousand people ask at the same time.</p>
+<h2 id="asking-and-answering">Asking and answering</h2>
+<p>The web works with a very simple game, which is called <dfn id="term-http">HTTP</dfn>. One computer, the client, sends a request. Another one, the server, sends back a response. After that, the matter is finished. The server doesn't remember anything about the client, unless you store it somewhere yourself.</p>
+<p>A request has a method, an address, some extra lines that are called headers, and sometimes a body with data. The two most common methods are GET, which only wants to read something, and POST, which sends data. The response has a number that says how it went, and a body.</p>
+
+<figure data-fig="http"><div class="stage"></div><figcaption>A request to a model, and five things that can happen. Choose one and look at the first line of the answer.</figcaption></figure>
+<p>The number is called the <dfn id="term-status-code">status code</dfn>, and you only need to know the pattern. Numbers that begin with 2 mean that everything is fine. Numbers that begin with 4 mean that the client has made a mistake. Numbers that begin with 5 mean that the server has a problem. This difference matters. After a 503 the client may try again later, but after a 422 it makes no sense to send the same thing once more.</p>
+<p>A collection of such addresses, with a description of what goes in and what comes out, is called an <dfn id="term-api">API</dfn>.</p>
+<h2 id="a-model-as-a-service">A model as a service</h2>
+<p>In Python, the library FastAPI is a popular choice. You write a normal function and say at which address it can be reached. The form of the input is described with a class from <code>pydantic</code>, which you know from <a href="prompting.html">chapter 71</a>. FastAPI checks every request, and if something is missing or has the wrong type, it answers with a 422 by itself.</p>
+
+<p class="label">PyTorch is too big to run inside a web page. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/web-services.ipynb">Open this chapter's code in Google Colab</a> to run it yourself.</p><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> fastapi <span class="k">import</span> FastAPI, HTTPException
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel, Field
+<span class="k">from</span> sklearn.datasets <span class="k">import</span> load_breast_cancer
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LogisticRegression
+<span class="k">from</span> sklearn.pipeline <span class="k">import</span> make_pipeline
+<span class="k">from</span> sklearn.preprocessing <span class="k">import</span> StandardScaler
+
+<span class="c"># load the model once, when the program starts</span>
+X, y = <span class="f">load_breast_cancer</span>(return_X_y=<span class="k">True</span>)
+model = <span class="f">make_pipeline</span>(<span class="f">StandardScaler</span>(), <span class="f">LogisticRegression</span>()).<span class="f">fit</span>(X, y)
+
+app = <span class="f">FastAPI</span>()
+
+<span class="k">class</span> <span class="f">Question</span>(BaseModel):
+    values: list[float] = <span class="f">Field</span>(min_length=<span class="d">30</span>, max_length=<span class="d">30</span>)
+
+<span class="k">class</span> <span class="f">Answer</span>(BaseModel):
+    benign: bool
+    probability: float
+
+<span class="d">@app.get</span>(<span class="s">"/health"</span>)
+<span class="k">def</span> <span class="f">health</span>():
+    <span class="k">return</span> {<span class="s">"status"</span>: <span class="s">"ok"</span>}
+
+<span class="d">@app.post</span>(<span class="s">"/v1/predict"</span>)
+<span class="k">def</span> <span class="f">predict</span>(question: Question) -&gt; Answer:
+    x = np.<span class="f">array</span>([question.values])
+    <span class="k">if</span> <span class="k">not</span> np.<span class="f">isfinite</span>(x).<span class="f">all</span>():
+        <span class="k">raise</span> <span class="f">HTTPException</span>(<span class="d">400</span>, <span class="s">"the values must be finite"</span>)
+    p = model.<span class="f">predict_proba</span>(x)[<span class="d">0</span>, <span class="d">1</span>]
+    <span class="k">return</span> <span class="f">Answer</span>(benign=p &gt; <span class="d">0.5</span>, probability=<span class="f">round</span>(<span class="f">float</span>(p), <span class="d">4</span>))</code></pre></div>
+<p>Before we start a real server, we can test the program with a client that calls it directly. This is also what you would do in your automatic tests.</p>
+
+<div class="cell static"><pre class="src" tabindex="0"><code><span class="k">from</span> fastapi.testclient <span class="k">import</span> TestClient
+client = <span class="f">TestClient</span>(app)
+
+r = client.<span class="f">get</span>(<span class="s">"/health"</span>)
+<span class="f">print</span>(r.status_code, r.<span class="f">json</span>())
+r = client.<span class="f">post</span>(<span class="s">"/v1/predict"</span>, json={<span class="s">"values"</span>: X[<span class="d">0</span>].<span class="f">tolist</span>()})
+<span class="f">print</span>(r.status_code, r.<span class="f">json</span>())
+r = client.<span class="f">post</span>(<span class="s">"/v1/predict"</span>, json={<span class="s">"values"</span>: [<span class="d">1.0</span>, <span class="d">2.0</span>]})
+<span class="f">print</span>(r.status_code, r.<span class="f">json</span>()[<span class="s">"detail"</span>][<span class="d">0</span>][<span class="s">"msg"</span>])</code></pre><pre class="out">200 {'status': 'ok'}
+200 {'benign': False, 'probability': 0.0}
+422 List should have at least 30 items after validation, not 2</pre></div>
+<p>To start it as a real server, save the first part as <code>main.py</code> and run it with <code>uvicorn</code>. From another window you can send a request with the program <code>curl</code>.</p>
+
+<div class="code"><pre tabindex="0"><code>uvicorn main:app --host 0.0.0.0 --port 8000
+curl http://localhost:8000/health</code></pre></div>
+<p>If you open <code>http://localhost:8000/docs</code> in a browser, you find a page that describes your API and lets you try it. FastAPI has made it from your code.</p>
+<p>There is one mistake that nearly everybody makes at first. They load the model inside the function <code>predict</code>. Then it is loaded from the disk for every single request, and each answer takes seconds. Load it once, when the program starts.</p>
+<h2 id="many-people-at-once">Many people at once</h2>
+<p>What happens when twenty requests arrive at the same time? You know from <a href="async-and-profiling.html">chapter 19</a> that waiting and calculating are different things. While a server waits for a database, it can easily serve others. While it calculates a prediction, the processor is busy.</p>
+<p>If you write <code>def predict</code> as above, FastAPI runs the function in a separate thread, and the others don't have to wait for it. If you write <code>async def predict</code>, the function runs in the main loop, and a long calculation in it blocks everything, even the answer of <code>/health</code>. So use <code>async def</code> only for functions that mostly wait.</p>
+<p>For the calculation itself, you have a few ways to serve more people. You can start several copies of the program. You can put a small number of requests together and send them through the model as one batch, because a graphics card needs hardly more time for sixteen inputs than for one. This is called <dfn id="term-dynamic-batching">dynamic batching</dfn>. The server waits a few milliseconds, collects what has arrived, and calculates it in one go.</p>
+
+<figure data-fig="batch"><div class="stage"></div><figcaption>Requests arrive at random moments. Compare one at a time with small batches. The model needs 50 milliseconds for a run, no matter how many requests are in it.</figcaption></figure>
+<h2 id="long-answers">Long answers</h2>
+<p>A language model needs several seconds for a long answer. If the user sees nothing during this time, it feels very slow. So the server sends each token as soon as it is there, and this is called <dfn id="term-streaming">streaming</dfn>. The response stays open, and the pieces arrive one after another.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">import</span> json
+<span class="k">from</span> fastapi.responses <span class="k">import</span> StreamingResponse
+
+<span class="d">@app.post</span>(<span class="s">"/v1/chat"</span>)
+<span class="k">def</span> <span class="f">chat</span>(question: Question):
+    <span class="k">def</span> <span class="f">pieces</span>():
+        <span class="k">for</span> token <span class="k">in</span> <span class="f">write_tokens</span>(question.text):
+            <span class="k">yield</span> <span class="s">f"data: {json.dumps({'token': token})}\n\n"</span>
+        <span class="k">yield</span> <span class="s">"data: [DONE]\n\n"</span>
+    <span class="k">return</span> <span class="f">StreamingResponse</span>(<span class="f">pieces</span>(), media_type=<span class="s">"text/event-stream"</span>)</code></pre></div>
+<p>The word <code>yield</code> makes a generator, which you know from <a href="more-python.html">chapter 8</a>. This simple form, in which every piece is a line that begins with <code>data:</code>, is called server-sent events, and most language model services use it.</p>
+<h2 id="when-something-fails">When something fails</h2>
+<p>In a network, everything fails from time to time. The client should be prepared for it. It sets a time limit, so that it doesn't wait for ever. If the server says 429, which means &quot;too many requests&quot;, or a number that begins with 5, the client waits a little and tries again. Each time it waits twice as long, and it adds a little randomness, so that a thousand clients don't all come back at the same moment.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> random
+
+<span class="k">def</span> <span class="f">wait_times</span>(tries=<span class="d">5</span>, first=<span class="d">0.5</span>, longest=<span class="d">20.0</span>):
+    random.<span class="f">seed</span>(<span class="d">1</span>)
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(tries):
+        pause = <span class="f">min</span>(longest, first * <span class="d">2</span> ** i)
+        <span class="k">yield</span> pause * random.<span class="f">uniform</span>(<span class="d">0.5</span>, <span class="d">1.5</span>)
+
+<span class="f">print</span>([<span class="f">round</span>(t, <span class="d">1</span>) <span class="k">for</span> t <span class="k">in</span> <span class="f">wait_times</span>()])</code></pre><div class="bar"></div><pre class="out" aria-live="polite">[0.3, 1.3, 2.5, 3.0, 8.0]</pre></div>
+<p>Trying again can do damage. If the request was &quot;send an email&quot;, the first try may have worked, and only the answer got lost. Then the email goes out twice. The remedy is to give every request its own number. If the server sees the same number again, it doesn't do the work a second time but returns the old result. A request that can be repeated without any harm is called <dfn id="term-idempotent">idempotent</dfn>.</p>
+<h2 id="not-for-everybody">Not for everybody</h2>
+<p>When your service is on the internet, strangers will find it within hours. So three things have to be there from the first day.</p>
+<p>Each client gets a secret key and sends it in a header with every request. Without a valid key, the answer is 401. The connection must be encrypted, which means that the address begins with <code>https</code>. And there has to be a limit for how many requests each client may send per minute. A broken program in an endless loop can otherwise cost you a lot of money in one night.</p>
+<p>Did you notice the <code>/v1/</code> in the address? Someday you will want to change the form of the answer, and the old apps must go on working. Then you add <code>/v2/</code> and leave the first one alone.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Add an address <code>/v1/predict_many</code> to the service, which takes a list of questions and answers them all with one call of the model. Why is this better than many single requests? Which limit should it have?</p>
+<details><summary>Show one answer</summary><div class="cell static"><pre class="src" tabindex="0"><code><span class="k">class</span> <span class="f">Questions</span>(BaseModel):
+    items: list[Question] = <span class="f">Field</span>(min_length=<span class="d">1</span>, max_length=<span class="d">256</span>)
+
+<span class="d">@app.post</span>(<span class="s">"/v1/predict_many"</span>)
+<span class="k">def</span> <span class="f">predict_many</span>(questions: Questions) -&gt; list[Answer]:
+    x = np.<span class="f">array</span>([q.values <span class="k">for</span> q <span class="k">in</span> questions.items])
+    <span class="k">return</span> [<span class="f">Answer</span>(benign=p &gt; <span class="d">0.5</span>, probability=<span class="f">round</span>(<span class="f">float</span>(p), <span class="d">4</span>))
+            <span class="k">for</span> p <span class="k">in</span> model.<span class="f">predict_proba</span>(x)[:, <span class="d">1</span>]]
+
+r = client.<span class="f">post</span>(<span class="s">"/v1/predict_many"</span>,
+                json={<span class="s">"items"</span>: [{<span class="s">"values"</span>: v} <span class="k">for</span> v <span class="k">in</span> X[:<span class="d">3</span>].<span class="f">tolist</span>()]})
+<span class="f">print</span>(r.status_code, r.<span class="f">json</span>())</code></pre><pre class="out">200 [{'benign': False, 'probability': 0.0}, {'benign': False, 'probability': 0.0}, {'benign': False, 'probability': 0.0}]</pre></div>
+<p>The way through the network and the start of the model happen only once, so it is much faster for large amounts. The list must have a largest length. Otherwise somebody sends a million items, and the memory of the server is full.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. A server answers with 422. Should the client send the same request again?</p><ul><li><button type="button" class="opt" data-ok="0">Yes, at once</button><p class="why" hidden>It would get the same answer again.</p></li><li><button type="button" class="opt" data-ok="0">Yes, after a short pause</button><p class="why" hidden>This would be right for 503 or 429.</p></li><li><button type="button" class="opt" data-ok="1">No, because the request itself is wrong</button><p class="why" hidden>Yes. Numbers that begin with 4 mean a mistake of the client. It has to change something first.</p></li></ul></div><div class="q"><p>2. Where do you load the model?</p><ul><li><button type="button" class="opt" data-ok="1">Once, when the server starts</button><p class="why" hidden>Yes. Then it is in memory for all the requests.</p></li><li><button type="button" class="opt" data-ok="0">Inside the function that answers a request</button><p class="why" hidden>Every request would have to wait until the model is loaded.</p></li><li><button type="button" class="opt" data-ok="0">In the browser of the user</button><p class="why" hidden>This is possible for small models, but it isn't what we are building here.</p></li></ul></div><div class="q"><p>3. A long calculation runs inside an <code>async def</code> function. What happens to the other requests?</p><ul><li><button type="button" class="opt" data-ok="1">They all have to wait</button><p class="why" hidden>Yes. The main loop is blocked until the calculation is finished.</p></li><li><button type="button" class="opt" data-ok="0">They get a 404</button><p class="why" hidden>They get no answer at all until the loop is free again.</p></li><li><button type="button" class="opt" data-ok="0">They are answered at the same time</button><p class="why" hidden>This works only while the function is waiting for something.</p></li></ul></div><div class="q"><p>4. Why does streaming make a chat feel faster?</p><ul><li><button type="button" class="opt" data-ok="0">The model calculates faster</button><p class="why" hidden>It calculates exactly as fast as before.</p></li><li><button type="button" class="opt" data-ok="1">The first words appear at once, although the whole answer takes just as long</button><p class="why" hidden>Yes. The time to the last word hardly changes.</p></li><li><button type="button" class="opt" data-ok="0">Fewer tokens have to be sent</button><p class="why" hidden>All the tokens are sent, only in small pieces.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="databases-and-queues.html"><span>Next chapter</span><b>Postgres, Redis and queues</b></a><a class="prev" href="llm-safety.html">Previous: Guardrails and prompt injection</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/web-services.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
