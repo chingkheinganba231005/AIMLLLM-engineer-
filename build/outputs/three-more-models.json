@@ -1,0 +1,1 @@
+{"hash":"6e90a11d3acd","results":[{"ok":true,"out":"k =   1: 0.964\nk =   5: 0.963\nk =  50: 0.927\nk = 300: 0.833"},{"ok":true,"out":"free prize       spam with probability 0.84\nfree for lunch   spam with probability 0.24\nmeeting now      spam with probability 0.46"},{"ok":true,"out":"linear  accuracy 0.52, support vectors 300\nrbf     accuracy 1.00, support vectors 55"}]}
