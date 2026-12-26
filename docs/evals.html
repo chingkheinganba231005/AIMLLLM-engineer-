@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testing language model applications | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="evals">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">74</span> Testing language model applications</h1>
+<p class="needs">Read first: <a href="prompting.html">Prompts, structured output and tool calls</a>, <a href="hypothesis-tests.html">Hypothesis tests and A/B tests</a>, <a href="metrics.html">Measuring how good a model is</a></p>
+<p>You change one sentence in your prompt, try three questions, and the answers look better. So you put the new version online. The next day a customer complains about something that used to work. This happens to everybody who works with language models, because every change moves everything at once, and three questions show almost nothing.</p>
+<p>The remedy is a collection of tests that you can run after each change. In this field they are called <dfn id="term-evals">evals</dfn>, short for evaluations. Building them is less exciting than writing prompts, but teams that have good evals make progress, and teams without them go round in circles.</p>
+<h2 id="a-collection-of-cases">A collection of cases</h2>
+<p>Begin with 50 to 100 real cases. If your system is already in use, take them from the logs. If it isn't, write down what people will probably ask, and let a few friends try to break it. Each case has an input and a description of what a good answer must contain.</p>
+<p>Read the answers yourself, all of them, and make notes about what is wrong. After fifty cases you will see that the mistakes fall into five or six groups, for example &quot;invents a date&quot;, &quot;too long&quot;, or &quot;doesn't ask back when something is unclear&quot;. Count how often each group appears. Now you know what to repair first, and you know what your tests have to check.</p>
+<p>Every time a user finds a new mistake, add this case to the collection. In this way it grows into the most precious thing in your project. You can exchange the model and rewrite the prompt, but the collection stays.</p>
+<h2 id="three-ways-to-give-marks">Three ways to give marks</h2>
+<p>The best judge is a line of ordinary code. Is the output valid JSON? Does it contain the right order number? Is it shorter than 100 words? Does the program that was written pass its tests? Such checks are free, fast, and always give the same result. Use them wherever you can.</p>
+<p>Some things can't be checked by code, such as whether an explanation is easy to understand. For these, people can give marks. This is slow and expensive, so you use it for a small part.</p>
+<p>In between there is the <dfn id="term-llm-judge">LLM judge</dfn>. You ask a strong language model to compare the answer with a list of criteria. It works better than you might think, if you follow a few rules. Ask one question at a time, with a clear yes or no, for example &quot;Does the answer mention the deadline?&quot; and not &quot;How good is this answer from 1 to 10?&quot;. Let the judge write its reasons first and the verdict at the end. And if it compares two answers, let it do so twice, with the order swapped, because judges tend to prefer the first one, and also the longer one.</p>
+<h2 id="checking-the-judge">Checking the judge</h2>
+<p>A judge that is wrong is worse than none. So let a person and the judge look at the same 100 answers and compare the results. How often do they agree?</p>
+<p>There is a trap. If 90% of the answers are good, a judge that always says &quot;good&quot; agrees with the person in 90% of the cases, and it is useless. The number that takes this into account is <dfn id="term-cohen-s-kappa">Cohen's kappa</dfn>. It is 0 if the agreement isn't better than chance, and 1 if it is perfect.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">import</span> numpy <span class="k">as</span> np
+
+person = np.<span class="f">array</span>([<span class="d">1</span>] * <span class="d">90</span> + [<span class="d">0</span>] * <span class="d">10</span>)          <span class="c"># 1 means good</span>
+lazy = np.<span class="f">ones</span>(<span class="d">100</span>, dtype=int)                  <span class="c"># always says good</span>
+useful = person.<span class="f">copy</span>()
+useful[[<span class="d">3</span>, <span class="d">17</span>, <span class="d">40</span>, <span class="d">95</span>]] = <span class="d">1</span> - useful[[<span class="d">3</span>, <span class="d">17</span>, <span class="d">40</span>, <span class="d">95</span>]]    <span class="c"># four mistakes</span>
+
+<span class="k">def</span> <span class="f">kappa</span>(a, b):
+    agree = (a == b).<span class="f">mean</span>()
+    chance = a.<span class="f">mean</span>() * b.<span class="f">mean</span>() + (<span class="d">1</span> - a.<span class="f">mean</span>()) * (<span class="d">1</span> - b.<span class="f">mean</span>())
+    <span class="k">return</span> agree, (agree - chance) / (<span class="d">1</span> - chance)
+
+<span class="k">for</span> name, judge <span class="k">in</span> [(<span class="s">"lazy judge"</span>, lazy), (<span class="s">"useful judge"</span>, useful)]:
+    agree, k = <span class="f">kappa</span>(person, judge)
+    <span class="f">print</span>(<span class="s">f"{name:13} agrees in {agree:.0%}, kappa {k:.2f}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">lazy judge    agrees in 90%, kappa 0.00
+useful judge  agrees in 96%, kappa 0.80</pre></div>
+<p>As a rough guide, a kappa above 0.6 is usable and one above 0.8 is very good. If yours is lower, read the cases in which the two disagree. Often the instructions for the judge aren't clear, and sometimes two people wouldn't agree either.</p>
+<h2 id="how-sure-can-you-be">How sure can you be?</h2>
+<p>Your new prompt gets 84 of 100 cases right, and the old one got 80. Is it better? You know from <a href="hypothesis-tests.html">chapter 33</a> that such a difference can be pure chance.</p>
+
+<figure data-fig="margin"><div class="stage"></div><figcaption>A result of a test and the range in which the true value probably lies.</figcaption></figure>
+<p>With 100 cases, the uncertainty is about 8 percentage points in each direction. To see a difference of two points, you would need thousands of cases. But there is a way to see more with the same number. Both versions answer the same questions, so compare them case by case. Questions that both get right or both get wrong don't tell you anything. Only those count in which one is right and the other is wrong.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">rng = np.random.<span class="f">default_rng</span>(<span class="d">2</span>)
+hard = rng.<span class="f">uniform</span>(<span class="d">0</span>, <span class="d">1</span>, <span class="d">250</span>)                   <span class="c"># how hard each case is</span>
+luck = rng.<span class="f">uniform</span>(<span class="d">0</span>, <span class="d">1</span>, <span class="d">250</span>)                   <span class="c"># the same for both</span>
+old = (hard * <span class="d">0.8</span> + luck * <span class="d">0.2</span>) &lt; <span class="d">0.80</span>
+new = (hard * <span class="d">0.8</span> + luck * <span class="d">0.2</span>) &lt; <span class="d">0.84</span>
+
+<span class="f">print</span>(<span class="s">f"old {old.mean():.1%}   new {new.mean():.1%}"</span>)
+draws = rng.<span class="f">integers</span>(<span class="d">0</span>, <span class="d">250</span>, (<span class="d">5000</span>, <span class="d">250</span>))       <span class="c"># the bootstrap</span>
+other = rng.<span class="f">integers</span>(<span class="d">0</span>, <span class="d">250</span>, (<span class="d">5000</span>, <span class="d">250</span>))
+apart = new[draws].<span class="f">mean</span>(<span class="d">1</span>) - old[other].<span class="f">mean</span>(<span class="d">1</span>)
+pairs = new[draws].<span class="f">mean</span>(<span class="d">1</span>) - old[draws].<span class="f">mean</span>(<span class="d">1</span>)
+<span class="k">for</span> name, d <span class="k">in</span> [(<span class="s">"two separate groups"</span>, apart), (<span class="s">"case by case"</span>, pairs)]:
+    low, high = np.<span class="f">percentile</span>(d, [<span class="d">2.5</span>, <span class="d">97.5</span>])
+    <span class="f">print</span>(<span class="s">f"{name:20} difference between {low:+.1%} and {high:+.1%}"</span>)</code></pre><div class="bar"></div><pre class="out" aria-live="polite">old 83.6%   new 88.0%
+two separate groups  difference between -1.6% and +10.4%
+case by case         difference between +2.0% and +7.2%</pre></div>
+<p>The data is the same in both lines. When we treat the two results as separate groups, the difference could also be zero or negative. When we compare case by case, it is clearly above zero.</p>
+<p>A language model also gives different answers to the same question. So run each case several times if the temperature isn't zero, and take the average.</p>
+<h2 id="as-a-part-of-the-program">As a part of the program</h2>
+<p>Evals belong next to the tests that you know from <a href="projects-and-tests.html">chapter 9</a>. When somebody changes a prompt, the collection is run automatically, and the change is only accepted if nothing important got worse. How this is done is described in <a href="ci-cd-terraform.html">chapter 80</a>. Since a complete run can take time and money, many teams use a small set of 30 cases for each change and the large one once a day.</p>
+<h2 id="looking-at-the-running-system">Looking at the running system</h2>
+<p>Tests before the start can't show everything, because users always do things that you haven't thought of. So keep watching afterwards.</p>
+<p>For each request, store a <dfn id="term-trace">trace</dfn>. It is a record of all the steps that belong to this request, with the prompt, the passages that were found, every tool call, the time, and the cost.</p>
+
+<figure data-fig="trace"><div class="stage"></div><figcaption>The trace of one request. Tap on a step to see its details.</figcaption></figure>
+<p>Without a trace you would only know that an answer was slow or wrong. With it you can see which step was guilty. There are ready-made programs for this, for example Langfuse, LangSmith and Phoenix, and many of them use a common standard called OpenTelemetry.</p>
+<p>Every week, take a random sample of these traces and read them. Give the users an easy way to say that an answer was bad, but don't rely on it, since only few people press such buttons. Better signals are often hidden in what they do. Did they ask the same question again in other words? Did they copy the answer, or did they call the hotline?</p>
+<h2 id="public-tests">Public tests</h2>
+<p>When a new model comes out, the makers publish its results in famous tests such as MMLU, SWE-bench or GPQA. These numbers help you to choose two or three candidates. They don't tell you which model is best for your letters, your customers and your language. The questions of public tests may also have found their way into the training data, as we saw in <a href="pretraining-data.html">chapter 66</a>. Trust your own collection more.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>A judge gives marks to 200 answers. A person finds 40 of them bad. The judge finds 30 of these 40, and it also calls 16 good answers bad. How often do the two agree, and what is kappa?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">person = np.<span class="f">array</span>([<span class="d">0</span>] * <span class="d">40</span> + [<span class="d">1</span>] * <span class="d">160</span>)
+judge = np.<span class="f">array</span>([<span class="d">0</span>] * <span class="d">30</span> + [<span class="d">1</span>] * <span class="d">10</span> + [<span class="d">0</span>] * <span class="d">16</span> + [<span class="d">1</span>] * <span class="d">144</span>)
+<span class="f">print</span>(<span class="s">"agree {:.0%}, kappa {:.2f}"</span>.<span class="f">format</span>(*<span class="f">kappa</span>(person, judge)))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">agree 87%, kappa 0.62</pre></div>
+<p>They agree in 87% of the cases, which sounds very good. Kappa is only about 0.6, because so many answers are good anyway. If it is important for you to find the bad ones, look at the recall as well. The judge has missed ten of forty.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is the first step when you build evals?</p><ul><li><button type="button" class="opt" data-ok="0">Look up the results of public tests</button><p class="why" hidden>They say little about your own task.</p></li><li><button type="button" class="opt" data-ok="0">Choose the best LLM judge</button><p class="why" hidden>A judge needs clear questions, and you don't have them yet.</p></li><li><button type="button" class="opt" data-ok="1">Collect real cases, read the answers yourself, and note what is wrong</button><p class="why" hidden>Yes. Only then do you know what the tests have to check.</p></li></ul></div><div class="q"><p>2. When is an LLM judge the wrong choice?</p><ul><li><button type="button" class="opt" data-ok="0">Never</button><p class="why" hidden>It makes mistakes, so use it only where you need it.</p></li><li><button type="button" class="opt" data-ok="1">When a line of code can check the same thing</button><p class="why" hidden>Yes. Code is free, fast and always gives the same verdict.</p></li><li><button type="button" class="opt" data-ok="0">When the answers are longer than one sentence</button><p class="why" hidden>Judges can read long answers.</p></li></ul></div><div class="q"><p>3. 95% of the answers are good, and a judge agrees with a person in 95% of the cases. What do you know?</p><ul><li><button type="button" class="opt" data-ok="1">Very little, because a judge that always says &quot;good&quot; would reach the same</button><p class="why" hidden>Yes. You need kappa or the recall for the bad answers.</p></li><li><button type="button" class="opt" data-ok="0">The person has made mistakes</button><p class="why" hidden>This may be, but the number doesn't show it.</p></li><li><button type="button" class="opt" data-ok="0">The judge is excellent</button><p class="why" hidden>It could be worthless.</p></li></ul></div><div class="q"><p>4. Why do we compare two versions on the same questions, case by case?</p><ul><li><button type="button" class="opt" data-ok="0">It is cheaper, because only half of the questions are needed</button><p class="why" hidden>Both versions still have to answer all of them.</p></li><li><button type="button" class="opt" data-ok="1">The difficulty of the questions cancels out, and smaller differences become visible</button><p class="why" hidden>Yes. Only the cases in which the two differ tell us something.</p></li><li><button type="button" class="opt" data-ok="0">Otherwise the judge gets confused</button><p class="why" hidden>The judge doesn't notice how you calculate the result.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="llm-safety.html"><span>Next chapter</span><b>Guardrails and prompt injection</b></a><a class="prev" href="agents.html">Previous: Agents, memory and MCP</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/evals.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

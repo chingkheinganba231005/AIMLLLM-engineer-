@@ -1,0 +1,1 @@
+{"hash":"aa97013b6d43","results":[{"ok":true,"out":"lazy judge    agrees in 90%, kappa 0.00\nuseful judge  agrees in 96%, kappa 0.80"},{"ok":true,"out":"old 83.6%   new 88.0%\ntwo separate groups  difference between -1.6% and +10.4%\ncase by case         difference between +2.0% and +7.2%"},{"ok":true,"out":"agree 87%, kappa 0.62"}]}
