@@ -21,11 +21,11 @@
 <p>Such a function is called a <dfn id="term-kernel">kernel</dfn>. The word <code>__global__</code> tells the compiler that it runs on the card and is started from the normal processor. A kernel can't return a value, so it is always <code>void</code>, and it writes its results into the memory.</p>
 <p>All threads run the same function. The only thing in which they differ is their number. Each one first finds out which element belongs to it, and this is what the first line does.</p>
 <h2 id="blocks-and-threads">Blocks and threads</h2>
-<p>The threads are organised in two levels. A number of threads forms a <dfn id="term-block">block</dfn>, and all the blocks together form the <dfn id="term-grid">grid</dfn>. A block is always given to one SM, one of the classrooms from the last chapter. Its threads can work together closely and share the fast memory. Different blocks have nothing to do with each other, and they can run in any order.</p>
+<p>The threads are organised in two levels. A number of threads forms a <dfn id="term-block">block</dfn>, and all the blocks together form the <dfn id="term-grid">grid</dfn>. A block is always given to one SM, one of the classrooms from <a href="how-gpus-work.html">chapter 85</a>. Its threads can work together closely and share the fast memory. Different blocks have nothing to do with each other, and they can run in any order.</p>
 <p>Each thread knows a few numbers. <code>threadIdx.x</code> is its place in the block, <code>blockIdx.x</code> is the number of the block, and <code>blockDim.x</code> is how many threads a block has. With these you can calculate a number that exists only once in the whole grid.</p>
 
 <figure data-fig="index"><div class="stage"></div><figcaption>Each box is a thread. Tap on one to see its numbers. Threads whose number is too large have nothing to do.</figcaption></figure>
-<p>If we have 1,000 elements and blocks with 256 threads, we need 4 blocks, and these have 1,024 threads. The last 24 have no element. This is the reason for the line <code>if (i &lt; n)</code>. Without it, they would read and write behind the end of the lists.</p>
+<p>If we have 1,000 elements and blocks with 256 threads, we need 4 blocks, and these have 1,024 threads. The last 24 have no element. This is the reason for the line <code>if (i &lt; n)</code>. Without it, they would read and write past the end of the lists.</p>
 <h2 id="the-complete-program">The complete program</h2>
 <p>The card has its own memory. So the program must first ask for space there, then copy the data to the card, start the kernel, copy the result back, and give the memory back.</p>
 

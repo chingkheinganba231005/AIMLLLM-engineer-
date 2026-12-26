@@ -8,7 +8,7 @@ A program that talks to other computers is in the same position. It sends a ques
 ## Waiting without standing still
 
 ::: fig waiter
-Four requests. The dark part is work, and the light part is waiting for an answer from somewhere else.
+Four requests. The solid parts are work, and the faint part between them is waiting for an answer from somewhere else.
 :::
 
 In Python, this style of programming is called ==asynchronous==, or async for short. Two words belong to it. You write `async def` in front of a function that may have to wait, and inside it you write `await` at each place where the waiting happens. The word `await` tells Python: I have to wait here, so please do something else in the meantime, and come back to me when the answer has arrived.

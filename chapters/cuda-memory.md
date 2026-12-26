@@ -112,7 +112,7 @@ The function `__syncthreads()` is a meeting point. No thread goes on until all t
 
 Tiling helps in the same way on every level. The large libraries cut the matrices into big squares for the cache of the chip, these into smaller squares for the shared memory, and these again into very small ones for the registers. On top of that they use the tensor cores, which multiply small squares in one go.
 
-This is a lot of work, and you will hardly ever do it yourself. For a normal matrix multiplication you call the library cuBLAS, which we meet in [[gpu-libraries]]. But the idea is worth knowing, because the same thought solves many other problems. The famous FlashAttention is nothing else than tiling for the attention of a transformer, as you will see in [[fast-pytorch]].
+This is a lot of work, and you will hardly ever do it yourself. For a normal matrix multiplication you call the library cuBLAS, which we meet in [[gpu-libraries]]. But the idea is worth knowing, because the same thought solves many other problems. The famous FlashAttention is nothing other than tiling for the attention of a transformer, as you will see in [[fast-pytorch]].
 
 ## Between the computer and the card
 

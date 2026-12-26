@@ -1,9 +1,9 @@
 ---
 needs: docker
 ---
-With Docker you can start a container on one computer. But what do you do when one computer isn't enough? You need twenty copies of your server on six machines. When a machine breaks down in the night, its containers must be started again somewhere else. When you have a new version, it should replace the old one without a single user noticing. You could do all this by hand if you never slept.
+With Docker you can start a container on one computer. But what do you do when one computer isn't enough? You need twenty copies of your server on six machines. When a machine breaks down at night, its containers must be started again somewhere else. When you have a new version, it should replace the old one without a single user noticing. You could do all this by hand if you never slept.
 
-==Kubernetes== does it for you. It was built at Google and has been free since 2014. The name is Greek and means the person who steers a ship, which fits well to all the containers. People often write K8s, because there are eight letters between the K and the s.
+==Kubernetes== does it for you. It was built at Google and has been free since 2014. The name is Greek and means the person who steers a ship, which goes well with all the containers. People often write K8s, because there are eight letters between the K and the s.
 
 ## Say what you want, not what to do
 
@@ -124,7 +124,7 @@ Q. You have asked for three copies, and one machine breaks down with one of them
 Q. Why do we need a service in front of the pods?
 + Pods come and go and change their addresses, but the name of the service stays the same | Yes. It also spreads the requests over the healthy pods.
 - It makes the pods faster | It only passes the requests on.
-- It stores the data of the pods | Data belongs into volumes or databases.
+- It stores the data of the pods | Data belongs in volumes or databases.
 Q. A pod shows the status `OOMKilled`. What does it mean?
 + It used more memory than its limit allows | Yes. OOM stands for "out of memory".
 - The image couldn't be found | This would be shown as `ImagePullBackOff`.

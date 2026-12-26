@@ -13,7 +13,7 @@ fig('digits', f => {
   f.pick(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], k => D.forEach((d, i) => { const on = +T[i][2] === k; d.set({ fill: on ? 'red' : 'pencil', bold: on, o: on ? 1 : .38, size: on ? 15 : 11 }); if (on) d.el.parentNode.append(d.el); }));
 });
 fig('rebuild', f => {
-  const s = f.svg(170), W = 96, B = REC.x.map((_, k) => Array.from({ length: 64 }, (_, i) => s.rect(24 + k * 112 + (i % 8) * W / 8, 30 + (i >> 3) * W / 8, W / 8 + .3, W / 8 + .3, {}))); REC.x.forEach((_, k) => s.text(24 + k * 112 + W / 2, 146, `it is a ${[3, 4, 8][k]}`, { a: 'm', size: 12, fill: 'pencil' })); const M = REC.m.map(v => v / 10), V = REC.v.map(r => r.map(v => v / 250));
+  const s = f.svg(170), W = 96, B = REC.x.map((_, k) => Array.from({ length: 64 }, (_, i) => s.rect(24 + k * 112 + (i % 8) * W / 8, 30 + (i >> 3) * W / 8, W / 8 + .3, W / 8 + .3, {}))); REC.x.forEach((_, k) => s.text(24 + k * 112 + W / 2, 146, 'it is ' + ['a 3', 'a 4', 'an 8'][k], { a: 'm', size: 12, fill: 'pencil' })); const M = REC.m.map(v => v / 10), V = REC.v.map(r => r.map(v => v / 250));
   const draw = n => { REC.x.forEach((x, k) => { const z = x.map((v, i) => v - M[i]), o = [...M]; for (let j = 0; j < n; j++) { const c = z.reduce((a, v, i) => a + v * V[j][i], 0); V[j].forEach((v, i) => { o[i] += c * v; }); } o.forEach((v, i) => B[k][i].set({ fill: mix('ink', v / 16) })); }); f.note(n ? `Each digit is described by <strong>${n}</strong> number${n > 1 ? 's' : ''} in place of 64.` : 'With no component at all, every digit looks like the average of all digits.'); };
   f.slider('number of components', { min: 0, max: 40, step: 1, value: 3 }, draw); draw(3);
 });

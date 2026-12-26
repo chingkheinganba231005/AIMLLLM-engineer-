@@ -187,7 +187,9 @@ Keep a part of the examples for testing. Write down before the training how well
 ::: try
 Change the task. The model should answer with the word and a letter s at the end, for example "king: kings". Do you expect it to be easier or harder than capital letters? Does it need as many steps?
 ---
-It is easier, because the letters stay the same and copying is a part of many things that the model has already learned. In the function `batch` and in the test, replace `w.upper()` by `w + "s"`. Don't forget to build the model again from the original weights, or it will start with the habit of the first task.
+You might expect it to be easier, because the letters stay the same and only one is added. We tried it, and the difference was small. After 100 steps, 64% of the words were right, and with the capital letters it had been 55%. After 300 steps, both were close to 99%. The hard part is probably the same in both tasks. The model has to learn to look back at the word and to find the letter whose turn it is.
+
+To try it yourself, replace `w.upper()` by `w + "s"` in the function `batch` and in the test. The answers are now one letter longer, so in the function `right` you also have to change `len(w) + 1` to `len(w) + 2`. Otherwise the model is stopped too early, and the test says 0%. And build the model again from the original weights, or it will start with the habit of the first task.
 :::
 
 ::: quiz

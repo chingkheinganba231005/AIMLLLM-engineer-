@@ -71,7 +71,7 @@ case by case         difference between +2.0% and +7.2%</pre></div>
 
 <figure data-fig="trace"><div class="stage"></div><figcaption>The trace of one request. Tap on a step to see its details.</figcaption></figure>
 <p>Without a trace you would only know that an answer was slow or wrong. With it you can see which step was guilty. There are ready-made programs for this, for example Langfuse, LangSmith and Phoenix, and many of them use a common standard called OpenTelemetry.</p>
-<p>Every week, take a random sample of these traces and read them. Give the users an easy way to say that an answer was bad, but don't rely on it, since only few people press such buttons. Better signals are often hidden in what they do. Did they ask the same question again in other words? Did they copy the answer, or did they call the hotline?</p>
+<p>Every week, take a random sample of these traces and read them. Give the users an easy way to say that an answer was bad, but don't rely on it, since only a few people press such buttons. Better signals are often hidden in what they do. Did they ask the same question again in other words? Did they copy the answer, or did they phone the support team afterwards?</p>
 <h2 id="public-tests">Public tests</h2>
 <p>When a new model comes out, the makers publish its results in famous tests such as MMLU, SWE-bench or GPQA. These numbers help you to choose two or three candidates. They don't tell you which model is best for your letters, your customers and your language. The questions of public tests may also have found their way into the training data, as we saw in <a href="pretraining-data.html">chapter 66</a>. Trust your own collection more.</p>
 

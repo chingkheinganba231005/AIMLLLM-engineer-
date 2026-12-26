@@ -8,7 +8,7 @@
 <main>
 <h1><span class="n">63</span> Building a small GPT</h1>
 <p class="needs">Read first: <a href="transformer.html">The transformer</a>, <a href="tokenisation.html">Cutting text into tokens</a>, <a href="embeddings-and-position.html">Embeddings and position</a>, <a href="debugging-training.html">When training goes wrong</a></p>
-<p>In this chapter you build your own language model, from the first line to the finished text. It will be very small, about ten thousand times smaller than the models that you can talk to on the internet. But it has the same parts, and it is trained in the same way. If you understand this chapter, there is no magic left in the word GPT.</p>
+<p>In this chapter you build your own language model, from the first line to the finished text. It will be very small, about a hundred thousand times smaller than the models that you can talk to on the internet. But it has the same parts, and it is trained in the same way. If you understand this chapter, there is no magic left in the word GPT.</p>
 <p>GPT stands for &quot;generative pre-trained transformer&quot;. Generative means that it writes, pre-trained means that it has first read a lot of text, and the transformer you already know.</p>
 <h2 id="the-text">The text</h2>
 <p>Our model will read the plays of Shakespeare, about a million letters. To keep things simple, we don't use a tokeniser. Every letter is a token, and there are only 65 different ones, including the punctuation and the sign for a new line.</p>

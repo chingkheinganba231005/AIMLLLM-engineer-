@@ -138,7 +138,7 @@ print(mean.shape, z.shape)
 print(z.round(2))
 ```
 
-`people` has the shape `(4, 3)` and `mean` has the shape `(3,)`, so the mean is stretched over the four rows, and that is what we want. If you want to do the same for each row, take the mean with `axis=1, keepdims=True`. The shape is then `(4, 1)`, which fits. Without `keepdims` it would be `(4,)`, and that doesn't fit to `(4, 3)`.
+`people` has the shape `(4, 3)` and `mean` has the shape `(3,)`, so the mean is stretched over the four rows, and that is what we want. If you want to do the same for each row, take the mean with `axis=1, keepdims=True`. The shape is then `(4, 1)`, which fits. Without `keepdims` it would be `(4,)`, and that doesn't match `(4, 3)`.
 
 Broadcasting can also hide mistakes. If you subtract an array of shape `(100,)` from one of shape `(100, 1)`, you don't get 100 numbers. You get a table of 100 by 100, without any warning, and your loss will be nonsense. When a result looks strange, print the shapes.
 

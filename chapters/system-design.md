@@ -58,7 +58,7 @@ This plan of a coarse search and a careful ranking appears again and again. Sear
 
 ## Now or in advance?
 
-Do you have to calculate the answer at the moment when it is needed? For some things, no. The list of similar videos for each video can be calculated once in the night and stored in a table. This is called batch prediction. It is cheap and simple, and nothing can be slow at the moment of the request. But it doesn't know what the user has done in the last five minutes.
+Do you have to calculate the answer at the moment when it is needed? For some things, no. The list of similar videos for each video can be calculated once every night and stored in a table. This is called batch prediction. It is cheap and simple, and nothing can be slow at the moment of the request. But it doesn't know what the user has done in the last five minutes.
 
 Many systems mix the two. The vectors of the videos are calculated every hour, and only the last step happens live. As a rule, calculate in advance whatever you can, and do live only what really has to be fresh.
 
@@ -78,12 +78,12 @@ To find out whether the whole thing helps, you compare it with the old system in
 
 | Question | Possible answer |
 |---|---|
-| Goal | fewer emails to the personnel office, and no wrong answers about holidays or pay |
+| Goal | fewer emails to the HR office, and no wrong answers about holidays or pay |
 | Without a model | a page with the 20 most common questions, which already solves a part |
 | Size | 3,000 employees, perhaps 500 questions a day, so one machine or a paid service is plenty |
 | Data | 400 documents, some of them out of date, so the first task is to clean them up |
 | Method | search in the documents, then a language model that names its sources |
-| Rights | a manager may see other documents than a trainee, so the search must check this |
+| Rights | a manager may see different documents from a trainee, so the search must check this |
 | Test | 100 real questions with the right passage, before and after each change |
 | Bad day | if nothing is found, say so and give the address of the office |
 
@@ -91,7 +91,7 @@ Notice how little of this is about the choice of the language model.
 
 ## In an interview
 
-You usually have 45 minutes. Use the first ten for questions and for the numbers, even if it feels slow. Say aloud what you assume. Draw the simplest system that works, from the left to the right, and explain it. Then ask which part you should go into.
+You usually have 45 minutes. Use the first ten for questions and for the numbers, even if it feels slow. Say aloud what you assume. Draw the simplest system that works, from left to right, and explain it. Then ask which part you should go into.
 
 Interviewers don't want to hear the most modern method. They want to see that you know why you choose something and what you give up for it. "I would begin with boosted trees, because they are fast and we have only tables. If we see that the text of the description matters, I would add vectors for it" is a very good answer. And speak about the things that beginners forget, namely how you will notice that something is wrong, and what happens then.
 

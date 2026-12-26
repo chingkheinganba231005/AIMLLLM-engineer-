@@ -142,7 +142,7 @@ The training needs much more. For every weight you have to store the weight itse
 
 ## Thinking longer
 
-Since 2024 there is a second way to spend more calculations. Instead of making the model larger, you let it think longer before it answers. It writes a long chain of thoughts for itself, tries different ways, and checks its own steps. People have found that this follows similar lines. If you give the model ten times more time to think, its results in mathematics or programming get better by a similar amount each time. How a model learns to use this time is part of [[preferences]].
+Since 2024 there has been a second way to spend more calculations. Instead of making the model larger, you let it think longer before it answers. It writes a long chain of thoughts for itself, tries different ways, and checks its own steps. People have found that this follows similar lines. If you give the model ten times more time to think, its results in mathematics or programming get better by a similar amount each time. How a model learns to use this time is part of [[preferences]].
 
 ::: try
 You have 5,000 dollars, and a card costs 2.50 dollars per hour. It does $10^{15}$ calculations per second and is busy 40% of the time. How large is the best model that you can train according to the rule of 20 tokens for each weight?

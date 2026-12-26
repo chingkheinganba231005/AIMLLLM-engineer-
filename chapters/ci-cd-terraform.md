@@ -48,13 +48,13 @@ jobs:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
 ```
 
-The first job runs for every change, also for one that is only a proposal. The second one runs only after the first has succeeded, and only on the main branch. The image gets the number of the commit as its name. So for every running container you can say exactly from which code it was made. The key isn't in the file. It is stored by GitHub in a safe place and is only handed over at the moment when it is needed.
+The first job runs for every change, even for one that is only a proposal. The second one runs only after the first has succeeded, and only on the main branch. The image gets the number of the commit as its name. So for every running container you can say exactly from which code it was made. The key isn't in the file. It is stored by GitHub in a safe place and is only handed over at the moment when it is needed.
 
 ## Models are different
 
 For ordinary programs, the tests say whether everything is right. For a model there is more to check. The code may be perfect, and the model can still be worse than the old one, because the data has changed.
 
-So the assembly line for a model has additional stations. Does the new data have the expected form, as in [[data-pipelines]]? Is the new model at least as good as the old one on the same test set, also for small groups of users? Is it fast enough, and does it fit into the memory? Only if all the answers are yes may it go on. For applications with language models, the evals from [[evals]] belong here.
+So the assembly line for a model has additional stations. Does the new data have the expected form, as in [[data-pipelines]]? Is the new model at least as good as the old one on the same test set, and for small groups of users as well? Is it fast enough, and does it fit into the memory? Only if all the answers are yes may it go on. For applications with language models, the evals from [[evals]] belong here.
 
 ## Letting it out carefully
 
@@ -116,7 +116,7 @@ A team has this order in its assembly line: build the image (6 minutes), run the
 ---
 The order should be turned around. First the style check, then the unit tests, then the image, and the evals at the end. Now most of the bad changes are found after 35 seconds and not after 26 minutes.
 
-You could also run the first two at the same time, and take a small set of evals for every change, while the full set runs once in the night. And the evals only have to run if a prompt, a model or the code around them has changed. A new sentence in the documentation doesn't need them.
+You could also run the first two at the same time, and take a small set of evals for every change, while the full set runs once every night. And the evals only have to run if a prompt, a model or the code around them has changed. A new sentence in the documentation doesn't need them.
 :::
 
 ::: quiz

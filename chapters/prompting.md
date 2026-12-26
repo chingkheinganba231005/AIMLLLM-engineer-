@@ -143,6 +143,8 @@ The way of a question that needs a tool. The model never runs anything itself. I
 :::
 
 ```py
+import json
+
 tools = [{"type": "function", "function": {
     "name": "weather",
     "description": "The weather in a city right now.",

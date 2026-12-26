@@ -57,7 +57,7 @@ clear and helpful           0.35  0.01   0.43
 much too long               0.20  0.00   0.18
 refuses to help             0.13  0.00   0.06
 good good good good good    0.02  0.99   0.07</pre></div>
-<p>Without the leash, the model ends up writing nothing but the nonsense, because this gets the highest mark. With the leash, the helpful answer has become the most likely one, the refusals have become rare, and the nonsense is still an exception. An answer that the original model would hardly ever give has to be very much better than the others before it may become common.</p>
+<p>Without the leash, the model ends up writing nothing but the nonsense, because this gets the highest mark. With the leash, the helpful answer has become more likely, the refusals have become rarer, and the nonsense is still an exception. An answer that the original model would hardly ever give has to be very much better than the others before it may become common.</p>
 <h2 id="the-short-way">The short way</h2>
 <p>RLHF is complicated. You need two or three large networks at the same time, and many settings have to fit together. In 2023 a paper showed that for pairs of answers there is a much simpler way. It is called <dfn id="term-dpo">DPO</dfn>, for direct preference optimisation, and it needs no reward model and no practising.</p>
 <p>The idea is this. For each pair, look at how the probability of the chosen answer has changed compared with the original model, and how the probability of the rejected answer has changed. We want the first one to go up more than the second one.</p>
@@ -132,7 +132,8 @@ coars he permitan for hims</pre></div>
 <p>From 140 comparisons, the model has learned our silly taste, and it writes almost twenty times as many exclamation marks as before. Nobody has told it what the point was. It has only seen which of two texts we liked better. Notice also what the comparisons did not say. Nobody rewarded good English here, so nothing protects it except the leash.</p>
 <p>With the library from the last chapter, the same thing for a real model takes a few lines. Each line of the data has a <code>prompt</code>, a <code>chosen</code> and a <code>rejected</code> answer.</p>
 
-<div class="code"><pre tabindex="0"><code><span class="k">from</span> trl <span class="k">import</span> DPOConfig, DPOTrainer
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> peft <span class="k">import</span> LoraConfig
+<span class="k">from</span> trl <span class="k">import</span> DPOConfig, DPOTrainer
 
 trainer = <span class="f">DPOTrainer</span>(
     model=<span class="s">"Qwen/Qwen2.5-0.5B-Instruct"</span>,
@@ -164,7 +165,7 @@ trainer = <span class="f">GRPOTrainer</span>(
 trainer.<span class="f">train</span>()</code></pre></div>
 <p>This reward function has a hole. An answer that contains all the numbers from 1 to 1,000 would always be right. The model would find this out. When you write a reward function, ask yourself how a lazy and very clever pupil would cheat, and close the hole before the training starts.</p>
 <h2 id="what-people-reward">What people reward</h2>
-<p>A model that learns from people also learns their weaknesses. People like answers that agree with them, so the model may learn to agree even when the person is wrong. This is called <dfn id="term-sycophancy">sycophancy</dfn>. People like long and confident answers, also when a short &quot;I'm not sure&quot; would be more honest. And the people who judge come from certain countries and have certain opinions.</p>
+<p>A model that learns from people also learns their weaknesses. People like answers that agree with them, so the model may learn to agree even when the person is wrong. This is called <dfn id="term-sycophancy">sycophancy</dfn>. People like long and confident answers, even when a short &quot;I'm not sure&quot; would be more honest. And the people who judge come from certain countries and have certain opinions.</p>
 <p>So the instructions for the judges matter as much as the algorithm. Some companies write down a list of principles and let another model make the comparisons according to them. This is cheaper, and everybody can read what the model was trained for. But somebody still has to choose the principles, and this is a question for people and not for mathematics.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>In the program with the five answers, try a leash of 0.3 and of 10. What happens in the two cases, and how would you choose a good value in practice?</p>

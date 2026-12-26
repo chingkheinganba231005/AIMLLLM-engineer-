@@ -86,15 +86,15 @@ A changed input doesn't always mean a worse model. If an unimportant input chang
 
 The most honest test is to compare the predictions with what really happened. Unfortunately you often learn it much later. Whether a customer pays back a loan is known after years, and whether a payment was a fraud after some weeks.
 
-Until then you help yourself with signs that arrive earlier. Has the distribution of the predictions changed? If the model used to call 2% of the payments suspicious, and today it is 9%, something has happened, either in the world or in your data. Are people using the answers? Do they correct them? And you can let people check a small random sample every day, which gives you a true picture for little money.
+Until then you have to rely on signs that arrive earlier. Has the distribution of the predictions changed? If the model used to call 2% of the payments suspicious, and today it is 9%, something has happened, either in the world or in your data. Are people using the answers? Do they correct them? And you can let people check a small random sample every day, which gives you a true picture for little money.
 
-A surprisingly large part of all trouble has nothing to do with the world. Somebody has changed a unit from rupees to dollars, a field is empty since the last update, or a table wasn't loaded in the night. So the same checks that you use for the training data, as in [[data-pipelines]], also belong in front of the running model.
+A surprisingly large part of all trouble has nothing to do with the world. Somebody has changed a unit from rupees to dollars, a field has been empty since the last update, or a table wasn't loaded last night. So the same checks that you use for the training data, as in [[data-pipelines]], also belong in front of the running model.
 
 ## What to do then
 
 If the model has become worse, look for the reason before you do anything. If it is a mistake in the data, repair the mistake. If the world has changed, train again with fresh data.
 
-Some teams train every week, whether it is needed or not. This is simple, and it works well if the whole way from the data to the release is automatic. But the new model has to win against the old one on fresh data before it takes over. An automatic training without this test is dangerous, because one bad week of data would then ruin the model.
+Some teams train every week, whether it is needed or not. This is simple, and it works well if the whole way from the data to the release is automatic. But the new model has to win against the old one on fresh data before it takes over. Automatic training without this test is dangerous, because one bad week of data would then ruin the model.
 
 ## Watching a language model
 
@@ -115,7 +115,7 @@ for name, args in [("a short question", (300, 200)),
           f"with a cache {cost(*args, cached=0.9):7.3f}")
 ```
 
-The prices in this program are only an example. But the relation is typical. One run of an agent can cost as much as hundreds of short questions, and most of it is for reading the same history again and again.
+The prices in this program are only an example. But the proportions are typical. One run of an agent can cost as much as hundreds of short questions, and most of it is for reading the same history again and again.
 
 ::: try
 A model for loans has been running for six months. The PSI of the income is 0.31, the PSI of all the other inputs is below 0.05, and the share of rejected customers has risen from 20% to 34%. What could have happened, and what do you check first?
@@ -134,7 +134,7 @@ Q. A new kind of fraud appears, and the inputs look the same as before. What is 
 + Concept drift | Yes. The connection between the input and the right answer has changed.
 - Data drift | Here, the inputs themselves would look different.
 - Overfitting | This happens during the training and has nothing to do with the time.
-Q. What is a good reason for an alert in the night?
+Q. What is a good reason for an alert at night?
 + A person has to do something at once | Yes. Everything else can wait until the morning.
 - A number is higher than yesterday | Numbers go up and down all the time.
 - A new user has registered | This is good news, but nobody has to get up for it.

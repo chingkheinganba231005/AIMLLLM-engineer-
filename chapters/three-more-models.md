@@ -10,7 +10,7 @@ You want to rent out your flat and you don't know what to ask for it. So you fin
 For classification, the neighbours vote. There is no training at all. The model just keeps all the examples, and the work begins when a question arrives.
 
 ::: fig knn
-Move the white point around. The lines lead to its nearest neighbours, and the colour of the area shows how the vote would go.
+Move the large point around. The lines lead to its nearest neighbours, and the colour of the area shows how the vote would go.
 :::
 
 With $k = 1$ the model trusts a single neighbour, and the map is full of small islands around points that landed on the wrong side. That is overfitting. With a very large $k$ everybody gets a vote, even the ones who live far away, and all the details are washed out. That is underfitting. You choose $k$ with cross-validation, as always.

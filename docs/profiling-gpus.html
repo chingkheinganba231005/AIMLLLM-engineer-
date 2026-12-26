@@ -44,6 +44,7 @@ aten::add_                            335     8%
 aten::bernoulli_                       80     8%
 aten::addmm                            60     7%
 aten::bmm                             120     7%</pre></div>
+<p>The names look a little strange, because they are the names of the C++ functions inside PyTorch. In our list you can find <code>bernoulli_</code>, which draws the random numbers for the dropout. Most people would never have guessed that this takes a noticeable part of the time, and this is why we measure.</p>
 <p>On a graphics card you add <code>ProfilerActivity.CUDA</code> to the list and look at <code>self_device_time_total</code>. In a healthy transformer, the matrix multiplications are at the top. If you find something else there, such as copying, a softmax, or a function that you had forgotten, you have found your first task.</p>
 <h2 id="looking-at-the-timeline">Looking at the timeline</h2>
 <p>A list tells you what takes the time, but not where the gaps are. For this you look at a timeline, in which every kernel is a small bar. With <code>prof.export_chrome_trace(&quot;trace.json&quot;)</code> you store it, and you can open the file in a browser at the address <code>ui.perfetto.dev</code>. NVIDIA has its own program for this, Nsight Systems, which also shows the transports and the processor.</p>
@@ -87,7 +88,7 @@ matrix times 64 vectors             62.06 per byte   21.02% of the peak  (memory
 <h2 id="an-order-that-works">An order that works</h2>
 <p>First, measure the time of a whole step, and write it down. Then look at the timeline. Are there gaps, or is the card busy all the time? If there are gaps, look at the data loading and at the places where the processor waits, as described in the last chapter. If there are none, look at the list of the operations, take the largest one, and ask what its limit is according to the roofline. Change one single thing. Measure again. If it didn't help, take it back.</p>
 <p>For a single kernel that you have written yourself, there is Nsight Compute. It tells you how often the threads were waiting and for what, how much of the shared memory you use, and where in your source code the time is lost.</p>
-<p>And at some point, stop. A training that takes ten hours and not eleven is nice, but a better idea for the data may save you the whole training.</p>
+<p>And at some point, stop. A training run that takes ten hours and not eleven is nice, but a better idea for the data may save you the whole training.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>A step of your training takes 200 ms. The profiler says that 90 ms are spent on matrix multiplications, 60 ms on waiting for data, 30 ms on the attention, and 20 ms on everything else. You can halve the time of the multiplications in a week, or remove the waiting in an hour. How fast is a step in both cases, and what do you do first?</p>
 <details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">gain</span>(p, s):

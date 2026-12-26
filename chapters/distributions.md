@@ -121,7 +121,7 @@ It is cut in half each time, because the square root of four is two.
 ::: quiz
 Q. A bus arrives after 4 minutes with a probability of 0.5 and after 10 minutes with a probability of 0.5. What is the expected waiting time?
 + 7 minutes | Yes. It is $0.5 \cdot 4 + 0.5 \cdot 10$, although you will never wait exactly 7 minutes.
-- 4 or 10 minutes, one can't say | For a single day that is true. The expected value is the average over many days.
+- 4 or 10 minutes, we can't say | For a single day that is true. The expected value is the average over many days.
 - 14 minutes | You have added the two times without multiplying them by their probabilities.
 Q. The marks in an exam are roughly normal, with mean 60 and standard deviation 10. About how many students have more than 80?
 + About 2 or 3 percent | Yes. 80 is two standard deviations above the mean. About 5 percent are further away than that, and half of them are on the upper side.

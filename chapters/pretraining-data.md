@@ -100,7 +100,7 @@ So each document, however long, is reduced to a fingerprint of 128 numbers. To a
 
 ## Good text and bad text
 
-After the rules and the duplicates, a lot of dull text is still left. The next sieve is a small model that gives each page a mark. To train it, you need examples of good text. Some teams take Wikipedia and pages that Wikipedia links to. Others ask a large language model to judge some hundred thousand pages, with a question such as "how useful is this page for teaching?", and train a small and fast model to imitate these judgements.
+After the rules and the duplicates, a lot of dull text is still left. The next sieve is a small model that gives each page a mark. To train it, you need examples of good text. Some teams take Wikipedia and pages that Wikipedia links to. Others ask a large language model to judge a few hundred thousand pages, with a question such as "how useful is this page for teaching?", and train a small and fast model to imitate these judgements.
 
 This step makes a big difference, and it also decides who will be heard. If the examples of good text are all written in one style, then dialects, everyday language and the texts of small communities get bad marks and disappear. So the people who choose the sieve choose what the model will know about the world.
 
@@ -114,7 +114,7 @@ There is one more kind of text that has to go. The quality of models is measured
 
 How much of each source should the model read? A typical mixture has much web text, some code, some mathematics, some scientific papers, and texts in many languages. Good but small sources are read several times. To find a good mixture, teams train many small models with different ones, and compare them.
 
-For languages with little text, such as Manipuri, this question is hard. If the model reads everything once, a small language is a drop in the ocean. If it reads the few texts a hundred times, it learns them by heart. People help themselves with translated texts, with neighbouring languages, and by collecting new material together with the people who speak the language.
+For languages with little text, such as Manipuri, this question is hard. If the model reads everything once, a small language is a drop in the ocean. If it reads the few texts a hundred times, it learns them by heart. To get around this, teams add translated texts and texts in neighbouring languages, and they collect new material together with the people who speak the language.
 
 Some of the text today is written by other language models. This can be useful, for example to get many clean exercises in mathematics. But if models read mostly what models have written, the rare and surprising things get lost, and the text becomes poorer from one generation to the next.
 

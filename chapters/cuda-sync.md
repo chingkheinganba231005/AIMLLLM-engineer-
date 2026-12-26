@@ -108,7 +108,7 @@ There is one rule for `__syncthreads()` that you must never break. Every thread 
 
 So far, the processor gives an order, and the card carries it out. But the card can calculate and move data at the same moment, because these are different parts of the chip. To use this, you need ==streams==. A stream is a list of orders that are carried out one after another. Orders in different streams may run at the same time.
 
-Imagine a training with data that comes in portions. Without streams, the card waits during each transport. With two streams, it fetches the next portion while it still calculates with the current one.
+Imagine a training run in which the data comes in portions. Without streams, the card waits during each transport. With two streams, it fetches the next portion while it still calculates with the current one.
 
 ::: fig streams
 Six portions of data are sent to the card and then used. Compare one stream with two.
@@ -150,7 +150,7 @@ cudaEventElapsedTime(&ms, start, stop);
 Run the kernel once before you measure. The first start is always slower, because the program has to be loaded onto the card.
 
 ::: try
-In the program that counts the letters, a text of ten million letters would lead to a lot of quarrel, since a few letters are very frequent. How could you use the idea of the reduction here?
+In the program that counts the letters, a text of ten million letters would lead to long queues in front of a few counters, since some letters are very frequent. How could you use the idea of the reduction here?
 ---
 Give each block its own 26 counters in the shared memory. The threads count there with `atomicAdd`, which is much faster in the shared memory than in the global one. When all the threads of the block have finished, they meet with `__syncthreads()`, and then 26 of them add the numbers of the block to the global counters. For each block there are only 26 atomic operations in the slow memory, and it doesn't matter how long its part of the text was.
 

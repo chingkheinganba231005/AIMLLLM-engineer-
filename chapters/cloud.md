@@ -15,7 +15,7 @@ What do you need? Tap on a need to see the service that people usually take for 
 
 ==EC2== rents computers. You choose the size, for example 8 processor cores and 32 GB of memory, or a machine with eight graphics cards. After a minute you can log in with `ssh`, as you learned in [[networks]]. You pay for each second until you switch it off.
 
-==S3== stores files. It has no limit, it is cheap, and it hardly ever loses anything. Data, models and backups belong here. The files lie in so-called buckets, and each file has a name such as `s3://my-company-models/digits/v3.pt`.
+==S3== stores files. It has no limit, it is cheap, and it hardly ever loses anything. Data, models and backups belong here. The files lie in large boxes called buckets, and each file has a name such as `s3://my-company-models/digits/v3.pt`.
 
 For databases there is RDS, which runs Postgres for you, makes backups, and replaces broken machines.
 
@@ -92,21 +92,21 @@ Pay attention to the traffic as well. Bringing data into the cloud is usually fr
 |---|---|---|---|
 | computers | EC2 | Compute Engine | Virtual Machines |
 | files | S3 | Cloud Storage | Blob Storage |
-| containers without your own cluster | Fargate, App Runner | Cloud Run | Container Apps |
+| containers without your own cluster | ECS Express Mode | Cloud Run | Container Apps |
 | Kubernetes | EKS | GKE | AKS |
 | Postgres | RDS | Cloud SQL | Azure Database |
-| training and serving models | SageMaker | Vertex AI | Azure Machine Learning |
-| ready-made language models | Bedrock | Vertex AI | Azure AI Foundry |
+| training and serving models | SageMaker | Agent Platform | Azure Machine Learning |
+| ready-made language models | Bedrock | Agent Platform | Microsoft Foundry |
 | rights | IAM | IAM | Entra ID |
 
-These names change now and then, so look them up before you write them into an application. There are also smaller providers that only rent out graphics cards, such as Lambda, RunPod and CoreWeave. They are often much cheaper, and for learning and for training runs they are a good choice.
+These names change now and then. What Google now calls the Gemini Enterprise Agent Platform had the name Vertex AI until April 2026, and many job descriptions still use the old one. So look the names up before you write them into an application. There are also smaller providers that only rent out graphics cards, such as Lambda, RunPod and CoreWeave. They are often much cheaper, and for learning and for training runs they are a good choice.
 
 ::: try
 You want to train a model for 40 hours on a machine that costs 20 dollars per hour, or 7 dollars per hour as a spot instance. The spot machine is taken away once every 10 hours on average, and each time you lose the work since the last saved state, and 10 minutes until a new machine is running. How much do you pay in both cases, if you save the state every 30 minutes?
 ---
 The normal machine costs $40 \cdot 20 = 800$ dollars.
 
-With the spot machine you are interrupted about four times. Each time you lose 15 minutes on average, because the interruption comes somewhere between two saved states, and 10 minutes for the new start. Together this is about 1.7 hours. You pay for 41 hours, since you don't pay while you have no machine, and this makes about 290 dollars. The training is finished less than two hours later and costs a third.
+With the spot machine you are interrupted about four times. Each time you lose 15 minutes on average, because the interruption comes somewhere between two saved states, and 10 minutes for the new start. Together this is about 1.7 hours. You pay for 41 hours, since you don't pay while you have no machine, and this makes about 290 dollars. The training is finished less than two hours later and costs about a third.
 :::
 
 ::: quiz

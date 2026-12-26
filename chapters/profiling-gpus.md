@@ -40,6 +40,8 @@ for r in rows[:7]:
     print(f"{r.key[:34]:34} {r.count:6} {r.self_cpu_time_total / total:6.0%}")
 ```
 
+The names look a little strange, because they are the names of the C++ functions inside PyTorch. In our list you can find `bernoulli_`, which draws the random numbers for the dropout. Most people would never have guessed that this takes a noticeable part of the time, and this is why we measure.
+
 On a graphics card you add `ProfilerActivity.CUDA` to the list and look at `self_device_time_total`. In a healthy transformer, the matrix multiplications are at the top. If you find something else there, such as copying, a softmax, or a function that you had forgotten, you have found your first task.
 
 ## Looking at the timeline
@@ -104,7 +106,7 @@ First, measure the time of a whole step, and write it down. Then look at the tim
 
 For a single kernel that you have written yourself, there is Nsight Compute. It tells you how often the threads were waiting and for what, how much of the shared memory you use, and where in your source code the time is lost.
 
-And at some point, stop. A training that takes ten hours and not eleven is nice, but a better idea for the data may save you the whole training.
+And at some point, stop. A training run that takes ten hours and not eleven is nice, but a better idea for the data may save you the whole training.
 
 ::: try
 A step of your training takes 200 ms. The profiler says that 90 ms are spent on matrix multiplications, 60 ms on waiting for data, 30 ms on the attention, and 20 ms on everything else. You can halve the time of the multiplications in a week, or remove the waiting in an hour. How fast is a step in both cases, and what do you do first?

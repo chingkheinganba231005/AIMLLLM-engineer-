@@ -20,7 +20,7 @@ $$\nabla f = \left[ \frac{\partial f}{\partial x}, \frac{\partial f}{\partial y}
 A function with two inputs can be drawn as a landscape. The two inputs tell you where you stand on the map, and the output is the height. On a paper map, heights are shown with lines that join places of equal height, and where the lines are close together, the ground is steep.
 
 ::: fig contour
-A map of a landscape. Darker means lower. The red arrow is the gradient at the point where you stand, and you can drag the point.
+A map of a landscape. The bluer a place is, the lower it lies. The red arrow is the gradient at the point where you stand, and you can drag the point.
 :::
 
 The gradient is an arrow on the map, and it has two properties that make it valuable. It points in the direction in which the ground rises most quickly, and its length tells you how steep it is. If you walk in the opposite direction, you go down as quickly as possible. If you walk at a right angle to it, you stay at the same height. At the bottom of a valley the gradient is zero, because the ground is flat in every direction.

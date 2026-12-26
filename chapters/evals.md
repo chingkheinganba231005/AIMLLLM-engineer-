@@ -94,7 +94,7 @@ The trace of one request. Tap on a step to see its details.
 
 Without a trace you would only know that an answer was slow or wrong. With it you can see which step was guilty. There are ready-made programs for this, for example Langfuse, LangSmith and Phoenix, and many of them use a common standard called OpenTelemetry.
 
-Every week, take a random sample of these traces and read them. Give the users an easy way to say that an answer was bad, but don't rely on it, since only few people press such buttons. Better signals are often hidden in what they do. Did they ask the same question again in other words? Did they copy the answer, or did they call the hotline?
+Every week, take a random sample of these traces and read them. Give the users an easy way to say that an answer was bad, but don't rely on it, since only a few people press such buttons. Better signals are often hidden in what they do. Did they ask the same question again in other words? Did they copy the answer, or did they phone the support team afterwards?
 
 ## Public tests
 

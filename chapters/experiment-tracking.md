@@ -3,7 +3,7 @@ needs: git, data-pipelines, learning-from-data
 ---
 After three weeks of work you have a folder with the files `model_final.pt`, `model_final2.pt` and `model_really_final.pt`. One of them reached 94% in the test. You don't remember which one, or with which settings, or whether that was before you repaired the mistake in the data. Now your boss wants to know how you got the 94%, and you can't tell.
 
-This is so common that a whole kind of tools exists against it. In this chapter you will learn how to write down your experiments without any effort, how to keep track of data and models, and how to make sure that a result can be repeated.
+This is so common that there is a whole family of tools to prevent it. In this chapter you will learn how to write down your experiments without any effort, how to keep track of data and models, and how to make sure that a result can be repeated.
 
 ## What has to be written down
 
@@ -62,17 +62,17 @@ for k in (1, 5, 50):
                                  registered_model_name="digits")
 ```
 
-For a neural network you call `mlflow.log_metric("loss", loss, step=step)` every few steps, and you get a curve. ==Weights & Biases== is a well-known service on the internet that works in the same way, with `wandb.init(config=...)` at the start and `wandb.log({"loss": loss})` during the training. It has nicer pictures and makes it easy to share them. MLflow runs on your own machine, and nothing leaves the house.
+For a neural network you call `mlflow.log_metric("loss", loss, step=step)` every few steps, and you get a curve. ==Weights & Biases== is a well-known service on the internet that works in the same way, with `wandb.init(config=...)` at the start and `wandb.log({"loss": loss})` during the training. It has nicer pictures and makes it easy to share them. MLflow runs on your own machine, so your data stays there.
 
 ## Looking at many runs
 
-The real use of all these notes comes when you look at many runs together.
+All these notes become really useful when you look at many runs together.
 
 ::: fig runs
 The results of 48 real runs with random settings on the handwritten digits. Choose what is shown on the horizontal axis, and tap on a point to see the run.
 :::
 
-You can see at one glance that the learning rate decides nearly everything, and that the size of the layer matters much less. A table with 48 lines would never have shown you this.
+You can see at a glance that the learning rate decides nearly everything, and that the size of the layer matters much less. A table with 48 lines would never have shown you this.
 
 This also explains why it is better to choose the settings at random than to go through a fixed grid. Suppose that you try three learning rates with three sizes. These are nine runs, but only three different learning rates, and that is the setting that matters. With nine random runs you have tried nine different ones. Tools such as Optuna go one step further. They look at the runs so far and choose the next settings where a good result is most likely.
 
@@ -138,11 +138,11 @@ def commit():
     return name + (" with changes" if changed else "")
 ```
 
-The second part is important. If there are changes that you haven't committed, the number alone isn't true, because nobody can get back to this state of the code. Some teams refuse to start a long training in this case. MLflow and Weights & Biases store the number of the commit by themselves.
+The second part is important. If there are changes that you haven't committed, the number alone isn't true, because nobody can get back to this state of the code. Some teams don't allow a long training run to start in this case. MLflow and Weights & Biases store the number of the commit by themselves.
 :::
 
 ::: quiz
-Q. Which of these do you not need to repeat an experiment?
+Q. You want to repeat an experiment. Which of these can you do without?
 + The name of the person who has done it | Yes. It is nice to know, but the result doesn't depend on it.
 - The version of the data | With other data you get another result.
 - The number of the commit | Without it, you don't know which code was used.
@@ -154,7 +154,7 @@ Q. How does Git know which photos belong to a commit when DVC is used?
 + It stores a small file with the hash of the data | Yes. The photos themselves lie in a file storage.
 - It stores all the photos | This would make the repository huge and slow.
 - By the date of the photos | A date can be changed and says nothing about the content.
-Q. The new model makes trouble in the night. What do you do with a model registry?
+Q. The new model causes trouble at night. What do you do with a model registry?
 + You move the label "in-use" back to the old version | Yes. The server then loads the old model again.
 - You train the old model again | It is still there, so this isn't necessary.
 - You delete the new model | You want to find out later what was wrong with it.

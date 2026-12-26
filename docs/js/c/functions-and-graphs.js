@@ -10,6 +10,6 @@ fig('log', f => {
   const s = f.svg(150); s.text(20, 28, 'the number', { size: 12, fill: 'pencil' }); s.text(20, 96, 'its logarithm (how many tens)', { size: 12, fill: 'pencil' });
   const n = s.text(20, 58, '', { size: 24, bold: 1 }); s.line(20, 124, 340, 124, { stroke: 'pencil' }); for (let i = 0; i <= 9; i++) { s.line(20 + i * 35, 120, 20 + i * 35, 128, { stroke: 'pencil' }); s.text(20 + i * 35, 142, i, { a: 'm', size: 11, fill: 'pencil' }); }
   const d = s.circle(20, 124, 8, { fill: 'amber' });
-  const draw = v => { const x = 10 ** v; n.write(commas(x)); d.set({ cx: 20 + v * 35 }); f.note(Number.isInteger(v) ? `10 multiplied by itself ${v} times is ${commas(x)}.` : `log\u2081\u2080 of ${commas(x)} is about ${fmt(v, 2)}.`); };
+  const say = x => x < 100 ? String(+x.toFixed(x < 10 ? 2 : 1)) : commas(x), draw = v => { const x = 10 ** v; n.write(say(x)); d.set({ cx: 20 + v * 35 }); f.note(Number.isInteger(v) ? v > 1 ? `${v} tens multiplied with each other make ${commas(x)}, so the logarithm of ${commas(x)} is ${v}.` : v ? 'The logarithm of 10 is 1.' : 'The logarithm of 1 is 0, because 10 to the power of 0 is 1.' : `The logarithm of ${say(x)} is about ${fmt(v, 2)}.`); };
   f.slider('move along', { min: 0, max: 9, step: .05, value: 3, show: v => fmt(v, 2) }, draw); draw(3);
 });

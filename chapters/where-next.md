@@ -1,13 +1,13 @@
 ---
 needs: system-design, speculative-decoding
 ---
-You have come a long way. In the first chapter you learned what a variable is, and in the last one how a large model lets a small one write ahead. If you have worked through the exercises, you now understand more about these machines than most people who use them every day.
+You have come a long way. In the first chapters you learned what a variable is, and in the last one how a large model lets a small one write ahead. If you have worked through the exercises, you now understand more about these machines than most people who use them every day.
 
-But understanding isn't the same as being able to do it. Nobody has learned to swim from a book, and nobody gets hired because of the chapters that he has read. What you need now is practice, and something that you can show to others. This last chapter is about how to get both.
+But understanding isn't the same as being able to do it. Nobody has learned to swim from a book, and nobody gets hired because of the chapters that they have read. What you need now is practice, and something that you can show to others. This last chapter is about how to get both.
 
 ## Choose a direction
 
-The field has become so large that nobody can be good at everything. Companies look for people with different centres, and it helps to know which one attracts you.
+The field has become so large that nobody can be good at everything. Companies look for people with different strengths, and it helps to know which direction attracts you.
 
 ::: fig role
 Different jobs and what they need. Tap on one.
@@ -50,7 +50,7 @@ Questions that are often asked in interviews. Answer aloud before you look up th
 
 If you don't know something, say so, and then say how you would find out. "I haven't used this, but I would expect that the memory is the limit here, because each weight is used only once" is a wonderful answer.
 
-You will get rejections, and most of them will come without a reason. This happens to everybody, also to very good people. Write down each question that you couldn't answer, learn it on the same evening, and go to the next one.
+You will get rejections, and most of them will come without a reason. This happens to everybody, even to very good people. Write down each question that you couldn't answer, learn it on the same evening, and go to the next one.
 
 ## Staying up to date
 
@@ -64,7 +64,7 @@ If you don't know where to begin, take this one and change it as you like.
 
 1. In the first month, go back to the chapters in which you skipped the exercises, and do them.
 2. In the second and third month, build your first project and put it online.
-3. After that, choose your direction, and do the second project in it. In the same time, solve one small programming problem each day, for not more than half an hour.
+3. After that, choose your direction, and do the second project in it. During this time, solve one small programming problem each day, for not more than half an hour.
 4. In the fifth month, look for a library that you use and make your first contribution.
 5. Then begin to apply, even if you don't feel ready. Nobody ever does.
 
@@ -94,5 +94,5 @@ Q. Every week a new method is announced. How do you deal with it?
 Q. What should the page about your project also contain?
 + What doesn't work, and why you think so | Yes. This shows that you have tested it honestly.
 - Only the best results | Everybody does this, and nobody believes it.
-- The complete code | It belongs into the repository, and the page should explain it.
+- The complete code | It belongs in the repository, and the page should explain it.
 :::

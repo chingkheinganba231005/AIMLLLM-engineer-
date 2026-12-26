@@ -77,7 +77,7 @@ You don't have to say how many groups there are, the groups can have any shape, 
 
 ## Groups inside groups
 
-Sometimes you want more than one level. Animals are divided into mammals, birds and fish, and the mammals are divided again. ==Hierarchical clustering== begins with every point as a group of its own. Then it joins the two groups that are closest to each other, and does this again and again until only one is left. The whole history can be drawn as a tree, and you can cut the tree at any height to get as many groups as you like. With $n$ points it has to look at all pairs, so it is only suitable for some thousands of them.
+Sometimes you want more than one level. Animals are divided into mammals, birds and fish, and the mammals are divided again. ==Hierarchical clustering== begins with every point as a group of its own. Then it joins the two groups that are closest to each other, and does this again and again until only one is left. The whole history can be drawn as a tree, and you can cut the tree at any height to get as many groups as you like. With $n$ points it has to look at all pairs, so it is only suitable for a few thousand of them.
 
 ## Belonging a little to several groups
 

@@ -42,7 +42,7 @@ True</pre></div>
 <h2 id="dividing-the-experts">Dividing the experts</h2>
 <p>A mixture of experts from <a href="modern-llms.html">chapter 65</a> has its own natural way. Each card gets some of the experts. The router decides for each token where it has to go, and then all the tokens travel to the cards with their experts and back again. For this the cards need an all-to-all, which is the most demanding of all the patterns. A good part of the art of training such models is to keep the number of tokens for each expert equal, because the card with the most tokens decides how long everybody has to wait.</p>
 <h2 id="all-of-them-together">All of them together</h2>
-<p>Large trainings combine the methods. You can think of the cards as a box with several directions. Suppose we have 1,024 cards.</p>
+<p>Large training runs combine the methods. You can think of the cards as a box with several directions. Suppose we have 1,024 cards.</p>
 <div class="table"><table><thead>
 <tr>
 <th>Method</th>
@@ -77,7 +77,7 @@ mesh = <span class="f">init_device_mesh</span>(<span class="s">"cuda"</span>, (<
 tensor_group = mesh[<span class="s">"tensor"</span>].<span class="f">get_group</span>()</code></pre></div>
 <p>You will rarely program these methods yourself. The libraries Megatron-LM and Megatron Core from NVIDIA, TorchTitan from the makers of PyTorch, and DeepSpeed contain them all. But you have to choose the numbers, and for this you need to understand what each method costs.</p>
 <h2 id="how-to-choose">How to choose</h2>
-<p>Begin with the simplest thing that fits. If the model and its training fit onto one card, use data parallel training. If not, use FSDP inside one computer. For models with up to some ten billion weights, this is usually enough. If you have many computers with a slower network between them, add tensor parallelism inside each computer, and a pipeline if necessary. And if the texts are very long, divide them as well.</p>
+<p>Begin with the simplest thing that fits. If the model and its training fit onto one card, use data parallel training. If not, use FSDP inside one computer. For models with up to a few tens of billions of weights, this is usually enough. If you have many computers with a slower network between them, add tensor parallelism inside each computer, and a pipeline if necessary. And if the texts are very long, divide them as well.</p>
 <p>When you compare two settings, don't look at the theory. Measure how many tokens per second each of them processes in a short run, and take the faster one.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>You have a pipeline with 8 cards. How many micro-batches do you need so that at most 10% of the time is lost? What happens to the memory if you use twice as many micro-batches with the same size?</p>

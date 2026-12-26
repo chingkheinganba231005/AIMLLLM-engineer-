@@ -11,7 +11,7 @@ fig('threesteps', f => {
   s.line(0, O[1], 360, O[1], { stroke: 'pencil', w: 1 }); s.line(O[0], 0, O[0], 270, { stroke: 'pencil', w: 1 });
   let st = [0, 0, 0]; const map = p => { let q = R(a * st[0], p); q = [q[0] * (1 + 1.6 * st[1]), q[1] * (1 - .45 * st[1])]; return R(b * st[2], q); }, pt = p => { const [x, y] = map(p); return [O[0] + x * U, O[1] - y * U]; };
   const draw = () => { g.clear(); g.poly(Array.from({ length: 72 }, (_, i) => pt([Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36)])), { fill: 'blue-w', stroke: 'blue', w: 2 }); g.arrow(...O, ...pt(R(-a, [1, 0])), { stroke: 'red', w: 2.5 }); g.arrow(...O, ...pt(R(-a, [0, 1])), { stroke: 'violet', w: 2.5 }); };
-  const say = ['A circle, and two arrows at a right angle.', 'First V\u1d40 turns everything, so that the two arrows lie on the axes.', 'Then \u03a3 stretches along the axes. The singular values here are 2.6 and 0.55.', 'Finally U turns the ellipse to its place.'];
+  const say = ['A circle, and two arrows at a right angle.', 'First V\u1d40 turns everything, so that the two arrows lie on the axes.', 'Then \u03a3 stretches along the axes. The singular values here are 2.6 and 0.55.', 'Finally U turns the ellipse into its place.'];
   f.steps(4, i => { const from = [...st], to = [i > 0, i > 1, i > 2].map(Number); f.tween(600, k => { st = from.map((v, j) => v + (to[j] - v) * k); draw(); }); f.note(say[i]); });
 });
 fig('image', f => {

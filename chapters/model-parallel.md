@@ -59,7 +59,7 @@ A mixture of experts from [[modern-llms]] has its own natural way. Each card get
 
 ## All of them together
 
-Large trainings combine the methods. You can think of the cards as a box with several directions. Suppose we have 1,024 cards.
+Large training runs combine the methods. You can think of the cards as a box with several directions. Suppose we have 1,024 cards.
 
 | Method | Cards | Where |
 |---|---|---|
@@ -83,7 +83,7 @@ You will rarely program these methods yourself. The libraries Megatron-LM and Me
 
 ## How to choose
 
-Begin with the simplest thing that fits. If the model and its training fit onto one card, use data parallel training. If not, use FSDP inside one computer. For models with up to some ten billion weights, this is usually enough. If you have many computers with a slower network between them, add tensor parallelism inside each computer, and a pipeline if necessary. And if the texts are very long, divide them as well.
+Begin with the simplest thing that fits. If the model and its training fit onto one card, use data parallel training. If not, use FSDP inside one computer. For models with up to a few tens of billions of weights, this is usually enough. If you have many computers with a slower network between them, add tensor parallelism inside each computer, and a pipeline if necessary. And if the texts are very long, divide them as well.
 
 When you compare two settings, don't look at the theory. Measure how many tokens per second each of them processes in a short run, and take the faster one.
 

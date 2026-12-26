@@ -107,7 +107,7 @@ print(f"line by line  {clock(chain, a, b):.1f} ms")
 print(f"compiled      {clock(fast, a, b):.1f} ms")
 ```
 
-These numbers are from an ordinary processor with two cores. Line by line, eleven operations each go through the whole memory. After the compilation there is only one pass, in which everything is done together. On a graphics card it works in the same way. If the operations themselves are expensive, such as a sine or a sigmoid, the gain is much smaller, because then the memory isn't the limit. For a complete model you write `model = torch.compile(model)`, and nothing else has to be changed.
+These numbers are from an ordinary processor with two cores. Line by line, twelve operations each go through the whole memory. After the compilation there is only one pass, in which everything is done together. On a graphics card it works in the same way. If the operations themselves are expensive, such as a sine or a sigmoid, the gain is much smaller, because then the memory isn't the limit. For a complete model you write `model = torch.compile(model)`, and nothing else has to be changed.
 
 The first call takes long, sometimes a minute, because the compiler has to do its work. If the shape of the input changes, it has to work again. So try to use a few fixed lengths for your texts and not a different one for each batch. And if there is something in the model that the compiler doesn't understand, such as a `print` or an `if` that depends on a value, the model is cut into pieces at this place. This is called a graph break. With `torch.compile(model, fullgraph=True)` you get an error message in this case, which shows you the place.
 

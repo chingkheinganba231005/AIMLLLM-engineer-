@@ -78,7 +78,7 @@ print(f"one user at a time, 150 tokens/s:    {price(2.5, 150):6.2f} $")
 print(f"many users together, 8,000 tokens/s: {price(2.5, 8000):6.2f} $")
 ```
 
-The setting `busy=0.5` says that the card has something to do for only half of the time, because at night hardly anybody asks. The difference between the two lines is a factor of 50, with the same card and the same model. Whoever fills his card well can offer the same service for a fraction of the price.
+The setting `busy=0.5` says that the card has something to do for only half of the time, because at night hardly anybody asks. The difference between the two lines is a factor of 50, with the same card and the same model. Whoever keeps the card full can offer the same service for a fraction of the price.
 
 You also see why reading is cheaper than writing. In the prefill, all the tokens of the question go through the model together, so the card is well used. In the decode phase, each token needs its own step.
 
@@ -112,5 +112,5 @@ Q. What limits the number of long conversations on one card?
 Q. A card costs 3 dollars per hour and produces 5,000 tokens per second without a pause. What do a million tokens cost?
 + About 17 cents | Yes. In one hour there are 18 million tokens.
 - About 3 dollars | This is the price of 18 million tokens.
-- About 60 cents | You have calculated with minutes and not with hours.
+- About 10 dollars | You have calculated with minutes and not with hours.
 :::

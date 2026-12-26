@@ -8,6 +8,10 @@
   const short = { w: 'stroke-width', r: 'rx', o: 'opacity', dash: 'stroke-dasharray', size: 'font-size' };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // figures count things, and "1 steps" should read "1 step"
+  const things = 'look|millisecond|second|comparison|place|number|trip|head|square|token|day|hour|step|request|job|conversation|dollar|piece|block|message';
+  const one = t => String(t).replace(new RegExp(`(^|[^\\d.,$])1((?:</\\w+>)? )(${things})s\\b`, 'g'), (_, a, b, c) => `${a}1${b}${c}`);
+
   class Node {
     constructor(el) { this.el = el; }
     set(a = {}) {
@@ -25,7 +29,7 @@
       return this;
     }
     write(t) {
-      const lines = String(t).split('\n');
+      const lines = one(t).split('\n');
       if (lines.length === 1) { this.el.textContent = lines[0]; return this; }
       this.el.textContent = '';
       lines.forEach((s, i) => {
@@ -176,7 +180,7 @@
         this._note = document.createElement('p'); this._note.className = 'note'; this._note.setAttribute('aria-live', 'polite');
         (this._panel || this.stage).after(this._note);
       }
-      this._note.innerHTML = t;
+      this._note.innerHTML = one(t);
     }
     loop(fn, on = true) {
       let last = 0, id = 0; const me = this;

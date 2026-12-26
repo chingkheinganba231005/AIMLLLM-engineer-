@@ -3,7 +3,7 @@ needs: serving-llms, distillation
 ---
 A large model writes one token after another, and for each of them it has to fetch all of its weights from the memory. But most of the tokens are easy. After "How are", nearly every model would continue with "you". It seems a waste to use hundreds of billions of weights for this.
 
-Imagine an experienced editor and a quick young assistant. The assistant writes the next five words. The editor reads them in one glance, accepts the ones that he would have written himself, and corrects the first one that he doesn't like. Then the assistant goes on from there. The final text is exactly the one that the editor would have written alone, but he had to look at the page far less often. This method is called ==speculative decoding==.
+Imagine an experienced editor and a quick young assistant. The assistant writes the next five words. The editor reads them at a glance, accepts the ones that she would have written herself, and corrects the first one that she doesn't like. Then the assistant goes on from there. The final text is exactly the one that the editor would have written alone, but she had to look at the page far less often. This method is called ==speculative decoding==.
 
 ::: fig play
 The small model writes ahead, and the large one checks. Press Next.
@@ -84,7 +84,7 @@ The rule is simple and clever. Let $q$ be the probability that the assistant gav
 
 $$\min\!\left(1, \frac{p}{q}\right)$$
 
-If the large model likes the token at least as much as the assistant did, it is always accepted. Otherwise, only sometimes. If it is rejected, a new token is drawn from what is missing, which means from the parts where $p$ is larger than $q$. One can prove that the result then follows $p$ exactly. We can also just try it.
+If the large model likes the token at least as much as the assistant did, it is always accepted. Otherwise, only sometimes. If it is rejected, a new token is drawn from what is missing, which means from the parts where $p$ is larger than $q$. It can be proved that the result then follows $p$ exactly. We can also just try it.
 
 ```py run
 import numpy as np
@@ -122,7 +122,7 @@ tokens. The assistant needs time as well, so writing further and further ahead d
 How much faster the writing becomes, depending on how many tokens the assistant writes ahead.
 :::
 
-In practice people reach a factor of two or three. It works best for predictable texts, such as program code, translations, or an answer that repeats parts of the question. For poetry with a high temperature it brings little.
+In practice people reach a factor of two or three. It works best for predictable texts, such as program code, translations, or an answer that repeats parts of the question. For poetry with a high temperature it doesn't help much.
 
 There is one important condition. The trick uses calculating units that would otherwise be bored. If the card already serves a hundred people at the same time, the units are busy, and the tokens that are checked and thrown away cost real time. So speculative decoding helps when few people are using the card, or when each answer has to be as fast as possible.
 

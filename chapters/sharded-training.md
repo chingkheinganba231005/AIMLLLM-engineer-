@@ -109,7 +109,7 @@ print(f"calculate it again   {stored(True):5.1f} MB")
 
 With the first way, the results inside of all the blocks are kept. With the second, only the inputs of the twelve blocks are left, and this is a small fraction.
 
-The price is one additional forward pass. Since the backward pass takes about twice as long as the forward pass, the whole step gets longer by about a third. In return, you can use a batch or a text that is several times larger. Most trainings of large models do this at least for some of the layers.
+The price is one additional forward pass. Since the backward pass takes about twice as long as the forward pass, the whole step gets longer by about a third. In return, you can use a batch or a text that is several times larger. Most training runs of large models do this at least for some of the layers.
 
 ## Other places to store things
 

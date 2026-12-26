@@ -60,7 +60,7 @@ Spark is also lazy, like Polars. The lines above only describe a plan. Nothing h
 
 ## Doing it every day
 
-One script is not enough. In the morning, the new sales must be fetched, then cleaned, then joined with the prices, and then the report and the training data must be made. Some steps have to wait for others, some can run side by side, and if something fails at three o'clock in the night, somebody should be told.
+One script is not enough. In the morning, the new sales must be fetched, then cleaned, then joined with the prices, and then the report and the training data must be made. Some steps have to wait for others, some can run side by side, and if something fails at three o'clock in the morning, somebody should be told.
 
 A tool that takes care of this is called an orchestrator, and the best known is ==Apache Airflow==. You describe the steps and what each of them has to wait for. This is a graph with arrows and without circles, and you know the right order for it from [[trees-and-graphs]]. In this field it is called a ==DAG==, for directed acyclic graph.
 
@@ -101,7 +101,7 @@ One night in the life of a pipeline. Press Next to let the time pass.
 
 ## Making it safe to run again
 
-The most important habit in this work has an ugly name. A step is ==idempotent== if running it twice does no more harm than running it once. Things fail in the night, and they will be started again, by the program or by a sleepy person. If your step adds rows to the end of a table, a second run will add them twice, and the sales of that day will be double. If your step replaces the data for that day, a second run changes nothing.
+The most important habit in this work has an ugly name. A step is ==idempotent== if running it twice does no more harm than running it once. Things fail at night, and they will be started again, by the program or by a sleepy person. If your step adds rows to the end of a table, a second run will add them twice, and the sales of that day will be double. If your step replaces the data for that day, a second run changes nothing.
 
 So write each step for a certain day, and let it overwrite exactly that day. This also solves another problem. If you find a mistake in the cleaning step, you can run it again for the last 90 days, one after another. This is called a backfill.
 
@@ -141,5 +141,5 @@ Q. A step can be run twice without doing any harm. What is it called?
 Q. Yesterday the table had two million rows, and today it has 40. The program ran without an error. What should have happened?
 + A check of the data should have stopped the pipeline | Yes. A sudden change in the number of rows is one of the easiest things to test.
 - Nothing, since there was no error | The program did what it was told. The data was still wrong, and everything after it will be wrong as well.
-- The program should have been started again until there were enough rows | If the source sent only 40 rows, running it again brings nothing new. Somebody has to look at it.
+- The program should have been started again until there were enough rows | If the source sent only 40 rows, running it again won't change that. Somebody has to look at it.
 :::

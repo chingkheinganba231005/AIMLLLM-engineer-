@@ -12,7 +12,7 @@
 <p>A program that talks to other computers is in the same position. It sends a question to a website, a database or a language model, and then it waits. The waiting can take a thousand times longer than the work itself. In the first half of this chapter you will learn how one Python program can look after many slow conversations at once. In the second half you will learn how to find out where a program really spends its time, because most people guess wrong.</p>
 <h2 id="waiting-without-standing-still">Waiting without standing still</h2>
 
-<figure data-fig="waiter"><div class="stage"></div><figcaption>Four requests. The dark part is work, and the light part is waiting for an answer from somewhere else.</figcaption></figure>
+<figure data-fig="waiter"><div class="stage"></div><figcaption>Four requests. The solid parts are work, and the faint part between them is waiting for an answer from somewhere else.</figcaption></figure>
 <p>In Python, this style of programming is called <dfn id="term-asynchronous">asynchronous</dfn>, or async for short. Two words belong to it. You write <code>async def</code> in front of a function that may have to wait, and inside it you write <code>await</code> at each place where the waiting happens. The word <code>await</code> tells Python: I have to wait here, so please do something else in the meantime, and come back to me when the answer has arrived.</p>
 
 <div class="code"><p class="label">ask.py</p><pre tabindex="0"><code><span class="k">import</span> asyncio

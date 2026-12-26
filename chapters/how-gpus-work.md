@@ -1,7 +1,7 @@
 ---
 needs: inside-the-machine, matrices
 ---
-Graphics cards were made for games. To show a picture sixty times per second, a computer has to calculate the colour of millions of pixels, and the calculation is the same for each of them. So the engineers built a chip with thousands of small calculating units that all work at the same time. Around 2007, NVIDIA opened these chips for other purposes with a system called ==CUDA==. A few years later, people noticed that neural networks consist almost entirely of the kind of work that such a chip loves. Without this accident of history, there would be no large language models today.
+Graphics cards were made for games. To show a picture sixty times per second, a computer has to calculate the colour of millions of pixels, and the calculation is the same for each of them. So the engineers built a chip with thousands of small calculating units that all work at the same time. Around 2007, NVIDIA opened these chips for other purposes with a system called ==CUDA==. A few years later, people noticed that neural networks consist almost entirely of the kind of work that such a chip loves. Without this accident of history, there would probably be no large language models today.
 
 If you want to write fast programs, or only understand why some are slow, you have to know how this chip thinks. It thinks very differently from the processor that you met in [[inside-the-machine]].
 

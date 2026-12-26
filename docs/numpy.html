@@ -126,7 +126,7 @@ z = (people - mean) / std
  [-0.65 -0.72  0.4 ]
  [ 1.48  1.6   1.45]
  [-1.14 -0.96 -1.02]]</pre></div>
-<p><code>people</code> has the shape <code>(4, 3)</code> and <code>mean</code> has the shape <code>(3,)</code>, so the mean is stretched over the four rows, and that is what we want. If you want to do the same for each row, take the mean with <code>axis=1, keepdims=True</code>. The shape is then <code>(4, 1)</code>, which fits. Without <code>keepdims</code> it would be <code>(4,)</code>, and that doesn't fit to <code>(4, 3)</code>.</p>
+<p><code>people</code> has the shape <code>(4, 3)</code> and <code>mean</code> has the shape <code>(3,)</code>, so the mean is stretched over the four rows, and that is what we want. If you want to do the same for each row, take the mean with <code>axis=1, keepdims=True</code>. The shape is then <code>(4, 1)</code>, which fits. Without <code>keepdims</code> it would be <code>(4,)</code>, and that doesn't match <code>(4, 3)</code>.</p>
 <p>Broadcasting can also hide mistakes. If you subtract an array of shape <code>(100,)</code> from one of shape <code>(100, 1)</code>, you don't get 100 numbers. You get a table of 100 by 100, without any warning, and your loss will be nonsense. When a result looks strange, print the shapes.</p>
 <h2 id="changing-the-shape">Changing the shape</h2>
 <p>The numbers in an array lie in one long row in memory, and the shape only says how to read them. So you can change the shape without moving anything, as long as the number of values stays the same.</p>

@@ -62,7 +62,7 @@ for a, b, f, h in zip(answers, before, free, held):
     print(f"{a:26}{b:6.2f}{f:6.2f}{h:7.2f}")
 ```
 
-Without the leash, the model ends up writing nothing but the nonsense, because this gets the highest mark. With the leash, the helpful answer has become the most likely one, the refusals have become rare, and the nonsense is still an exception. An answer that the original model would hardly ever give has to be very much better than the others before it may become common.
+Without the leash, the model ends up writing nothing but the nonsense, because this gets the highest mark. With the leash, the helpful answer has become more likely, the refusals have become rarer, and the nonsense is still an exception. An answer that the original model would hardly ever give has to be very much better than the others before it may become common.
 
 ## The short way
 
@@ -141,6 +141,7 @@ From 140 comparisons, the model has learned our silly taste, and it writes almos
 With the library from the last chapter, the same thing for a real model takes a few lines. Each line of the data has a `prompt`, a `chosen` and a `rejected` answer.
 
 ```py
+from peft import LoraConfig
 from trl import DPOConfig, DPOTrainer
 
 trainer = DPOTrainer(
@@ -186,7 +187,7 @@ This reward function has a hole. An answer that contains all the numbers from 1 
 
 ## What people reward
 
-A model that learns from people also learns their weaknesses. People like answers that agree with them, so the model may learn to agree even when the person is wrong. This is called ==sycophancy==. People like long and confident answers, also when a short "I'm not sure" would be more honest. And the people who judge come from certain countries and have certain opinions.
+A model that learns from people also learns their weaknesses. People like answers that agree with them, so the model may learn to agree even when the person is wrong. This is called ==sycophancy==. People like long and confident answers, even when a short "I'm not sure" would be more honest. And the people who judge come from certain countries and have certain opinions.
 
 So the instructions for the judges matter as much as the algorithm. Some companies write down a list of principles and let another model make the comparisons according to them. This is cheaper, and everybody can read what the model was trained for. But somebody still has to choose the principles, and this is a question for people and not for mathematics.
 

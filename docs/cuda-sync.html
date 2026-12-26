@@ -87,7 +87,7 @@
 <p>There is one rule for <code>__syncthreads()</code> that you must never break. Every thread of the block has to reach it. If you put it inside an <code>if</code> that only some of the threads enter, the others never arrive at the meeting, and the program can hang for ever.</p>
 <h2 id="working-on-several-things-at-once">Working on several things at once</h2>
 <p>So far, the processor gives an order, and the card carries it out. But the card can calculate and move data at the same moment, because these are different parts of the chip. To use this, you need <dfn id="term-streams">streams</dfn>. A stream is a list of orders that are carried out one after another. Orders in different streams may run at the same time.</p>
-<p>Imagine a training with data that comes in portions. Without streams, the card waits during each transport. With two streams, it fetches the next portion while it still calculates with the current one.</p>
+<p>Imagine a training run in which the data comes in portions. Without streams, the card waits during each transport. With two streams, it fetches the next portion while it still calculates with the current one.</p>
 
 <figure data-fig="streams"><div class="stage"></div><figcaption>Six portions of data are sent to the card and then used. Compare one stream with two.</figcaption></figure>
 <div class="code"><pre tabindex="0"><code>cudaStream_t s[<span class="d">2</span>];
@@ -116,7 +116,7 @@ work&lt;&lt;&lt;blocks, <span class="d">256</span>&gt;&gt;&gt;(d, n);
 <span class="f">cudaEventElapsedTime</span>(&amp;ms, start, stop);</code></pre></div>
 <p>Run the kernel once before you measure. The first start is always slower, because the program has to be loaded onto the card.</p>
 
-<section class="try"><h3>Try it yourself</h3><p>In the program that counts the letters, a text of ten million letters would lead to a lot of quarrel, since a few letters are very frequent. How could you use the idea of the reduction here?</p>
+<section class="try"><h3>Try it yourself</h3><p>In the program that counts the letters, a text of ten million letters would lead to long queues in front of a few counters, since some letters are very frequent. How could you use the idea of the reduction here?</p>
 <details><summary>Show one answer</summary><p>Give each block its own 26 counters in the shared memory. The threads count there with <code>atomicAdd</code>, which is much faster in the shared memory than in the global one. When all the threads of the block have finished, they meet with <code>__syncthreads()</code>, and then 26 of them add the numbers of the block to the global counters. For each block there are only 26 atomic operations in the slow memory, and it doesn't matter how long its part of the text was.</p>
 
 <div class="cell static"><p class="label">letters2.cu</p><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>

@@ -37,7 +37,7 @@ Each of them is easy to push to the top alone. If you give an alarm for every pa
 Most models don't really say yes or no. They give a score or a probability, and we choose a limit. In the figure, each case has a score between 0 and 1. If you move the limit, you trade one kind of mistake for the other.
 
 ::: fig limit2
-The green bumps are the harmless cases, and the red ones are the frauds. Everything to the right of the limit gets an alarm.
+The green bump shows the harmless cases, and the red one shows the frauds. Everything to the right of the limit gets an alarm.
 :::
 
 Where the limit should be depends on what the mistakes cost. A test that decides whether somebody gets a second, better test should have a high recall, because a false alarm does little harm. A filter that deletes e-mails without asking should have a high precision, because losing an important message is worse than seeing some spam.

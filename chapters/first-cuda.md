@@ -23,7 +23,7 @@ All threads run the same function. The only thing in which they differ is their 
 
 ## Blocks and threads
 
-The threads are organised in two levels. A number of threads forms a ==block==, and all the blocks together form the ==grid==. A block is always given to one SM, one of the classrooms from the last chapter. Its threads can work together closely and share the fast memory. Different blocks have nothing to do with each other, and they can run in any order.
+The threads are organised in two levels. A number of threads forms a ==block==, and all the blocks together form the ==grid==. A block is always given to one SM, one of the classrooms from [[how-gpus-work]]. Its threads can work together closely and share the fast memory. Different blocks have nothing to do with each other, and they can run in any order.
 
 Each thread knows a few numbers. `threadIdx.x` is its place in the block, `blockIdx.x` is the number of the block, and `blockDim.x` is how many threads a block has. With these you can calculate a number that exists only once in the whole grid.
 
@@ -31,7 +31,7 @@ Each thread knows a few numbers. `threadIdx.x` is its place in the block, `block
 Each box is a thread. Tap on one to see its numbers. Threads whose number is too large have nothing to do.
 :::
 
-If we have 1,000 elements and blocks with 256 threads, we need 4 blocks, and these have 1,024 threads. The last 24 have no element. This is the reason for the line `if (i < n)`. Without it, they would read and write behind the end of the lists.
+If we have 1,000 elements and blocks with 256 threads, we need 4 blocks, and these have 1,024 threads. The last 24 have no element. This is the reason for the line `if (i < n)`. Without it, they would read and write past the end of the lists.
 
 ## The complete program
 

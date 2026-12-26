@@ -49,7 +49,7 @@ The part `-p 8000:8000` opens a door. A request that arrives at port 8000 of you
 
 Why do we copy the file `requirements.txt` first and our program later? It would be shorter to copy everything at once.
 
-Each line of the recipe makes a ==layer==, and Docker remembers the layers. When you build the image again, it goes through the lines from the top. As long as nothing has changed, it takes the stored layer, which costs no time. At the first line where something is different, it starts to work again, and from there on every line has to be done anew.
+Each line of the recipe makes a ==layer==, and Docker remembers the layers. When you build the image again, it goes through the lines from the top. As long as nothing has changed, it takes the stored layer, which costs no time. At the first line where something is different, it starts to work, and from there on every line has to be done again.
 
 ::: fig layers
 Two recipes for the same program. Change a file and see which layers have to be built again.
@@ -77,7 +77,7 @@ What should happen with the weights of your model? If they are small, you can co
 
 ## What a container forgets
 
-When a container is deleted, all the files that were written inside it are gone. This is intended. It should be possible to throw away a container at any moment and to start a new one. Everything that has to last belongs outside, into a database or into a ==volume==, which is a folder of the real computer that you connect with the container.
+When a container is deleted, all the files that were written inside it are gone. This is intended. It should be possible to throw away a container at any moment and to start a new one. Everything that has to last belongs outside, in a database or in a ==volume==, which is a folder of the real computer that you connect with the container.
 
 ```sh
 docker run -p 8000:8000 \
@@ -132,7 +132,7 @@ CMD ["python", "train_and_serve.py"]
 ---
 The line `COPY . .` comes before the installation, so every little change in the code makes Docker install all the libraries again. It also copies everything, including the data and the folder `.git`, because there is no `.dockerignore`.
 
-The key is written into the image, and everybody who gets the image can read it. It belongs into `-e` when the container is started. And after such a mistake, the key has to be replaced.
+The key is written into the image, and everybody who gets the image can read it. It should be handed over with `-e` when the container is started. And after such a mistake, the key has to be replaced.
 
 Jupyter isn't needed on a server, the versions of the libraries aren't fixed, and the base image is the large one. Finally, the program trains and serves at the same time, so each new container would first train for hours. Training and serving should be two different programs.
 :::
@@ -147,7 +147,7 @@ Q. You have changed one line in your program. Which layers are built again?
 - All of them | The layers above the change are taken from the store.
 - Only the one that copies the program | The later layers build on it, so they have to be done again too.
 Q. A container writes its results into a file inside its own system. Then it is deleted. Where is the file?
-+ It is gone | Yes. What should last belongs into a volume or a database.
++ It is gone | Yes. What should last belongs in a volume or a database.
 - In the image | An image never changes.
 - In the folder in which you typed the command | Only if you have connected this folder with `-v`.
 Q. How does a password get into a container?

@@ -115,7 +115,9 @@ rejected: ('amount',) Input should be greater than 0</pre></div>
 <p>A language model can't know today's weather, and it is bad at long calculations. But your program can look up the weather and calculate. So we tell the model which functions exist, what they do, and which inputs they need. When the model needs one, it doesn't answer the user but writes a request. Your program runs the function and sends the result back. This is known as a <dfn id="term-tool-call">tool call</dfn> or function calling.</p>
 
 <figure data-fig="tool"><div class="stage"></div><figcaption>The way of a question that needs a tool. The model never runs anything itself. It only asks.</figcaption></figure>
-<div class="code"><pre tabindex="0"><code>tools = [{<span class="s">"type"</span>: <span class="s">"function"</span>, <span class="s">"function"</span>: {
+<div class="code"><pre tabindex="0"><code><span class="k">import</span> json
+
+tools = [{<span class="s">"type"</span>: <span class="s">"function"</span>, <span class="s">"function"</span>: {
     <span class="s">"name"</span>: <span class="s">"weather"</span>,
     <span class="s">"description"</span>: <span class="s">"The weather in a city right now."</span>,
     <span class="s">"parameters"</span>: {<span class="s">"type"</span>: <span class="s">"object"</span>,

@@ -43,7 +43,7 @@ clicks in a year at 100 bytes each: 7 TB</pre></div>
 <p>You know all the parts already. In the first stage, users and videos are vectors, and an approximate search finds the closest ones, as in <a href="rag.html">chapter 72</a>. The ranking is done by a model that knows many details about the user, the video and the situation, often with boosted trees or a neural network. At the end there are plain rules. No more than two videos by the same person, nothing that the user has already seen, and nothing that is forbidden for children.</p>
 <p>This plan of a coarse search and a careful ranking appears again and again. Search engines work like this, shops do, and so does a language model that answers questions about documents.</p>
 <h2 id="now-or-in-advance">Now or in advance?</h2>
-<p>Do you have to calculate the answer at the moment when it is needed? For some things, no. The list of similar videos for each video can be calculated once in the night and stored in a table. This is called batch prediction. It is cheap and simple, and nothing can be slow at the moment of the request. But it doesn't know what the user has done in the last five minutes.</p>
+<p>Do you have to calculate the answer at the moment when it is needed? For some things, no. The list of similar videos for each video can be calculated once every night and stored in a table. This is called batch prediction. It is cheap and simple, and nothing can be slow at the moment of the request. But it doesn't know what the user has done in the last five minutes.</p>
 <p>Many systems mix the two. The vectors of the videos are calculated every hour, and only the last step happens live. As a rule, calculate in advance whatever you can, and do live only what really has to be fresh.</p>
 <p>Think also about the bad day. What does the user see when the ranking model doesn't answer? If you show the popular videos of the day, nobody notices anything. If you show an error, everybody does. A good system gets worse gently and doesn't break.</p>
 <h2 id="the-circle">The circle</h2>
@@ -61,7 +61,7 @@ clicks in a year at 100 bytes each: 7 TB</pre></div>
 <tbody>
 <tr>
 <td>Goal</td>
-<td>fewer emails to the personnel office, and no wrong answers about holidays or pay</td>
+<td>fewer emails to the HR office, and no wrong answers about holidays or pay</td>
 </tr>
 <tr>
 <td>Without a model</td>
@@ -81,7 +81,7 @@ clicks in a year at 100 bytes each: 7 TB</pre></div>
 </tr>
 <tr>
 <td>Rights</td>
-<td>a manager may see other documents than a trainee, so the search must check this</td>
+<td>a manager may see different documents from a trainee, so the search must check this</td>
 </tr>
 <tr>
 <td>Test</td>
@@ -94,7 +94,7 @@ clicks in a year at 100 bytes each: 7 TB</pre></div>
 </tbody>
 </table></div><p>Notice how little of this is about the choice of the language model.</p>
 <h2 id="in-an-interview">In an interview</h2>
-<p>You usually have 45 minutes. Use the first ten for questions and for the numbers, even if it feels slow. Say aloud what you assume. Draw the simplest system that works, from the left to the right, and explain it. Then ask which part you should go into.</p>
+<p>You usually have 45 minutes. Use the first ten for questions and for the numbers, even if it feels slow. Say aloud what you assume. Draw the simplest system that works, from left to right, and explain it. Then ask which part you should go into.</p>
 <p>Interviewers don't want to hear the most modern method. They want to see that you know why you choose something and what you give up for it. &quot;I would begin with boosted trees, because they are fast and we have only tables. If we see that the text of the description matters, I would add vectors for it&quot; is a very good answer. And speak about the things that beginners forget, namely how you will notice that something is wrong, and what happens then.</p>
 
 <section class="try"><h3>Try it yourself</h3><p>A fruit company wants to find damaged mangoes. A camera above the conveyor belt takes a photo of each fruit, ten per second, and a small arm pushes the bad ones off the belt half a second later. The factory has no reliable internet. Design the system in ten sentences.</p>

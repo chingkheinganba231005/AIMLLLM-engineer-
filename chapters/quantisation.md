@@ -109,7 +109,7 @@ And the KV cache can be stored with 8 bits or fewer. Then twice as many conversa
 | FP8 | 8 bits for weights and activations | servers with newer cards |
 | NF4 | 4 bits with steps that fit a normal distribution | QLoRA, see [[fine-tuning]] |
 
-If you want to try a model on your own computer, the program llama.cpp is the easiest way. It loads a small file and gives you a chat in the terminal, also without a graphics card.
+If you want to try a model on your own computer, the program llama.cpp is the easiest way. It loads a small file and gives you a chat in the terminal, even without a graphics card.
 
 ```sh
 llama cli -hf ggml-org/Qwen3.5-0.8B-GGUF

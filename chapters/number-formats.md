@@ -94,7 +94,7 @@ print("scores", scores.dtype, "  loss", loss.dtype,
 
 Inside the block, PyTorch decides for each operation which format is good enough. The backward pass stays outside of the block, as you can see. It uses the same formats automatically.
 
-What do you gain? The calculations run about twice as fast on the tensor cores, and the activations need half the memory. In most trainings, this one line brings more than a day of careful tuning.
+What do you gain? The calculations run about twice as fast on the tensor cores, and the activations need half the memory. In most training runs, this one line helps more than a day of careful tuning.
 
 ## Loss scaling
 
@@ -104,7 +104,7 @@ If your card is older and knows only FP16, there is another problem. Many gradie
 
 Since the H100, the cards can multiply matrices in FP8. There are only 256 different values, so each block of numbers needs a scale, by which it is multiplied to fit into the range. DeepSeek trained its model V3 mostly in FP8, and showed that it works for very large models as well.
 
-For using a finished model, one goes down to 4 bits. How this is done without ruining the model is a subject of its own, and you find it in [[quantisation]].
+For using a finished model, people go down to 4 bits. How this is done without ruining the model is a subject of its own, and you find it in [[quantisation]].
 
 There is a nice observation behind all this. The energy and the space that a multiplier needs on the chip grow with the square of the number of digits. With half the bits you can put about four times as many multipliers on the same chip. This is why the makers of the cards push so hard for smaller numbers.
 
@@ -140,7 +140,7 @@ Q. FP16 and BF16 both have 16 bits. What is the difference?
 + BF16 has a larger range and fewer digits | Yes. It takes 8 bits for the exponent, just like FP32.
 - BF16 is more exact | It is less exact, but it doesn't overflow so easily.
 - BF16 stores only whole numbers | Both of them store numbers with a fraction.
-Q. Why are the weights kept in FP32 during a training with mixed precision?
+Q. Why are the weights kept in FP32 when you train with mixed precision?
 + The small changes of the optimiser would be rounded away in 16 bits | Yes. The network would stop learning.
 - The card can't store weights with 16 bits | It can, and for using a finished model this is normal.
 - To save memory | It needs more memory and not less.

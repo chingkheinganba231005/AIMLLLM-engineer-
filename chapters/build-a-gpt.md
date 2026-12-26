@@ -1,7 +1,7 @@
 ---
 needs: transformer, tokenisation, embeddings-and-position, debugging-training
 ---
-In this chapter you build your own language model, from the first line to the finished text. It will be very small, about ten thousand times smaller than the models that you can talk to on the internet. But it has the same parts, and it is trained in the same way. If you understand this chapter, there is no magic left in the word GPT.
+In this chapter you build your own language model, from the first line to the finished text. It will be very small, about a hundred thousand times smaller than the models that you can talk to on the internet. But it has the same parts, and it is trained in the same way. If you understand this chapter, there is no magic left in the word GPT.
 
 GPT stands for "generative pre-trained transformer". Generative means that it writes, pre-trained means that it has first read a lot of text, and the transformer you already know.
 

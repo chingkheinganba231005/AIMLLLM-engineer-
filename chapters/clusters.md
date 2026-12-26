@@ -64,7 +64,7 @@ $$\sqrt{2\,C\,M}$$
 How much time is lost with different intervals. Change the number of cards, and see how the best interval moves.
 :::
 
-Let us check the rule with a simulation. We let a training that needs 1,000 hours run with random failures.
+Let us check the rule with a simulation. We take a training run that needs 1,000 hours of work, and let failures happen at random moments.
 
 ```py run
 import math
@@ -119,11 +119,11 @@ Q. What do the lines with `#SBATCH` in a Slurm script do?
 + They say how many computers, cards and how much time you need | Yes. Slurm reads them before the job starts.
 - They are comments for other people | They look like comments, but Slurm reads them.
 - They start the training | This is done by the commands below them.
-Q. Why does a training with 16,000 cards fail several times a day?
+Q. Why does a training run with 16,000 cards fail several times a day?
 + Each part fails very rarely, but there are so many parts, and one failure stops everything | Yes. It is only a question of numbers.
 - Cards in clusters have a lower quality | They are the best cards that you can buy.
 - The programs contain more mistakes | They may, but most of the failures come from the hardware.
-Q. What belongs into a checkpoint besides the weights?
+Q. What belongs in a checkpoint besides the weights?
 + The state of the optimiser, the number of the step and the place in the data | Yes. Without them, the training doesn't go on as before.
 - All the training data | It is already on the disk. Only the place in it is needed.
 - Nothing | The averages of Adam would start from zero, and the loss would jump.

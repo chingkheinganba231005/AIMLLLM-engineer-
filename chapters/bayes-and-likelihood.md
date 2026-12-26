@@ -10,7 +10,7 @@ Most people say "almost certainly". Many doctors have said the same when they we
 The easiest way to understand the puzzle is to stop thinking in percentages and to imagine a crowd. Take a thousand people. Ten of them are ill, and nine of those get a positive test. The other 990 are healthy, and 9 percent of them, which is about 89 people, get a false alarm. So there are 98 people with a positive test, and only 9 of them are really ill. That is 9 out of 98, or about 9 percent.
 
 ::: fig crowd
-A thousand people. Red means ill, and a dark ring means a positive test. Change the three numbers and watch the answer.
+A thousand people. Red means ill, and a ring means a positive test. Change the three numbers and watch the answer.
 :::
 
 The healthy people are so many that even a small share of them is a larger group than all the ill people together. Now raise the first slider in the figure and make the disease common. The same test suddenly becomes very convincing. A test result has no meaning by itself. It changes what you believed before.
@@ -112,7 +112,7 @@ Q. What is the prior in Bayes' rule?
 Q. You see 3 heads in 12 tosses. What does maximum likelihood say about the coin?
 + The chance of heads is 0.25 | Yes. For a coin it is always the share of heads that was seen.
 - The chance of heads is 0.5 | This is what your experience with coins tells you, and maximum likelihood doesn't use any experience.
-- One can't say anything after so few tosses | It does give an answer. You would be right not to trust it too much, though.
+- You can't say anything after so few tosses | It does give an answer. You would be right not to trust it too much, though.
 Q. What do you assume when you fit a line with squared errors?
 + That the noise around the line has the shape of a bell curve | Yes. The square in the exponent of the bell curve is where the squared error comes from.
 - That there is no noise at all | Then all the points would lie on the line, and any method would find it.

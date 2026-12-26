@@ -1,7 +1,7 @@
 ---
 needs: how-gpus-work, networks
 ---
-One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take a few hundred years. So large models are trained on hundreds or thousands of cards that work together on one single task. This last part of the book is about how they do it.
+One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take about three thousand years. So large models are trained on hundreds or thousands of cards that work together on one single task. This last part of the book is about how they do it.
 
 The difficulty isn't the calculation. Each card is fast enough. The difficulty is that they have to talk to each other all the time, and talking is slow. So before we divide any work, we look at how the cards talk.
 
@@ -40,7 +40,7 @@ Four cards before and after a collective operation. Each colour belongs to the c
 
 ==Broadcast== sends the numbers of one card to all the others, for example the starting weights. ==All-gather== collects the pieces of all the cards, and in the end everybody has the complete set. ==All-reduce== adds up the numbers of all the cards, and everybody gets the sum. This is the most important one, because it is used for the gradients. ==Reduce-scatter== also adds up, but each card gets only a part of the sum. If you do a reduce-scatter and then an all-gather, you have an all-reduce, and in fact this is how it is usually built. With ==all-to-all==, every card sends something different to every other card, which is needed for mixtures of experts.
 
-Every card has to take part. If one of them forgets to call the function, or calls another one, the others wait for ever. When a large training hangs without any message, this is one of the first things to suspect.
+Every card has to take part. If one of them forgets to call the function, or calls another one, the others wait for ever. When a large training run hangs without any message, this is one of the first things to suspect.
 
 ## Going round in a ring
 
