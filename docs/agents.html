@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agents, memory and MCP | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="agents">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">73</span> Agents, memory and MCP</h1>
+<p class="needs">Read first: <a href="prompting.html">Prompts, structured output and tool calls</a>, <a href="rag.html">Giving a model your documents</a></p>
+<p>In <a href="prompting.html">chapter 71</a> you saw how a model can ask for a tool, get the result, and then answer. If you let this go on for more than one round, you have an <dfn id="term-agent">agent</dfn>. You give it a goal, and it decides by itself what to do next, looks at the result, and decides again, until the goal is reached or it gives up.</p>
+<p>That is really all. The word sounds like science fiction, but an agent is a language model in a loop. What makes it hard is everything around the loop, such as the choice of the tools, the memory, the limits, and the question of what happens when something goes wrong.</p>
+
+<figure data-fig="run"><div class="stage"></div><figcaption>An agent at work. The goal is to find out why a small program gives a wrong result and to repair it.</figcaption></figure>
+<h2 id="the-loop">The loop</h2>
+<p>Here is a complete agent. It can read and change files and run a test. To keep the example small enough for this page, a few lines of ordinary code play the part of the model. A real model would read the whole history and write the next step itself, but the loop around it would be the same.</p>
+
+<div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off">files = {<span class="s">"price.py"</span>: <span class="s">"def total(price, count):\n    return price + count"</span>}
+
+<span class="k">def</span> <span class="f">read</span>(name):
+    <span class="k">return</span> files[name]
+
+<span class="k">def</span> <span class="f">replace</span>(name, old, new):
+    <span class="k">if</span> old <span class="k">not</span> <span class="k">in</span> files[name]:
+        <span class="k">return</span> <span class="s">"error: the text was not found"</span>
+    files[name] = files[name].<span class="f">replace</span>(old, new)
+    <span class="k">return</span> <span class="s">"changed"</span>
+
+<span class="k">def</span> <span class="f">test</span>():
+    space = {}
+    <span class="f">exec</span>(files[<span class="s">"price.py"</span>], space)
+    got = space[<span class="s">"total"</span>](<span class="d">5</span>, <span class="d">3</span>)
+    <span class="k">return</span> <span class="s">"passed"</span> <span class="k">if</span> got == <span class="d">15</span> <span class="k">else</span> <span class="s">f"failed: total(5, 3) gave {got}, not 15"</span>
+
+tools = {<span class="s">"read"</span>: read, <span class="s">"replace"</span>: replace, <span class="s">"test"</span>: test}
+
+<span class="k">def</span> <span class="f">model</span>(history):                         <span class="c"># stands in for a language model</span>
+    last = history[-<span class="d">1</span>][<span class="d">1</span>]
+    <span class="k">if</span> <span class="f">len</span>(history) == <span class="d">1</span>:
+        <span class="k">return</span> <span class="s">"test"</span>, {}
+    <span class="k">if</span> last.<span class="f">startswith</span>(<span class="s">"failed"</span>):
+        <span class="k">return</span> <span class="s">"read"</span>, {<span class="s">"name"</span>: <span class="s">"price.py"</span>}
+    <span class="k">if</span> <span class="s">"price + count"</span> <span class="k">in</span> last:
+        <span class="k">return</span> <span class="s">"replace"</span>, {<span class="s">"name"</span>: <span class="s">"price.py"</span>, <span class="s">"old"</span>: <span class="s">"price + count"</span>,
+                           <span class="s">"new"</span>: <span class="s">"price * count"</span>}
+    <span class="k">if</span> last == <span class="s">"changed"</span>:
+        <span class="k">return</span> <span class="s">"test"</span>, {}
+    <span class="k">return</span> <span class="s">"finish"</span>, {}
+
+history = [(<span class="s">"goal"</span>, <span class="s">"Make the test pass."</span>)]
+<span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(<span class="d">10</span>):                      <span class="c"># never more than ten steps</span>
+    tool, inputs = <span class="f">model</span>(history)
+    <span class="k">if</span> tool == <span class="s">"finish"</span>:
+        <span class="f">print</span>(<span class="s">"finished"</span>)
+        <span class="k">break</span>
+    result = tools[tool](**inputs)
+    <span class="f">print</span>(<span class="s">f"{step + 1}. {tool}({', '.join(inputs.values())})"</span>)
+    <span class="f">print</span>(<span class="s">"   -&gt;"</span>, result.<span class="f">replace</span>(<span class="s">"\n"</span>, <span class="s">" "</span>))
+    history.<span class="f">append</span>((tool, result))</code></pre><div class="bar"></div><pre class="out" aria-live="polite">1. test()
+   -&gt; failed: total(5, 3) gave 8, not 15
+2. read(price.py)
+   -&gt; def total(price, count):     return price + count
+3. replace(price.py, price + count, price * count)
+   -&gt; changed
+4. test()
+   -&gt; passed
+finished</pre></div>
+<p>Look at two details. The loop has an upper limit, so that a confused agent can't run for ever and spend all your money. And when a tool fails, it doesn't stop the program, but returns a message. The agent can read the message and try something else. Good error messages are as useful for a model as they are for you.</p>
+<h2 id="small-mistakes-add-up">Small mistakes add up</h2>
+<p>Suppose that each step of an agent is right with a probability of 95%. This sounds good. But if a task needs 20 steps, and each of them has to be right, the chance of success is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.95</mn><mn>20</mn></msup></mrow><annotation encoding="application/x-tex">0.95^{20}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">0.9</span><span class="mord"><span class="mord">5</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">20</span></span></span></span></span></span></span></span></span></span></span></span>, which is only 36%.</p>
+
+<figure data-fig="chain"><div class="stage"></div><figcaption>The chance that a task succeeds when every single step has to work.</figcaption></figure>
+<p>There are two ways out. The first one is to make the steps better and fewer, for example with tools that do more at once. The second one is to give the agent a chance to notice its mistakes. A test that can be run after each change is worth more than a cleverer model. This is one of the reasons why agents are so successful in programming, where tests exist, and less successful in tasks where nobody can check the result.</p>
+<h2 id="when-a-fixed-plan-is-better">When a fixed plan is better</h2>
+<p>If you know the steps in advance, you don't need an agent. Suppose that every incoming letter has to be read, sorted, and answered with one of five templates. Then write a normal program that calls the model three times. It is cheaper, it is faster, and it does the same thing every time. Use an agent only when the way to the goal depends on what is found on the way.</p>
+<p>Many good systems are a mixture. The large plan is fixed, and only inside one of its steps an agent may move freely. Libraries such as LangGraph help to build this. You describe the program as a graph, in which each node is a function that changes a common state, and the edges say what comes next.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> typing <span class="k">import</span> TypedDict
+<span class="k">from</span> langgraph.graph <span class="k">import</span> StateGraph, START, END
+
+<span class="k">class</span> <span class="f">State</span>(TypedDict):
+    question: str
+    notes: list[str]
+    answer: str
+
+<span class="k">def</span> <span class="f">search</span>(state):
+    <span class="k">return</span> {<span class="s">"notes"</span>: state[<span class="s">"notes"</span>] + [<span class="f">look_up</span>(state[<span class="s">"question"</span>])]}
+
+<span class="k">def</span> <span class="f">write</span>(state):
+    <span class="k">return</span> {<span class="s">"answer"</span>: <span class="f">ask_model</span>(state[<span class="s">"question"</span>], state[<span class="s">"notes"</span>])}
+
+<span class="k">def</span> <span class="f">enough</span>(state):                      <span class="c"># decides which node comes next</span>
+    <span class="k">return</span> <span class="s">"write"</span> <span class="k">if</span> <span class="f">len</span>(state[<span class="s">"notes"</span>]) &gt;= <span class="d">3</span> <span class="k">else</span> <span class="s">"search"</span>
+
+graph = <span class="f">StateGraph</span>(State)
+graph.<span class="f">add_node</span>(<span class="s">"search"</span>, search)
+graph.<span class="f">add_node</span>(<span class="s">"write"</span>, write)
+graph.<span class="f">add_edge</span>(START, <span class="s">"search"</span>)
+graph.<span class="f">add_conditional_edges</span>(<span class="s">"search"</span>, enough)
+graph.<span class="f">add_edge</span>(<span class="s">"write"</span>, END)
+app = graph.<span class="f">compile</span>()
+result = app.<span class="f">invoke</span>({<span class="s">"question"</span>: <span class="s">"..."</span>, <span class="s">"notes"</span>: [], <span class="s">"answer"</span>: <span class="s">""</span>})</code></pre></div>
+<p>The advantage of the graph is that the state can be saved after each node. If the program crashes, it can go on from there. It can also stop at a certain point and wait until a person has agreed.</p>
+<h2 id="memory">Memory</h2>
+<p>A model remembers only what stands in its prompt. After 50 steps with long results, the history is very long. Then every step is slow and expensive, and the model loses sight of the goal among all the details.</p>
+<p>There are a few simple ways to help. Tools should return short results, for example the first 50 lines of a file and a note that there is more. From time to time, the old part of the history can be replaced by a summary. And the agent can keep a notebook, which is just a file where it writes down what it has found out and what is still to be done. It reads this file again when it needs it.</p>
+<p>For things that should be remembered for weeks, such as the wishes of a user, you store short notes in a database and search them at the beginning of each conversation, as in <a href="rag.html">chapter 72</a>. Decide carefully what is stored. People should be able to see it and to delete it.</p>
+<p>A large task can also be divided among several agents. One of them makes the plan and gives small tasks to others. Each of these works with its own fresh history and returns only a short report. This helps when the parts are independent, for example when ten documents have to be read. If the parts depend on each other, the agents get in each other's way, and a single one does better.</p>
+<h2 id="a-common-plug-for-tools">A common plug for tools</h2>
+<p>Every company used to write its own code to connect its assistant with its calendar, its database or its files. With ten assistants and a hundred tools, somebody would have to write a thousand connections. In November 2024, Anthropic published a common standard for this, the <dfn id="term-model-context-protocol">Model Context Protocol</dfn>, or MCP. It works like the USB plug. A tool that has this plug can be used by every program that has the socket, so a hundred and ten pieces are enough.</p>
+<p>The program that offers the tools is called an MCP server. With the Python library it looks like this.</p>
+
+<div class="code"><pre tabindex="0"><code><span class="k">from</span> mcp.server <span class="k">import</span> MCPServer
+
+server = <span class="f">MCPServer</span>(<span class="s">"library"</span>)
+books = {<span class="s">"Meghaduta"</span>: <span class="d">2</span>, <span class="s">"Gitanjali"</span>: <span class="d">0</span>}
+
+<span class="d">@server.tool</span>()
+<span class="k">def</span> <span class="f">copies</span>(title: str) -&gt; int:
+    <span class="s">"""How many copies of a book are in the library right now."""</span>
+    <span class="k">return</span> books.<span class="f">get</span>(title, <span class="d">0</span>)
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    server.<span class="f">run</span>()</code></pre></div>
+<p>The library reads the name of the function, the types of its inputs and the text in the three quotation marks, and makes the description for the model out of them. So this text is not a comment for yourself. It is the instruction from which the model learns when to use the tool.</p>
+<p>Besides tools, a server can also offer documents to read and ready-made prompts. Be careful with servers that come from strangers. They run on your computer, and their descriptions go straight into the prompt of your model.</p>
+<h2 id="limits">Limits</h2>
+<p>An agent acts, and so its mistakes have consequences. Before you let it loose, set some limits.</p>
+<ul>
+<li>A highest number of steps, and a highest amount of money.</li>
+<li>Only the tools that it needs for this task, and only with the rights that it needs. If it only has to read, give it no right to write.</li>
+<li>A closed room to work in, such as a container without access to anything important. You will learn about containers in <a href="docker.html">chapter 78</a>.</li>
+<li>A person who has to agree before anything that can't be undone, such as sending an email, paying, or deleting.</li>
+<li>A complete record of every step, so that you can find out later what happened.</li>
+</ul>
+<p>What can happen when these limits are missing is the subject of <a href="llm-safety.html">chapter 75</a>.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>Our agent in the first program gives up if the text that it wants to replace isn't there. Add a tool that lists the names of all files, and think about its description. What should the model learn from it?</p>
+<details><summary>Show one answer</summary><div class="cell" data-kind="py"><pre class="src" tabindex="0"><code contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"><span class="k">def</span> <span class="f">list_files</span>():
+    <span class="s">"""List the names of all files in the project. Use this first if you</span>
+<span class="s">    don't know which file to read."""</span>
+    <span class="k">return</span> <span class="s">", "</span>.<span class="f">join</span>(files)
+
+tools[<span class="s">"list_files"</span>] = list_files
+<span class="f">print</span>(<span class="f">list_files</span>())</code></pre><div class="bar"></div><pre class="out" aria-live="polite">price.py</pre></div>
+<p>A good description says what the tool does, what it returns, and when to use it. It also helps to say when not to use it. If two tools do almost the same thing, the model will often choose the wrong one, so it is better to have a few clearly different tools than many similar ones.</p>
+</details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is an agent?</p><ul><li><button type="button" class="opt" data-ok="0">A person who checks the answers of a model</button><p class="why" hidden>Such a person is useful, but this isn't what the word means.</p></li><li><button type="button" class="opt" data-ok="0">A special kind of neural network</button><p class="why" hidden>It is an ordinary language model. Only the program around it is different.</p></li><li><button type="button" class="opt" data-ok="1">A language model that chooses its next step in a loop, until the goal is reached</button><p class="why" hidden>Yes. The model decides, and an ordinary program runs the tools.</p></li></ul></div><div class="q"><p>2. Each step works with 90%, and a task needs 10 steps that all have to work. How often does it succeed?</p><ul><li><button type="button" class="opt" data-ok="0">Never</button><p class="why" hidden>It is more than you might fear, but less than you would like.</p></li><li><button type="button" class="opt" data-ok="0">In 90% of the cases</button><p class="why" hidden>This is true only for a single step.</p></li><li><button type="button" class="opt" data-ok="1">In about 35% of the cases</button><p class="why" hidden>Yes, <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.9</mn><mn>10</mn></msup><mo>=</mo><mn>0.35</mn></mrow><annotation encoding="application/x-tex">0.9^{10} = 0.35</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">9</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">10</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.35</span></span></span></span>.</p></li></ul></div><div class="q"><p>3. Every invoice has to go through the same four steps. What do you build?</p><ul><li><button type="button" class="opt" data-ok="0">An agent with four tools</button><p class="why" hidden>It would have to find out the way again for every invoice.</p></li><li><button type="button" class="opt" data-ok="0">Four agents that talk to each other</button><p class="why" hidden>This is the most expensive way to do something simple.</p></li><li><button type="button" class="opt" data-ok="1">A normal program that calls the model where it is needed</button><p class="why" hidden>Yes. When the way is known, a fixed plan is cheaper and more reliable.</p></li></ul></div><div class="q"><p>4. What does the MCP standard bring?</p><ul><li><button type="button" class="opt" data-ok="0">It makes models more intelligent</button><p class="why" hidden>The model stays the same. It only gets easier access to tools.</p></li><li><button type="button" class="opt" data-ok="0">It makes every tool safe</button><p class="why" hidden>Tools from strangers are still dangerous.</p></li><li><button type="button" class="opt" data-ok="1">A tool that is written once can be used by many different programs</button><p class="why" hidden>Yes. It works like a common plug.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="evals.html"><span>Next chapter</span><b>Testing language model applications</b></a><a class="prev" href="rag.html">Previous: Giving a model your documents</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/agents.js" defer></script><script src="js/book.js" defer></script>
+</body></html>

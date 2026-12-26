@@ -1,0 +1,1 @@
+{"hash":"07b8c84d292f","results":[{"ok":true,"out":"1. test()\n   -> failed: total(5, 3) gave 8, not 15\n2. read(price.py)\n   -> def total(price, count):     return price + count\n3. replace(price.py, price + count, price * count)\n   -> changed\n4. test()\n   -> passed\nfinished"},{"ok":true,"out":"price.py"}]}
