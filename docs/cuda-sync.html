@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Making threads and streams wait for each other | AI and machine learning engineering, starting from zero</title><meta name="description" content="A free interactive textbook that starts with what a computer does and ends with training and serving large language models on many GPUs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%200v32M16%200v32M24%200v32M0%208h32M0%2016h32M0%2024h32%22%20stroke%3D%22%23cfdbe7%22%2F%3E%3Cpath%20d%3D%22M4%2026%2028%207%22%20stroke%3D%22%23ad6000%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%231c5dc0%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2220%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2218%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/katex.css"><link rel="stylesheet" href="css/book.css">
+</head><body class="" data-slug="cuda-sync">
+<header class="top"><a href="index.html">Contents</a></header>
+<main>
+<h1><span class="n">89</span> Making threads and streams wait for each other</h1>
+<p class="needs">Read first: <a href="cuda-memory.html">Memory on the GPU</a></p>
+<p>When a thousand threads work at the same time, they sometimes get in each other's way. Two of them want to change the same number, or one of them needs a result that another one hasn't finished yet. In this chapter you will learn the tools that keep order, and how to use them without losing all the speed. At the end we let the card do two things at once, namely calculate and fetch new data.</p>
+<h2 id="two-threads-and-one-number">Two threads and one number</h2>
+<p>You know the problem from <a href="inside-the-machine.html">chapter 18</a>, where two threads counted together and got a wrong result. On a GPU it is the same, only much worse, because there are so many of them.</p>
+<p>Suppose that we want to count how often each letter appears in a text. Each thread looks at one letter and adds 1 to the right counter. The line <code>count[c]++</code> looks like a single step, but it is three. The thread reads the number, adds one, and writes it back.</p>
+
+<figure data-fig="lost"><div class="stage"></div><figcaption>Two threads add 1 to the same counter. Press Next and see how one of the additions gets lost.</figcaption></figure>
+<p>This is called a <dfn id="term-race-condition">race condition</dfn>. The result depends on who is faster, and it is different each time. The remedy is an <dfn id="term-atomic-operation">atomic operation</dfn>. With <code>atomicAdd</code> the three steps are done in one piece, and no other thread can come in between.</p>
+
+<p class="label">These programs need a graphics card from NVIDIA. <a href="https://colab.research.google.com/github/chingkheinganba231005/AIMLLLM-engineer-/blob/main/notebooks/cuda-sync.ipynb">Open this chapter's code in Google Colab</a>, choose a GPU in the menu under "Change runtime type", and run it there.</p><div class="cell static"><p class="label">letters.cu</p><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;cstring&gt;</span>
+
+<span class="k">__global__</span> <span class="k">void</span> <span class="f">letters</span>(<span class="k">const</span> <span class="k">char</span>* text, <span class="k">int</span>* count, <span class="k">int</span> n) {
+    <span class="k">int</span> i = blockIdx.x * blockDim.x + threadIdx.x;
+    <span class="k">if</span> (i &lt; n &amp;&amp; text[i] &gt;= <span class="s">'a'</span> &amp;&amp; text[i] &lt;= <span class="s">'z'</span>)
+        <span class="f">atomicAdd</span>(&amp;count[text[i] - <span class="s">'a'</span>], <span class="d">1</span>);
+}
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">const</span> <span class="k">char</span>* text = <span class="s">"the threads count the letters of this text together"</span>;
+    <span class="k">int</span> n = <span class="f">strlen</span>(text), count[<span class="d">26</span>];
+    <span class="k">char</span>* dt; <span class="k">int</span>* dc;
+    <span class="f">cudaMalloc</span>(&amp;dt, n);
+    <span class="f">cudaMalloc</span>(&amp;dc, <span class="k">sizeof</span>(count));
+    <span class="f">cudaMemcpy</span>(dt, text, n, cudaMemcpyHostToDevice);
+    <span class="f">cudaMemset</span>(dc, <span class="d">0</span>, <span class="k">sizeof</span>(count));
+    letters&lt;&lt;&lt;(n + <span class="d">31</span>) / <span class="d">32</span>, <span class="d">32</span>&gt;&gt;&gt;(dt, dc, n);
+    <span class="f">cudaMemcpy</span>(count, dc, <span class="k">sizeof</span>(count), cudaMemcpyDeviceToHost);
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; <span class="d">26</span>; i++)
+        <span class="k">if</span> (count[i] &gt; <span class="d">3</span>) <span class="f">printf</span>(<span class="s">"%c: %d  "</span>, <span class="s">'a'</span> + i, count[i]);
+    <span class="f">printf</span>(<span class="s">"\n"</span>);
+    <span class="f">cudaFree</span>(dt); <span class="f">cudaFree</span>(dc);
+}</code></pre></div>
+<pre class="out">e: 8  h: 5  t: 11  </pre>
+<p>Atomic operations are correct, but they have a price. If all the threads want the same counter, they stand in a line, and your thousand workers become one. So use them only where you must, and let each block do as much as possible alone.</p>
+<h2 id="adding-up-a-million-numbers">Adding up a million numbers</h2>
+<p>This leads to a problem that comes up everywhere. How do you add up a long list? If every thread uses <code>atomicAdd</code> on one common sum, it is hopelessly slow.</p>
+<p>Think of how you would do it with a school. Each class adds up its own numbers on its blackboard, and in the end only the results of the classes have to be added. Inside a class, it can be done in a clever way too. Two children add their numbers, then two such pairs come together, and so on. With 256 children you need only eight rounds.</p>
+
+<figure data-fig="tree"><div class="stage"></div><figcaption>Sixteen numbers are added in four rounds.</figcaption></figure>
+<p>This is called a <dfn id="term-reduction">reduction</dfn>. Here is the program for it. Each block takes a part of the list, reduces it in its shared memory, and only one thread of each block touches the common sum.</p>
+
+<div class="cell static"><p class="label">sum.cu</p><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+<span class="d">#define T 256</span>
+
+<span class="k">__global__</span> <span class="k">void</span> <span class="f">sum</span>(<span class="k">const</span> <span class="k">float</span>* x, <span class="k">float</span>* total, <span class="k">int</span> n) {
+    <span class="k">__shared__</span> <span class="k">float</span> s[T];
+    <span class="k">int</span> t = threadIdx.x;
+    <span class="k">float</span> mine = <span class="d">0.0f</span>;                        <span class="c">// first, everybody alone</span>
+    <span class="k">for</span> (<span class="k">int</span> i = blockIdx.x * T + t; i &lt; n; i += gridDim.x * T)
+        mine += x[i];
+    s[t] = mine;
+    <span class="f">__syncthreads</span>();
+    <span class="k">for</span> (<span class="k">int</span> half = T / <span class="d">2</span>; half &gt; <span class="d">0</span>; half /= <span class="d">2</span>) {
+        <span class="k">if</span> (t &lt; half) s[t] += s[t + half];    <span class="c">// then in pairs</span>
+        <span class="f">__syncthreads</span>();
+    }
+    <span class="k">if</span> (t == <span class="d">0</span>) <span class="f">atomicAdd</span>(total, s[<span class="d">0</span>]);       <span class="c">// then one for each block</span>
+}
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> n = <span class="d">1000000</span>;
+    std::vector&lt;<span class="k">float</span>&gt; <span class="f">x</span>(n);
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n; i++) x[i] = i % <span class="d">4</span>;
+    <span class="k">float</span> *dx, *dt, total;
+    <span class="f">cudaMalloc</span>(&amp;dx, n * <span class="k">sizeof</span>(<span class="k">float</span>));
+    <span class="f">cudaMalloc</span>(&amp;dt, <span class="k">sizeof</span>(<span class="k">float</span>));
+    <span class="f">cudaMemcpy</span>(dx, x.<span class="f">data</span>(), n * <span class="k">sizeof</span>(<span class="k">float</span>), cudaMemcpyHostToDevice);
+    <span class="f">cudaMemset</span>(dt, <span class="d">0</span>, <span class="k">sizeof</span>(<span class="k">float</span>));
+    sum&lt;&lt;&lt;<span class="d">16</span>, T&gt;&gt;&gt;(dx, dt, n);
+    <span class="f">cudaMemcpy</span>(&amp;total, dt, <span class="k">sizeof</span>(<span class="k">float</span>), cudaMemcpyDeviceToHost);
+    <span class="f">printf</span>(<span class="s">"%.0f\n"</span>, total);
+    <span class="f">cudaFree</span>(dx); <span class="f">cudaFree</span>(dt);
+}</code></pre></div>
+<pre class="out">1500000</pre>
+<p>Look at the three stages. In the first one, each thread adds up a part of the list for itself, without any contact to the others. In the second one, the threads of a block work in pairs. The function <code>__syncthreads()</code> after each round makes sure that everybody has finished before the next round begins. In the last stage there are only 16 atomic additions left for the whole program.</p>
+<p>There is one rule for <code>__syncthreads()</code> that you must never break. Every thread of the block has to reach it. If you put it inside an <code>if</code> that only some of the threads enter, the others never arrive at the meeting, and the program can hang for ever.</p>
+<h2 id="working-on-several-things-at-once">Working on several things at once</h2>
+<p>So far, the processor gives an order, and the card carries it out. But the card can calculate and move data at the same moment, because these are different parts of the chip. To use this, you need <dfn id="term-streams">streams</dfn>. A stream is a list of orders that are carried out one after another. Orders in different streams may run at the same time.</p>
+<p>Imagine a training with data that comes in portions. Without streams, the card waits during each transport. With two streams, it fetches the next portion while it still calculates with the current one.</p>
+
+<figure data-fig="streams"><div class="stage"></div><figcaption>Six portions of data are sent to the card and then used. Compare one stream with two.</figcaption></figure>
+<div class="code"><pre tabindex="0"><code>cudaStream_t s[<span class="d">2</span>];
+<span class="f">cudaStreamCreate</span>(&amp;s[<span class="d">0</span>]);
+<span class="f">cudaStreamCreate</span>(&amp;s[<span class="d">1</span>]);
+<span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; portions; i++) {
+    cudaStream_t now = s[i % <span class="d">2</span>];
+    <span class="f">cudaMemcpyAsync</span>(d[i % <span class="d">2</span>], h[i], bytes, cudaMemcpyHostToDevice, now);
+    work&lt;&lt;&lt;blocks, <span class="d">256</span>, <span class="d">0</span>, now&gt;&gt;&gt;(d[i % <span class="d">2</span>], n);
+}
+<span class="f">cudaStreamSynchronize</span>(s[<span class="d">0</span>]);
+<span class="f">cudaStreamSynchronize</span>(s[<span class="d">1</span>]);</code></pre></div>
+<p>The function <code>cudaMemcpyAsync</code> gives the order for the transport and doesn't wait. For this, the data on the host must be in pinned memory. The kernel gets the stream as the fourth value in the pointy brackets. If one stream has to wait for a certain moment in another one, you use an <dfn id="term-event">event</dfn>, which is a kind of flag that is put into the list of orders.</p>
+<p>In PyTorch you find the same idea in the option <code>non_blocking=True</code> for <code>.to(device)</code>. The DataLoader prepares the next batch in pinned memory, and the card fetches it while it is still calculating.</p>
+<h2 id="measuring-time-correctly">Measuring time correctly</h2>
+<p>Now you also understand why so many people measure wrong times. If you look at the clock before and after starting a kernel, you only measure how long it takes to give the order. Either you wait with <code>cudaDeviceSynchronize()</code> before you look at the clock again, or you use events, which are recorded by the card itself.</p>
+
+<div class="code"><pre tabindex="0"><code>cudaEvent_t start, stop;
+<span class="k">float</span> ms;
+<span class="f">cudaEventCreate</span>(&amp;start);
+<span class="f">cudaEventCreate</span>(&amp;stop);
+<span class="f">cudaEventRecord</span>(start);
+work&lt;&lt;&lt;blocks, <span class="d">256</span>&gt;&gt;&gt;(d, n);
+<span class="f">cudaEventRecord</span>(stop);
+<span class="f">cudaEventSynchronize</span>(stop);
+<span class="f">cudaEventElapsedTime</span>(&amp;ms, start, stop);</code></pre></div>
+<p>Run the kernel once before you measure. The first start is always slower, because the program has to be loaded onto the card.</p>
+
+<section class="try"><h3>Try it yourself</h3><p>In the program that counts the letters, a text of ten million letters would lead to a lot of quarrel, since a few letters are very frequent. How could you use the idea of the reduction here?</p>
+<details><summary>Show one answer</summary><p>Give each block its own 26 counters in the shared memory. The threads count there with <code>atomicAdd</code>, which is much faster in the shared memory than in the global one. When all the threads of the block have finished, they meet with <code>__syncthreads()</code>, and then 26 of them add the numbers of the block to the global counters. For each block there are only 26 atomic operations in the slow memory, and it doesn't matter how long its part of the text was.</p>
+
+<div class="cell static"><p class="label">letters2.cu</p><pre class="src" tabindex="0"><code><span class="d">#include &lt;cstdio&gt;</span>
+<span class="d">#include &lt;vector&gt;</span>
+
+<span class="k">__global__</span> <span class="k">void</span> <span class="f">letters</span>(<span class="k">const</span> <span class="k">char</span>* text, <span class="k">int</span>* count, <span class="k">int</span> n) {
+    <span class="k">__shared__</span> <span class="k">int</span> c[<span class="d">26</span>];
+    <span class="k">int</span> t = threadIdx.x;
+    <span class="k">if</span> (t &lt; <span class="d">26</span>) c[t] = <span class="d">0</span>;
+    <span class="f">__syncthreads</span>();
+    <span class="k">for</span> (<span class="k">int</span> i = blockIdx.x * blockDim.x + t; i &lt; n; i += gridDim.x * blockDim.x)
+        <span class="k">if</span> (text[i] &gt;= <span class="s">'a'</span> &amp;&amp; text[i] &lt;= <span class="s">'z'</span>) <span class="f">atomicAdd</span>(&amp;c[text[i] - <span class="s">'a'</span>], <span class="d">1</span>);
+    <span class="f">__syncthreads</span>();
+    <span class="k">if</span> (t &lt; <span class="d">26</span>) <span class="f">atomicAdd</span>(&amp;count[t], c[t]);
+}
+
+<span class="k">int</span> <span class="f">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> n = <span class="d">100000</span>;
+    std::vector&lt;<span class="k">char</span>&gt; <span class="f">text</span>(n);
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="d">0</span>; i &lt; n; i++) text[i] = <span class="s">"abacad e"</span>[i % <span class="d">8</span>];
+    <span class="k">char</span>* dt; <span class="k">int</span> *dc, count[<span class="d">26</span>];
+    <span class="f">cudaMalloc</span>(&amp;dt, n);
+    <span class="f">cudaMalloc</span>(&amp;dc, <span class="k">sizeof</span>(count));
+    <span class="f">cudaMemcpy</span>(dt, text.<span class="f">data</span>(), n, cudaMemcpyHostToDevice);
+    <span class="f">cudaMemset</span>(dc, <span class="d">0</span>, <span class="k">sizeof</span>(count));
+    letters&lt;&lt;&lt;<span class="d">8</span>, <span class="d">128</span>&gt;&gt;&gt;(dt, dc, n);
+    <span class="f">cudaMemcpy</span>(count, dc, <span class="k">sizeof</span>(count), cudaMemcpyDeviceToHost);
+    <span class="f">printf</span>(<span class="s">"a: %d  b: %d  e: %d\n"</span>, count[<span class="d">0</span>], count[<span class="d">1</span>], count[<span class="d">4</span>]);
+    <span class="f">cudaFree</span>(dt); <span class="f">cudaFree</span>(dc);
+}</code></pre></div>
+<pre class="out">a: 37500  b: 12500  e: 12500</pre></details></section>
+<section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What is a race condition?</p><ul><li><button type="button" class="opt" data-ok="1">The result depends on which thread is faster</button><p class="why" hidden>Yes. So it can be right today and wrong tomorrow.</p></li><li><button type="button" class="opt" data-ok="0">A test of which kernel is the fastest</button><p class="why" hidden>This would be a benchmark.</p></li><li><button type="button" class="opt" data-ok="0">A thread that runs in an endless loop</button><p class="why" hidden>This is a different mistake.</p></li></ul></div><div class="q"><p>2. Why shouldn't every thread use <code>atomicAdd</code> on the same number?</p><ul><li><button type="button" class="opt" data-ok="0">Only one block may use atomic operations</button><p class="why" hidden>All of them may.</p></li><li><button type="button" class="opt" data-ok="1">Then they stand in a line and work one after another</button><p class="why" hidden>Yes. It is correct, but all the speed is lost.</p></li><li><button type="button" class="opt" data-ok="0">The result would be wrong</button><p class="why" hidden>The result is right. This is what atomic operations are for.</p></li></ul></div><div class="q"><p>3. You need the sum of 1,024 numbers, and 1,024 threads work in pairs. How many rounds are there?</p><ul><li><button type="button" class="opt" data-ok="0">512</button><p class="why" hidden>This is how many pairs there are in the first round.</p></li><li><button type="button" class="opt" data-ok="1">10</button><p class="why" hidden>Yes, because <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>10</mn></msup><mo>=</mo><mn>1024</mn></mrow><annotation encoding="application/x-tex">2^{10} = 1024</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">10</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1024</span></span></span></span>.</p></li><li><button type="button" class="opt" data-ok="0">1,023</button><p class="why" hidden>This is the number of additions, but many of them happen at the same time.</p></li></ul></div><div class="q"><p>4. What are streams good for?</p><ul><li><button type="button" class="opt" data-ok="0">They make each kernel run faster</button><p class="why" hidden>A single kernel takes as long as before.</p></li><li><button type="button" class="opt" data-ok="0">They protect a number from being changed by two threads</button><p class="why" hidden>For this you need atomic operations.</p></li><li><button type="button" class="opt" data-ok="1">The card can fetch new data while it is still calculating</button><p class="why" hidden>Yes. Orders in different streams can overlap.</p></li></ul></div></section>
+</main>
+<nav class="after"><a class="nextlink" href="gpu-libraries.html"><span>Next chapter</span><b>cuBLAS, cuDNN, NCCL and Triton</b></a><a class="prev" href="cuda-memory.html">Previous: Memory on the GPU</a></nav>
+<script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/cuda-sync.js" defer></script><script src="js/book.js" defer></script>
+</body></html>
