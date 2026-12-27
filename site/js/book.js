@@ -1,11 +1,12 @@
-/* Everything on a chapter page that is not a figure:
-   the quiz, the step-by-step code player, the Run buttons and the reading record. */
+/* Everything on a chapter page that is not a figure: the quiz, the step-by-step code player,
+   the Run buttons, the tasks and question lists, and the record of what has been read or solved. */
 (() => {
   const $ = (s, el = document) => [...el.querySelectorAll(s)];
   const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  // Lists of names that stay in this browser: "read" chapters, "solved" tasks, "ticked" and "known" questions.
   const store = {
-    get() { try { return JSON.parse(localStorage.getItem('read') || '[]'); } catch { return []; } },
-    add(slug) { try { localStorage.setItem('read', JSON.stringify([...new Set([...store.get(), slug])])); } catch {} },
+    get(list) { try { return JSON.parse(localStorage.getItem(list) || '[]'); } catch { return []; } },
+    set(list, name, yes = true) { try { const s = new Set(store.get(list)); yes ? s.add(name) : s.delete(name); localStorage.setItem(list, JSON.stringify([...s])); } catch {} },
   };
   const slug = document.body.dataset.slug;
 
@@ -15,7 +16,7 @@
     const ok = b.dataset.ok === '1', why = b.nextElementSibling;
     b.classList.add(ok ? 'yes' : 'no'); b.setAttribute('aria-expanded', true);
     if (why) why.hidden = false;
-    if (ok) { q.dataset.done = 1; if (quiz.every(x => x.dataset.done)) store.add(slug); }
+    if (ok) { q.dataset.done = 1; if (quiz.every(x => x.dataset.done)) store.set('read', slug); }
   })));
 
   /* Code player. The steps were recorded when the book was built. */
@@ -50,15 +51,19 @@
   let worker, now, state, wanted = [];
   const cells = $('.cell[data-kind]').map(el => {
     const code = $('code', el)[0], screen = $('.out', el)[0], bar = $('.bar', el)[0], first = code.textContent;
+    const { kind, id } = el.dataset, lang = kind === 'task' ? 'py' : kind, tests = id ? $('script', el)[0].textContent : '';
     const note = make('span'), run = make('button', { className: 'btn', type: 'button', textContent: 'Run' });
     const undo = make('button', { className: 'link', type: 'button', textContent: 'Undo my changes', hidden: true });
     bar.append(run, note, undo);
-    const c = { screen, run, say: t => { note.textContent = t; }, text: '', done: false, kind: el.dataset.kind, fails: el.dataset.err === '1',
+    const c = { screen, run, say: t => { note.textContent = t; }, text: '', done: false, kind, tests, id, fails: el.dataset.err === '1',
       // innerText is empty as long as an answer is folded away
       code: () => (el.closest('details:not([open])') ? code.textContent : code.innerText).replace(/\u00a0/g, ' ').replace(/\n$/, '') };
-    const paint = () => { const t = c.code(); code.innerHTML = highlight(t, c.kind); undo.hidden = t === first.replace(/\n$/, ''); };
+    const paint = () => { const t = c.code(); code.innerHTML = highlight(t, lang); undo.hidden = t === first.replace(/\n$/, ''); };
+    // what a reader has written for a task is still there on the next day
+    const keep = t => { try { t === null ? localStorage.removeItem('code:' + id) : localStorage.setItem('code:' + id, t); } catch {} };
+    if (id) { let old = null; try { old = localStorage.getItem('code:' + id); } catch {} if (old !== null) { code.textContent = old; paint(); } }
     code.addEventListener('blur', paint);
-    code.addEventListener('input', () => { undo.hidden = false; });
+    code.addEventListener('input', () => { undo.hidden = false; if (id) keep(c.code()); });
     code.addEventListener('keydown', e => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (c !== now && !wanted.includes(c)) press(c); }
       else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '    '); }
@@ -69,7 +74,7 @@
         document.execCommand('insertText', false, '\n' + pad);
       }
     });
-    undo.addEventListener('click', () => { code.innerHTML = highlight(first, c.kind); undo.hidden = true; });
+    undo.addEventListener('click', () => { code.innerHTML = highlight(first, lang); undo.hidden = true; if (id) keep(null); });
     run.addEventListener('click', () => press(c));
     return c;
   });
@@ -81,7 +86,7 @@
       const waits = wanted.includes(c);
       c.run.textContent = c === now || waits ? 'Stop' : 'Run';
       if (c === now) c.say(t);
-      else if (waits) c.say(t !== 'Running' ? t : cells.indexOf(now) < i ? 'Running the code above first' : 'Waiting for the code below');
+      else if (waits) c.say(t !== 'Running' ? t : c.id || now?.id ? 'Waiting for the other code to finish' : cells.indexOf(now) < i ? 'Running the code above first' : 'Waiting for the code below');
     });
   };
 
@@ -116,7 +121,7 @@
     const first = !worker;
     if (first) boot();
     show(first ? 'Starting Python. The first time takes a few seconds.' : 'Running');
-    worker.postMessage({ kind: c.kind, code: c.code() });
+    worker.postMessage({ kind: c.kind, code: c.code(), tests: c.tests });
   });
 
   const press = async c => {
@@ -125,17 +130,58 @@
     wanted.push(c);
     if (now) return show();
     while (wanted.length) {
-      const next = cells.slice(0, cells.indexOf(wanted[0])).find(x => !x.done) || wanted[0];
+      // a task stands on its own, and every other cell needs the cells above it
+      const c = wanted[0], next = c.id ? c : cells.slice(0, cells.indexOf(c)).find(x => !x.done && !x.id) || c;
       next.done = await one(next);
-      if (!next.done) wanted.forEach(x => { if (x !== next) x.say('Something above went wrong, so this code did not run.'); });
-      wanted = next.done ? wanted.filter(x => x !== next) : [];
+      if (next.id && next.done) { store.set('solved', next.id); marks(); }
+      if (!next.id && !next.done) { wanted.forEach(x => { if (x !== next && !x.id) x.say('Something above went wrong, so this code did not run.'); }); wanted = wanted.filter(x => x.id); }
+      wanted = wanted.filter(x => x !== next);
       show();
     }
   };
 
+  /* Tasks that have been solved, questions that have been ticked, and how many there are. */
+  const marks = () => {
+    const solved = store.get('solved'), ticked = store.get('ticked');
+    $('.task').forEach(t => { const s = $('summary', t)[0], yes = solved.includes(slug + '/' + t.id); if (yes && !$('.done', s).length) s.append(make('span', { className: 'done', textContent: 'Solved' })); });
+    $('.leet input').forEach(b => { b.checked = ticked.includes(b.dataset.id); });
+    $('.progress').forEach(p => {
+      const count = set => { const all = $(`.leet input[data-set=${set}]`); return [all.filter(b => b.checked).length, all.length]; };
+      if (p.dataset.of === 'leet') { const [a, n] = count('first'), [b, m] = count('later'); p.textContent = `You have ticked ${a} of the first ${n}` + (b ? `, and ${b} of the ${m} for later.` : '.'); }
+      else { const n = $('.task').length; p.textContent = `You have solved ${$('.task').filter(t => solved.includes(slug + '/' + t.id)).length} of ${n}.`; }
+    });
+  };
+  $('.leet input').forEach(b => b.addEventListener('change', () => { store.set('ticked', b.dataset.id, b.checked); marks(); }));
+  marks();
+
+  /* Draws one of the questions on the page at random, and leaves out those that the reader knows. */
+  $('.draw').forEach(el => {
+    const all = $('.qa').map(d => ({ d, name: slug + '/' + $('summary', d)[0].textContent }));
+    const ask = make('p', { className: 'asked' }), answer = make('div', { hidden: true }), bar = make('div', { className: 'bar' }), count = make('span');
+    const button = (t, fn) => make('button', { className: 'btn', type: 'button', textContent: t, onclick: fn });
+    let last;
+    const draw = () => {
+      const known = store.get('known'), left = all.filter(q => !known.includes(q.name)), pool = left.filter(q => q !== last || left.length === 1);
+      count.textContent = `You know ${all.length - left.length} of ${all.length}.`;
+      answer.hidden = true;
+      if (!left.length) { ask.textContent = 'You know the answers to all the questions on this page.'; bar.replaceChildren(button('Begin again', () => { all.forEach(q => store.set('known', q.name, false)); draw(); }), count); return; }
+      const q = last = pool[Math.floor(Math.random() * pool.length)];
+      ask.innerHTML = $('summary', q.d)[0].innerHTML; answer.innerHTML = $('div', q.d)[0].innerHTML;
+      bar.replaceChildren(button('Show the answer', () => {
+        answer.hidden = false;
+        bar.replaceChildren(button('I knew it', () => { store.set('known', q.name); draw(); }), button('Ask me again later', draw), count);
+      }), count);
+    };
+    el.append(ask, answer, bar); draw();
+  });
+
+  /* A link can point to a task or a question that is folded away. */
+  const unfold = () => { let d; try { d = location.hash && document.querySelector(location.hash); } catch {} for (let e = d; e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; if (d) d.scrollIntoView(); };
+  addEventListener('hashchange', unfold); unfold();
+
   /* Contents page: tick what has been read and point at the next chapter. */
   if (document.body.classList.contains('home')) {
-    const read = store.get(), rows = $('.toc li[data-slug]');
+    const read = store.get('read'), rows = $('.toc li[data-slug]');
     rows.forEach(li => { if (read.includes(li.dataset.slug)) li.append(make('span', { className: 'done', textContent: 'Read' })); });
     const left = rows.find(li => !read.includes(li.dataset.slug)), a = $('.start a')[0];
     if (read.length && left) { a.href = left.querySelector('a').href; a.textContent = 'Carry on with chapter ' + left.dataset.n; }

@@ -1,6 +1,6 @@
 """Runs the code cells of one chapter and returns what they print.
 
-Reads a JSON list of {"kind": "py" | "sql" | "trace", "code": ...} from standard
+Reads a JSON list of {"kind": "py" | "sql" | "trace" | "task", "code": ...} from standard
 input and writes a JSON list of results. The build script calls this file."""
 import contextlib
 import io
@@ -99,6 +99,6 @@ for cell in json.load(sys.stdin):
         continue
     screen = io.StringIO()
     with contextlib.redirect_stdout(screen):
-        ok = support.run(cell["kind"], cell["code"])
+        ok = support.run(cell["kind"], cell["code"], cell.get("tests", ""))
     results.append({"ok": ok, "out": screen.getvalue().rstrip("\n")})
 json.dump(results, sys.stdout)

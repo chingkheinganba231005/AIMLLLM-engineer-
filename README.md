@@ -1,10 +1,10 @@
 # AI and machine learning engineering, starting from zero
 
-An interactive textbook that begins with what a computer does when it runs a program and ends with training and serving large language models on many GPUs. It assumes no programming and no maths.
+An interactive textbook that begins with what a computer does when it runs a program and ends with training and serving large language models on many GPUs. The last part prepares you for interviews. The book assumes no programming and no maths.
 
 Read it here: https://chingkheinganba231005.github.io/AIMLLLM-engineer-/
 
-The book has eight parts, and they are meant to be read in order:
+The book has nine parts, and they are meant to be read in order:
 
 1. Programming
 2. Maths
@@ -14,8 +14,9 @@ The book has eight parts, and they are meant to be read in order:
 6. Production and MLOps
 7. GPUs and performance
 8. Large-scale training and serving
+9. Interviews
 
-Python and SQL examples run inside the page. Examples that need PyTorch or a GPU are collected in `notebooks/`, and each chapter links to its own notebook in Google Colab.
+Python and SQL examples run inside the page. Examples that need PyTorch or a GPU are collected in `notebooks/`, and each chapter links to its own notebook in Google Colab. The numbers, titles and levels of the LeetCode questions in part 9 are kept in `build/leetcode.json`.
 
 ## How the book is built
 

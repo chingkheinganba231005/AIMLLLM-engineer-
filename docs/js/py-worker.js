@@ -29,13 +29,13 @@ onmessage = async ({ data }) => {
       quit = 'A library could not be fetched. Check your connection and press Run again.';
       let bad = '';
       const messageCallback = m => { if (m.startsWith('Loading')) postMessage({ say: 'Fetching a library. The first time takes a few seconds.' }); };
-      await py.loadPackagesFromImports(data.code, { messageCallback, errorCallback: m => { bad += m; } });
+      await py.loadPackagesFromImports(data.code + '\n' + data.tests, { messageCallback, errorCallback: m => { bad += m; } });
       if (bad) throw bad;
     }
     quit = 'Python broke down while it ran this code. Press Run to start it again.';
     postMessage({ say: 'Running' });
     times = 0;
-    const ok = py.globals.get('support').run(data.kind, data.code);
+    const ok = py.globals.get('support').run(data.kind, data.code, data.tests);
     send();
     postMessage({ done: true, ok });
   } catch (e) { console.error(e); postMessage({ quit }); }

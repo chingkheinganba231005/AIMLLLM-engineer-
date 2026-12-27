@@ -2,7 +2,8 @@
    Usage: node build/build.mjs            build everything
           node build/build.mjs some-slug  build those chapters and the contents page
    Code cells marked "run", "trace" or "torch" are run with Python and their real
-   output is stored in build/outputs, so rebuilding does not need to run them again. */
+   output is stored in build/outputs, so rebuilding does not need to run them again.
+   The answers to the tasks are checked in the same way. */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,6 +18,7 @@ const read = p => fs.readFileSync(p, 'utf8');
 const write = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const book = JSON.parse(read(at('book.json')));
+const leet = JSON.parse(read(at('build/leetcode.json')));
 const chapters = book.parts.flatMap((p, i) => p.chapters.map(([slug, title]) => ({ slug, title, part: i })));
 chapters.forEach((c, i) => { c.n = i + 1; c.ready = fs.existsSync(at('chapters', c.slug + '.md')); });
 const find = s => chapters.find(c => c.slug === s) || (() => { throw new Error('No chapter called ' + s); })();
@@ -68,7 +70,7 @@ function split(src) {
   for (let i = 0, m; i < lines.length; i++) {
     const l = lines[i];
     if ((m = /^```(\S+)\s*(.*)$/.exec(l))) { flush(); let body; [body, i] = until(i + 1, x => x === '```'); out.push({ type: 'code', lang: m[1], opts: m[2].split(/\s+/), body }); }
-    else if ((m = /^:::\s*(\w+)\s*(.*)$/.exec(l))) { flush(); let body; [body, i] = until(i + 1, x => x === ':::'); out.push({ type: m[1], arg: m[2], body, kids: m[1] === 'try' || m[1] === 'aside' ? body.split(/^---$/m).map(split) : [] }); }
+    else if ((m = /^:::\s*(\w+)\s*(.*)$/.exec(l))) { flush(); let body; [body, i] = until(i + 1, x => x === ':::'); out.push({ type: m[1], arg: m[2], body, kids: ['try', 'aside', 'task'].includes(m[1]) ? body.split(/^---$/m).map(split) : [] }); }
     else if (l.startsWith('$$')) { flush(); let body; if (l.length > 4 && l.endsWith('$$')) body = l.slice(2, -2); else { [body, i] = until(i + 1, x => x.trim() === '$$'); body = l.slice(2) + '\n' + body; } out.push({ type: 'math', body }); }
     else text.push(l);
   }
@@ -95,7 +97,28 @@ function runCells(slug, blocks) {
   cells.forEach((c, i) => { c.result = saved.results[i]; });
 }
 
+/* A task has a beginning for the reader, tests that stay hidden, and an answer. The tests are run on both,
+   because the answer has to pass them and the unfinished beginning must not. */
+function runTasks(slug, blocks) {
+  const tasks = blocks.filter(b => b.type === 'task');
+  if (!tasks.length) return;
+  for (const t of tasks) {
+    [t.id, t.title, t.level] = t.arg.split(/\s+\|\s+/);
+    const part = (kid, name) => { const c = (kid || []).find(b => b.type === 'code' && b.opts.includes(name)); if (!c || !t.level) throw new Error(`The task ${t.id} has no ${name}`); return c.body; };
+    t.start = part(t.kids[0], 'start'); t.tests = part(t.kids[0], 'test'); t.answer = part(t.kids[1], 'answer');
+  }
+  const job = tasks.flatMap(t => [t.start, t.answer].map(code => ({ kind: 'task', code, tests: t.tests })));
+  const hash = createHash('sha1').update(JSON.stringify(job)).digest('hex').slice(0, 12), file = at('build/outputs', slug + '.tasks.json');
+  if (fs.existsSync(file) && JSON.parse(read(file)).hash === hash) return;
+  const r = spawnSync(process.env.PYTHON || 'python3', [at('build/run_cells.py')], { input: JSON.stringify(job), encoding: 'utf8', maxBuffer: 1 << 28, cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'cells-')) });
+  if (r.status !== 0) throw new Error(`Python failed in the tasks of ${slug}\n${r.stderr.slice(-1500)}`);
+  const results = JSON.parse(r.stdout), wrong = tasks.flatMap((t, i) => [results[2 * i].ok && `The unfinished beginning of ${t.id} passes the tests.`, !results[2 * i + 1].ok && `The answer of ${t.id} fails.\n${results[2 * i + 1].out}`]).filter(Boolean);
+  if (wrong.length) throw new Error(wrong.join('\n\n'));
+  write(file, JSON.stringify({ hash, results: tasks.map((t, i) => [t.id, results[2 * i + 1].out]) }));
+}
+
 const codeHTML = (b, extra = '') => `<pre class="src" tabindex="0"><code${extra}>${highlight(b.body, b.lang)}</code></pre>`;
+const editable = ' contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"';
 const kinds = {
   md: b => md.render(b.body),
   math: b => `<div class="math">${tex(b.body, true)}</div>`,
@@ -106,7 +129,7 @@ const kinds = {
       const lines = highlight(b.body, b.lang).split('\n').map(l => `<span class="ln">${l || ' '}</span>`).join('');
       return `<div class="trace">${label}<pre class="src" tabindex="0"><code>${lines}</code></pre><div class="bar"></div><div class="names"></div><pre class="out"></pre><script type="application/json">${JSON.stringify(b.result).replace(/</g, '\\u003c')}</script></div>`;
     }
-    if (b.opts.includes('run')) return `<div class="cell" data-kind="${b.lang}"${b.opts.includes('err') ? ' data-err="1"' : ''}>${label}${codeHTML(b, ' contenteditable="plaintext-only" spellcheck="false" autocapitalize="off"')}<div class="bar"></div><pre class="out" aria-live="polite">${esc(b.result.out)}</pre></div>`;
+    if (b.opts.includes('run')) return `<div class="cell" data-kind="${b.lang}"${b.opts.includes('err') ? ' data-err="1"' : ''}>${label}${codeHTML(b, editable)}<div class="bar"></div><pre class="out" aria-live="polite">${esc(b.result.out)}</pre></div>`;
     if (b.opts.includes('cuda') || b.opts.includes('made')) {
       const first = !page.torch, gpu = b.opts.includes('cuda'); page.torch = true;
       return (first ? `<p class="label">${gpu ? 'These programs need a graphics card from NVIDIA.' : b.lang === 'py' ? 'These programs start several processes at once, which a web page can\'t do.' : 'These programs have to be compiled first.'} <a href="https://colab.research.google.com/github/${book.repo}/blob/main/notebooks/${page.slug}.ipynb">Open this chapter's code in Google Colab</a>${gpu ? ', choose a GPU in the menu under "Change runtime type",' : ''} and run it there.</p>` : '')
@@ -121,6 +144,27 @@ const kinds = {
     return `<div class="code">${label}<pre tabindex="0"><code>${highlight(b.body, b.lang)}</code></pre></div>`;
   },
   fig(b) { page.figs.push(b.arg.trim()); return `<figure data-fig="${b.arg.trim()}"><div class="stage"></div>${b.body.trim() ? `<figcaption>${md.renderInline(b.body.trim().replace(/\n/g, ' '))}</figcaption>` : ''}</figure>`; },
+  task(b) {
+    const text = b.kids[0].filter(x => !(x.opts?.includes('start') || x.opts?.includes('test'))), answer = b.kids[1].map(x => (x.opts?.includes('answer') ? { ...x, opts: [] } : x));
+    return `<details class="task" id="${b.id}"><summary>${md.renderInline(b.title)} <span class="level">${b.level}</span></summary>${render(text)}<div class="cell" data-kind="task" data-id="${page.slug}/${b.id}">${codeHTML({ body: b.start, lang: 'py' }, editable)}<div class="bar"></div><pre class="out" aria-live="polite"></pre><script type="text/plain">${b.tests}</script></div><details><summary>Show one answer</summary>${render(answer)}</details></details>`;
+  },
+  leetcode(b) {
+    const [first, later] = b.body.split(/^---$/m).map((part, i) => part.split('\n').filter(l => l.trim()).map(l => {
+      const [n, words] = l.split(/\s+\|\s+/), q = leet[n];
+      if (!q || !words) throw new Error('Bad LeetCode line: ' + l);
+      page.leet.push(n);
+      return `<li><label><input type="checkbox" data-set="${i ? 'later' : 'first'}" data-id="${n}" aria-label="I have solved it"></label><div><a href="https://leetcode.com/problems/${q[1]}/" target="_blank" rel="noopener">${n}. ${esc(q[0])}</a> <span class="level">${q[2]}</span><p>${md.renderInline(words)}</p></div></li>`;
+    }));
+    return `<ul class="leet">${first.join('')}</ul>${later ? `<details class="later"><summary>${later.length} more for later</summary><ul class="leet">${later.join('')}</ul></details>` : ''}`;
+  },
+  ask: b => b.body.split(/^Q\. /m).slice(1).map(t => {
+    const [q, ...a] = t.split('\n');
+    if (!a.join('').trim()) throw new Error('A question without an answer: ' + q);
+    page.asked = (page.asked || 0) + 1;
+    return `<details class="qa"><summary>${md.renderInline(q)}</summary><div>${render(split(a.join('\n')))}</div></details>`;
+  }).join('\n'),
+  progress: b => `<p class="progress" data-of="${b.arg.trim()}"></p>`,
+  draw: () => '<div class="draw"></div>',
   try: b => `<section class="try"><h3>Try it yourself</h3>${render(b.kids[0])}${b.kids[1] ? `<details><summary>Show one answer</summary>${render(b.kids[1])}</details>` : ''}</section>`,
   quiz(b) {
     const qs = [];
@@ -152,15 +196,17 @@ ${['highlight', 'figure', ...scripts, 'book'].map(s => `<script src="js/${s}.js"
 function buildChapter(c) {
   const src = read(at('chapters', c.slug + '.md')), head = /^---\n([\s\S]*?)\n---\n/.exec(src);
   const meta = Object.fromEntries((head ? head[1] : '').split('\n').filter(Boolean).map(l => l.split(/:\s*/, 2)));
-  page = { slug: c.slug, terms: [], figs: [] };
+  page = { slug: c.slug, terms: [], figs: [], leet: [] };
   const blocks = split(src.slice(head ? head[0].length : 0));
   runCells(c.slug, blocks);
+  runTasks(c.slug, blocks);
   const html = render(blocks), js = at('chapters', c.slug + '.js'), hasJs = fs.existsSync(js);
   const made = hasJs ? [...read(js).matchAll(/^\s*fig\('([\w-]+)'/gm)].map(m => m[1]) : [];
+  if (page.leet.length && (new Set(page.leet).size !== page.leet.length || Object.keys(leet).some(n => !page.leet.includes(n)))) throw new Error('Each question in build/leetcode.json has to appear once');
   for (const f of page.figs) if (!made.includes(f)) throw new Error(`Figure ${f} is missing in ${c.slug}`);
   if (hasJs) write(at('docs/js/c', c.slug + '.js'), read(js));
   const needs = (meta.needs || '').split(/,\s*/).filter(Boolean).map(find);
-  const next = chapters[c.n], prev = chapters[c.n - 2];
+  const next = chapters[c.n], prev = chapters.slice(0, c.n - 1).findLast(p => p.ready);
   const nav = `<nav class="after">${next ? (next.ready ? `<a class="nextlink" href="${next.slug}.html"><span>Next chapter</span><b>${esc(next.title)}</b></a>` : `<div class="nextlink"><span>Next chapter, coming soon</span><b>${esc(next.title)}</b></div>`) : '<a class="nextlink" href="index.html"><span>You have reached the end</span><b>Back to the contents</b></a>'}${prev ? `<a class="prev" href="${prev.slug}.html">Previous: ${esc(prev.title)}</a>` : ''}</nav>`;
   write(at('docs', c.slug + '.html'), shell({
     title: `${c.title} | ${book.title}`, slug: c.slug, math: html.includes('class="katex'), scripts: hasJs ? ['c/' + c.slug] : [],

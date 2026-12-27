@@ -153,7 +153,17 @@
         ["serving-llms", "Serving a language model"],
         ["batching-and-paging", "Continuous batching and the paged KV cache"],
         ["quantisation", "Quantisation"],
-        ["speculative-decoding", "Speculative decoding"],
+        ["speculative-decoding", "Speculative decoding"]
+      ]
+    },
+    {
+      "title": "Interviews",
+      "about": "The questions that companies ask, with room to practise them, and what to do after the last page.",
+      "chapters": [
+        ["leetcode", "The LeetCode questions that are worth doing"],
+        ["ml-coding", "Coding questions about machine learning"],
+        ["ml-questions", "Interview questions about machine learning"],
+        ["llm-questions", "Interview questions about language models and systems"],
         ["where-next", "Projects, interviews and where to go next"]
       ]
     }

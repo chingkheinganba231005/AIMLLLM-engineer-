@@ -10,7 +10,7 @@ count = 0
 database = None
 
 
-def run(kind, code):
+def run(kind, code, tests=""):
     global count
     count += 1
     file = f"<cell {count}>"
@@ -18,12 +18,81 @@ def run(kind, code):
     try:
         if kind == "sql":
             run_sql(code)
+        elif kind == "task":
+            return run_task(compile(code, file, "exec"), tests)
         else:
             exec(compile(code, file, "exec"), names)
         return True
     except BaseException as error:
         print(tidy(error), flush=True)
         return False
+
+
+class Failed(Exception):
+    pass
+
+
+def run_task(program, tests):
+    """Run a reader's answer to a task, and then the tests of this task."""
+    space = {"__name__": "__main__"}
+    exec(program, space)
+    total, number = len(re.findall(r"^(?:test|check)\(", tests, re.M)), 0
+
+    def value(call):
+        nonlocal number
+        number += 1
+        try:
+            return eval(compile(call, "<test>", "eval"), room)
+        except Exception as error:
+            raise Failed(f"{call}\nstopped with an error.\n{tidy(error)}")
+
+    def test(call, want, near=1e-3):
+        got = value(call)
+        if not same(got, want, near):
+            raise Failed(f"{call}\nshould give  {show(want)}\nbut it gave  {show(got)}")
+
+    def check(call, why):
+        if not value(call):
+            raise Failed(why)
+
+    room = {**space, "test": test, "check": check}
+    try:
+        exec(compile(tests, "<test>", "exec"), room)
+    except Failed as failed:
+        print(f"Test {number} of {total} failed.\n{failed}", flush=True)
+        return False
+    print("The test has passed." if total == 1 else f"All {total} tests have passed.", flush=True)
+    return True
+
+
+def plain(v):
+    return v.tolist() if hasattr(v, "tolist") else v
+
+
+def same(a, b, near):
+    a, b = plain(a), plain(b)
+    if isinstance(b, dict):
+        return isinstance(a, dict) and a.keys() == b.keys() and all(same(a[k], b[k], near) for k in b)
+    if isinstance(b, (list, tuple)):
+        return isinstance(a, (list, tuple)) and len(a) == len(b) and all(same(x, y, near) for x, y in zip(a, b))
+    if isinstance(b, float) and isinstance(a, (int, float)):
+        return a == b or abs(a - b) <= near * max(1, abs(b))
+    return a == b and (a is None) == (b is None)
+
+
+def show(v, top=True):
+    v = plain(v)
+    if isinstance(v, bool) or v is None or isinstance(v, str):
+        text = repr(v)
+    elif isinstance(v, float):
+        text = f"{v:.4g}"
+    elif isinstance(v, (list, tuple)):
+        text = "[" + ", ".join(show(x, False) for x in v) + "]"
+    elif isinstance(v, dict):
+        text = "{" + ", ".join(f"{k!r}: {show(x, False)}" for k, x in v.items()) + "}"
+    else:
+        text = str(v)
+    return text[:297] + "..." if top and len(text) > 300 else text
 
 
 def tidy(error):
