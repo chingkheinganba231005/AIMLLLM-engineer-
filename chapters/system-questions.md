@@ -372,7 +372,7 @@ Q. Train a language model with 70 billion weights on 1,024 cards. | scaling-laws
 | Before | clean the data, remove duplicates and test questions, and train small models with 1% of the work to choose the settings |
 | Division | 8 cards for each layer, 4 groups in a pipeline, and 32 copies |
 | Numbers | BF16, with FP32 for the weights in the optimiser |
-| Failures | one card breaks about every two days, so save the state every hour or two and restart automatically |
+| Failures | with so many cards something breaks about every two days, so save the state every hour or two and restart automatically |
 | Watch | the loss, the length of the gradients, the tokens per second, and small tests every few thousand steps |
 | Bad day | the loss jumps. Go back to the last good state, look at the data, and lower the learning rate |
 :::
