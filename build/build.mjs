@@ -182,15 +182,18 @@ const kinds = {
 };
 const render = blocks => blocks.map(b => { if (!kinds[b.type]) throw new Error('Unknown block ' + b.type); return kinds[b.type](b); }).join('\n');
 
+/* The address of a file with a stamp that is made from its content, so that after an update no browser mixes old and new files. */
+const stamp = f => f + '?v=' + createHash('sha1').update(read(at('docs', f))).digest('hex').slice(0, 8);
 const icon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#fff"/><path d="M8 0v32M16 0v32M24 0v32M0 8h32M0 16h32M0 24h32" stroke="#cfdbe7"/><path d="M4 26 28 7" stroke="#ad6000" stroke-width="3" stroke-linecap="round"/><g fill="#1c5dc0"><circle cx="9" cy="20" r="3"/><circle cx="17" cy="18" r="3"/><circle cx="23" cy="8" r="3"/></g></svg>')}`;
 const shell = ({ title, body, cls = '', slug = '', scripts = [], math }) => `<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(book.about)}">
+<meta name="theme-color" content="#ffffff"><script src="${stamp('js/theme.js')}"></script>
 <link rel="icon" href="${icon}"><link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
-${math ? '<link rel="stylesheet" href="css/katex.css">' : ''}<link rel="stylesheet" href="css/book.css">
+${math ? `<link rel="stylesheet" href="${stamp('css/katex.css')}">` : ''}<link rel="stylesheet" href="${stamp('css/book.css')}">
 </head><body class="${cls}" data-slug="${slug}">
 ${body}
-${['highlight', 'figure', ...scripts, 'book'].map(s => `<script src="js/${s}.js" defer></script>`).join('')}
+${['highlight', 'figure', ...scripts, 'book'].map(s => `<script src="${stamp(`js/${s}.js`)}" defer></script>`).join('')}
 </body></html>
 `;
 
@@ -233,7 +236,7 @@ function buildHome() {
   const parts = book.parts.map((p, i) => `<section class="part"><h2>Part ${i + 1}. ${esc(p.title)}</h2><p>${esc(p.about)}</p><ul class="toc">${chapters.filter(c => c.part === i).map(c => (c.ready ? `<li data-slug="${c.slug}" data-n="${c.n}"><span class="n">${c.n}</span><a href="${c.slug}.html">${esc(c.title)}</a></li>` : `<li class="soon"><span class="n">${c.n}</span><span>${esc(c.title)}</span></li>`)).join('')}</ul></section>`).join('\n');
   const home = shell({
     title: book.title, cls: 'home', scripts: ['home'],
-    body: `<main>\n<h1>${esc(book.title)}</h1>\n${md.render(book.intro)}\n${first ? `<p class="start"><a href="${first.slug}.html">Start with chapter ${first.n}</a></p>` : ''}\n<figure data-fig="home"><div class="stage"></div><figcaption>${esc(book.figure)}</figcaption></figure>\n${parts}\n<p style="margin-top:3rem"><a href="terms.html">Index of terms</a></p>\n</main>`,
+    body: `<header class="top"></header>\n<main>\n<h1>${esc(book.title)}</h1>\n${md.render(book.intro)}\n${first ? `<p class="start"><a href="${first.slug}.html">Start with chapter ${first.n}</a></p>` : ''}\n<figure data-fig="home"><div class="stage"></div><figcaption>${esc(book.figure)}</figcaption></figure>\n${parts}\n<p style="margin-top:3rem"><a href="terms.html">Index of terms</a></p>\n</main>`,
   });
   write(at('docs/index.html'), home);
   // GitHub Pages serves the top folder of the repository, so the contents page lives there too.
@@ -249,7 +252,13 @@ function buildHome() {
 }
 
 function copyAssets() {
-  for (const f of ['css/book.css', 'js/highlight.js', 'js/figure.js', 'js/book.js', 'js/home.js', 'js/py-worker.js', 'py/support.py']) write(at('docs', f), read(at('site', f)));
+  // book.js starts py-worker.js, and that one fetches support.py, so each is written before the file that asks for it.
+  const inner = { 'js/py-worker.js': ['../py/support.py', 'py/support.py'], 'js/book.js': ['py-worker.js', 'js/py-worker.js'] };
+  for (const f of ['css/book.css', 'py/support.py', 'js/py-worker.js', 'js/book.js', 'js/theme.js', 'js/highlight.js', 'js/figure.js', 'js/home.js']) {
+    let s = read(at('site', f));
+    if (inner[f]) { const [name, file] = inner[f]; if (!s.includes(name + '?')) throw new Error(`${f} should ask for ${name}`); s = s.replace(name + '?', name + stamp(file).slice(file.length) + '&'); }
+    write(at('docs', f), s);
+  }
   fs.cpSync(at('site/data'), at('docs/data'), { recursive: true });
   const font = (pkg, from, to) => { fs.mkdirSync(at('docs/fonts'), { recursive: true }); fs.copyFileSync(at('node_modules/@fontsource-variable', pkg, 'files', from), at('docs/fonts', to)); };
   font('literata', 'literata-latin-wght-normal.woff2', 'literata.woff2'); font('literata', 'literata-latin-wght-italic.woff2', 'literata-italic.woff2');

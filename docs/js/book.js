@@ -96,7 +96,7 @@
 
   const boot = () => {
     const from = document.documentElement.dataset.pyodide;
-    const w = worker = new Worker(new URL('py-worker.js' + (from ? '?from=' + from : ''), here), { type: 'module' });
+    const w = worker = new Worker(new URL('py-worker.js?v=308a18fe&' + (from ? 'from=' + from : ''), here), { type: 'module' });
     w.onmessage = ({ data }) => {
       if (w !== worker || !now) return;
       if (data.say) { show(data.say); if (data.say === 'Running') now.screen.textContent = ''; }

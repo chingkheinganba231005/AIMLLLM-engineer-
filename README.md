@@ -16,6 +16,8 @@ The book has nine parts, and they are meant to be read in order:
 8. Large-scale training and serving
 9. Interviews
 
+The pages have a light and a dark theme. They follow the setting of your device, and a button at the top of each page switches between the two.
+
 Python and SQL examples run inside the page. Examples that need PyTorch or a GPU are collected in `notebooks/`, and each chapter links to its own notebook in Google Colab. The numbers, titles and levels of the LeetCode questions in part 9 are kept in `build/leetcode.json`.
 
 ## How the book is built

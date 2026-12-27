@@ -16,7 +16,7 @@ const ready = (async () => {
     return b.length;
   } });
   py.setStderr({ write: b => b.length });
-  py.FS.writeFile('support.py', await (await fetch(new URL('../py/support.py', import.meta.url))).text());
+  py.FS.writeFile('support.py', await (await fetch(new URL('../py/support.py?v=7d3dcaa3&', import.meta.url))).text());
   py.runPython('import sys; sys.path.insert(0, ""); import support');
 })();
 
