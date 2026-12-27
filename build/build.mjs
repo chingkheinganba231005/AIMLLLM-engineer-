@@ -158,10 +158,10 @@ const kinds = {
     return `<ul class="leet">${first.join('')}</ul>${later ? `<details class="later"><summary>${later.length} more for later</summary><ul class="leet">${later.join('')}</ul></details>` : ''}`;
   },
   ask: b => b.body.split(/^Q\. /m).slice(1).map(t => {
-    const [q, ...a] = t.split('\n');
+    const [head, ...a] = t.split('\n'), [q, where = ''] = head.split(/\s+\|\s+/), more = where.split(/,\s*/).filter(Boolean).map(find);
     if (!a.join('').trim()) throw new Error('A question without an answer: ' + q);
     page.asked = (page.asked || 0) + 1;
-    return `<details class="qa"><summary>${md.renderInline(q)}</summary><div>${render(split(a.join('\n')))}</div></details>`;
+    return `<details class="qa"><summary>${md.renderInline(q)}</summary><div>${render(split(a.join('\n')))}${more.map(k => `<p class="more"><a href="${k.slug}.html">Chapter ${k.n}. ${esc(k.title)}</a></p>`).join('')}</div></details>`;
   }).join('\n'),
   progress: b => `<p class="progress" data-of="${b.arg.trim()}"></p>`,
   draw: () => '<div class="draw"></div>',

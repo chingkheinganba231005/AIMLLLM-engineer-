@@ -210,6 +210,8 @@ details[open] summary{margin-bottom:.8rem}
 .task > summary::before, .qa > summary::before { content: ""; position: absolute; left: .1rem; top: 1.13rem; border-left: .42rem solid var(--pencil); border-block: .3rem solid transparent; }
 .task[open] > summary::before, .qa[open] > summary::before { transform: rotate(90deg); }
 .task[open] > summary, .qa[open] > summary { font-weight: 640; margin-bottom: .3rem; }
+.qa .more { font-family: var(--sans); font-size: .9rem; margin: -.4rem 0 1rem; }
+.qa .more + .more { margin-top: -.8rem; }
 .task > details { margin-bottom: 1.4rem; }
 .task .cell { margin-top: 1.2rem; }
 .leet { list-style: none; padding: 0; font-family: var(--sans); font-size: .98rem; line-height: 1.45; margin-bottom: .6rem; }

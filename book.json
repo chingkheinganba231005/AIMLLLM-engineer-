@@ -163,7 +163,8 @@
         ["leetcode", "The LeetCode questions that are worth doing"],
         ["ml-coding", "LeetCode-style questions for machine learning and language models"],
         ["ml-questions", "Interview questions about machine learning"],
-        ["llm-questions", "Interview questions about language models and systems"],
+        ["llm-questions", "Interview questions about language models"],
+        ["system-questions", "Interview questions about GPUs, production and design"],
         ["where-next", "Projects, interviews and where to go next"]
       ]
     }
