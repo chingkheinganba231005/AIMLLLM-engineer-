@@ -154,19 +154,19 @@
   $('.leet input').forEach(b => b.addEventListener('change', () => { store.set('ticked', b.dataset.id, b.checked); marks(); }));
   marks();
 
-  /* Draws one of the questions on the page at random, and leaves out those that the reader knows. */
+  /* Draws one of the questions on the page at random. The most important ones come first, and those that the reader knows are left out. */
   $('.draw').forEach(el => {
-    const all = $('.qa').map(d => ({ d, name: slug + '/' + $('summary', d)[0].textContent }));
+    const all = $('.qa').map(d => ({ d, name: slug + '/' + d.dataset.q, first: 'first' in d.dataset }));
     const ask = make('p', { className: 'asked' }), answer = make('div', { hidden: true }), bar = make('div', { className: 'bar' }), count = make('span');
     const button = (t, fn) => make('button', { className: 'btn', type: 'button', textContent: t, onclick: fn });
     let last;
     const draw = () => {
-      const known = store.get('known'), left = all.filter(q => !known.includes(q.name)), pool = left.filter(q => q !== last || left.length === 1);
+      const known = store.get('known'), left = all.filter(q => !known.includes(q.name)), top = left.filter(q => q.first), of = top.length ? top : left, pool = of.filter(q => q !== last || of.length === 1);
       count.textContent = `You know ${all.length - left.length} of ${all.length}.`;
       answer.hidden = true;
       if (!left.length) { ask.textContent = 'You know the answers to all the questions on this page.'; bar.replaceChildren(button('Begin again', () => { all.forEach(q => store.set('known', q.name, false)); draw(); }), count); return; }
       const q = last = pool[Math.floor(Math.random() * pool.length)];
-      ask.innerHTML = $('summary', q.d)[0].innerHTML; answer.innerHTML = $('div', q.d)[0].innerHTML;
+      ask.innerHTML = $('summary', q.d)[0].innerHTML; $('.level', ask).forEach(e => e.remove()); answer.innerHTML = $('div', q.d)[0].innerHTML;
       bar.replaceChildren(button('Show the answer', () => {
         answer.hidden = false;
         bar.replaceChildren(button('I knew it', () => { store.set('known', q.name); draw(); }), button('Ask me again later', draw), count);
