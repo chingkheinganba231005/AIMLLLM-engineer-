@@ -164,7 +164,7 @@ The number of possibilities grows very fast, so this is only for small inputs. I
 
 ## How to practise
 
-Reading solutions gives you the feeling that you understand, and the feeling is often wrong. Take a problem from a site such as LeetCode and try it alone for about 25 minutes. If you are still stuck, read a solution, close it, and write it again from memory. Three days later do the same problem once more. One problem every day for three months, spread over the patterns in the table, prepares most people well enough. Many more than that is rarely needed for a job in machine learning, where the interviewers also want to talk about models and data.
+Reading solutions gives you the feeling that you understand, and the feeling is often wrong. Take a problem from a site such as LeetCode and try it alone for about 25 minutes. If you are still stuck, read a solution, close it, and write it again from memory. Three days later do the same problem once more. One problem every day for three months, spread over the patterns in the table, prepares most people well enough. Many more than that is rarely needed for a job in machine learning, where the interviewers also want to talk about models and data. You find a list of good problems in [[leetcode]], but it is worth reading the rest of the book first or at the same time.
 
 ::: try
 You are given a list of prices, one for each day. You may buy once and sell once, on a later day. What is the most you can earn? For `[7, 2, 5, 1, 6, 4]` it is 5, because you buy at 1 and sell at 6. First think of the slow way. Then ask yourself what you would like to know on each day.

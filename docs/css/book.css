@@ -54,6 +54,7 @@ blockquote p:last-child,.aside p:last-child{margin-bottom:0}
 
 table{border-collapse:collapse;font-family:var(--sans);font-size:.88rem;line-height:1.45;margin:0}
 .table{overflow-x:auto;margin:1.5rem 0}
+thead:not(:has(th:not(:empty))){display:none}
 th,td{text-align:left;vertical-align:top;padding:.45rem .9rem .45rem 0;border-bottom:1px solid var(--square)}
 th{font-weight:640}
 td:last-child,th:last-child{padding-right:0}

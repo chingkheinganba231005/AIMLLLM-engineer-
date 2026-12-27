@@ -7,8 +7,8 @@
 <header class="top"><a href="index.html">Contents</a></header>
 <main>
 <h1><span class="n">108</span> Projects, interviews and where to go next</h1>
-<p class="needs">Read first: <a href="system-design.html">Designing a whole machine learning system</a>, <a href="speculative-decoding.html">Speculative decoding</a></p>
-<p>You have come a long way. In the first chapters you learned what a variable is, and in the last one how a large model lets a small one write ahead. If you have worked through the exercises, you now understand more about these machines than most people who use them every day.</p>
+<p class="needs">Read first: <a href="system-design.html">Designing a whole machine learning system</a>, <a href="system-questions.html">Interview questions about GPUs, production and design</a></p>
+<p>You have come a long way. In the first chapters you learned what a variable is, and a hundred chapters later you know how a large model lets a small one write ahead. If you have worked through the exercises, you now understand more about these machines than most people who use them every day.</p>
 <p>But understanding isn't the same as being able to do it. Nobody has learned to swim from a book, and nobody gets hired because of the chapters that they have read. What you need now is practice, and something that you can show to others. This last chapter is about how to get both.</p>
 <h2 id="choose-a-direction">Choose a direction</h2>
 <p>The field has become so large that nobody can be good at everything. Companies look for people with different strengths, and it helps to know which direction attracts you.</p>
@@ -55,10 +55,33 @@
 <p>Take part in a project that others use. Every large library has a list of small tasks for beginners. Start with a mistake in the documentation or a missing test. You will learn how a professional code base looks, how people discuss a change, and how to take criticism without being hurt. A few accepted changes in a well-known library say more about you than any certificate.</p>
 <p>Find one or two people who are learning the same things. Explain a chapter to each other every week. You will notice very quickly which parts you have only read and which ones you have understood.</p>
 <h2 id="the-interviews">The interviews</h2>
-<p>Most companies have several rounds, and each of them tests something else. In one you write a program while somebody is watching, usually with the patterns from <a href="problem-patterns.html">chapter 16</a>. In another one you answer questions about models and mathematics. Then there is often a conversation about a project of yours, in which they dig until you no longer know the answer. This isn't mean. They want to see how you think at this point. And for many positions there is a round in which you design a system, as in <a href="system-design.html">chapter 84</a>.</p>
-<p>Practise aloud. An answer that is clear in your head can fall apart when you say it for the first time.</p>
-
-<figure data-fig="ask"><div class="stage"></div><figcaption>Questions that are often asked in interviews. Answer aloud before you look up the chapter.</figcaption></figure>
+<p>Most companies have several rounds, and each of them tests something else. The last five chapters follow these rounds. In one of them you write a program while somebody is watching, and you can practise this with <a href="leetcode.html">chapter 103</a>. In another one the program is a piece of machine learning, as in <a href="ml-coding.html">chapter 104</a>. Then there are conversations about models and mathematics, for which you have <a href="ml-questions.html">chapter 105</a> and <a href="llm-questions.html">chapter 106</a>. For many positions you also have to design a system, as in <a href="system-questions.html">chapter 107</a>. And often there is a conversation about a project of yours, in which they dig until you no longer know the answer. This isn't mean. They want to see how you think at this point.</p>
+<p>Ask the company in advance which rounds there will be. This is a normal question, and they will tell you. How you prepare then depends on the time that is left.</p>
+<div class="table"><table><thead>
+<tr>
+<th>Time left</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>three months</td>
+<td>one question from LeetCode each day, two tasks from <a href="ml-coding.html">chapter 104</a> each week, and most of your time for your own project</td>
+</tr>
+<tr>
+<td>two weeks</td>
+<td>the groups of questions that still feel hard, twenty answers aloud every evening, and two design plans on paper</td>
+</tr>
+<tr>
+<td>two days</td>
+<td>the numbers at the beginning of <a href="llm-questions.html">chapter 106</a>, your own project told in one minute and in ten, and the questions that you want to ask them</td>
+</tr>
+<tr>
+<td>the evening before</td>
+<td>nothing new. Check the link, the camera and the microphone, and go to bed early</td>
+</tr>
+</tbody>
+</table></div><p>Practise aloud, if you can with another person who asks the questions. An answer that is clear in your head can fall apart when you say it for the first time.</p>
 <p>If you don't know something, say so, and then say how you would find out. &quot;I haven't used this, but I would expect that the memory is the limit here, because each weight is used only once&quot; is a wonderful answer.</p>
 <p>You will get rejections, and most of them will come without a reason. This happens to everybody, even to very good people. Write down each question that you couldn't answer, learn it on the same evening, and go to the next one.</p>
 <h2 id="staying-up-to-date">Staying up to date</h2>
@@ -69,7 +92,7 @@
 <ol>
 <li>In the first month, go back to the chapters in which you skipped the exercises, and do them.</li>
 <li>In the second and third month, build your first project and put it online.</li>
-<li>After that, choose your direction, and do the second project in it. During this time, solve one small programming problem each day, for not more than half an hour.</li>
+<li>After that, choose your direction, and do the second project in it. During this time, solve one question from <a href="leetcode.html">chapter 103</a> each day, for not more than half an hour.</li>
 <li>In the fifth month, look for a library that you use and make your first contribution.</li>
 <li>Then begin to apply, even if you don't feel ready. Nobody ever does.</li>
 </ol>
@@ -81,6 +104,6 @@
 </details></section>
 <section class="quiz"><h2>Check yourself</h2><div class="q"><p>1. What helps the most in an application?</p><ul><li><button type="button" class="opt" data-ok="0">A long list of courses</button><p class="why" hidden>It shows what you have heard, and not what you can do.</p></li><li><button type="button" class="opt" data-ok="0">A project that promises more than it can do</button><p class="why" hidden>The first question in the interview will show it.</p></li><li><button type="button" class="opt" data-ok="1">A few finished projects that you can explain in every detail</button><p class="why" hidden>Yes. They show that you can bring something to an end.</p></li></ul></div><div class="q"><p>2. In an interview, you don't know the answer. What do you do?</p><ul><li><button type="button" class="opt" data-ok="1">Say that you don't know, and think aloud about how you would find out</button><p class="why" hidden>Yes. This is often more interesting for them than a right answer.</p></li><li><button type="button" class="opt" data-ok="0">Invent something that sounds good</button><p class="why" hidden>They usually notice it, and then they don't believe the rest either.</p></li><li><button type="button" class="opt" data-ok="0">Say nothing and wait for the next question</button><p class="why" hidden>They can't see how you think.</p></li></ul></div><div class="q"><p>3. Every week a new method is announced. How do you deal with it?</p><ul><li><button type="button" class="opt" data-ok="0">Ignore everything that is newer than this book</button><p class="why" hidden>Some of it will be important, so look at it now and then.</p></li><li><button type="button" class="opt" data-ok="0">Try out every one of them at once</button><p class="why" hidden>You would never finish anything.</p></li><li><button type="button" class="opt" data-ok="1">Follow a few good sources, and look more closely only when something lasts</button><p class="why" hidden>Yes. The foundations change much more slowly than the news.</p></li></ul></div><div class="q"><p>4. What should the page about your project also contain?</p><ul><li><button type="button" class="opt" data-ok="0">Only the best results</button><p class="why" hidden>Everybody does this, and nobody believes it.</p></li><li><button type="button" class="opt" data-ok="1">What doesn't work, and why you think so</button><p class="why" hidden>Yes. This shows that you have tested it honestly.</p></li><li><button type="button" class="opt" data-ok="0">The complete code</button><p class="why" hidden>It belongs in the repository, and the page should explain it.</p></li></ul></div></section>
 </main>
-<nav class="after"><a class="nextlink" href="index.html"><span>You have reached the end</span><b>Back to the contents</b></a><a class="prev" href="llm-questions.html">Previous: Interview questions about language models</a></nav>
+<nav class="after"><a class="nextlink" href="index.html"><span>You have reached the end</span><b>Back to the contents</b></a><a class="prev" href="system-questions.html">Previous: Interview questions about GPUs, production and design</a></nav>
 <script src="js/highlight.js" defer></script><script src="js/figure.js" defer></script><script src="js/c/where-next.js" defer></script><script src="js/book.js" defer></script>
 </body></html>

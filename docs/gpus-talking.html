@@ -8,7 +8,7 @@
 <main>
 <h1><span class="n">94</span> How GPUs share their work</h1>
 <p class="needs">Read first: <a href="how-gpus-work.html">How a GPU works</a>, <a href="networks.html">How computers talk to each other</a></p>
-<p>One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take about three thousand years. So large models are trained on hundreds or thousands of cards that work together on one single task. This last part of the book is about how they do it.</p>
+<p>One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take about three thousand years. So large models are trained on hundreds or thousands of cards that work together on one single task. This part of the book is about how they do it.</p>
 <p>The difficulty isn't the calculation. Each card is fast enough. The difficulty is that they have to talk to each other all the time, and talking is slow. So before we divide any work, we look at how the cards talk.</p>
 <h2 id="many-copies-of-one-program">Many copies of one program</h2>
 <p>You don't write one program that commands a thousand cards. You write an ordinary program, and it is started once for each card. All the copies run the same code at the same time. Each copy has a number, which is called its <dfn id="term-rank">rank</dfn>, and it knows how many there are in total, which is called the <dfn id="term-world-size">world size</dfn>. The copies differ only in what they do with their number. For example, the copy with rank 3 takes the fourth part of the data.</p>

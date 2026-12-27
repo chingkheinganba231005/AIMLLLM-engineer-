@@ -1,7 +1,7 @@
 ---
-needs: system-design, speculative-decoding
+needs: system-design, system-questions
 ---
-You have come a long way. In the first chapters you learned what a variable is, and in the last one how a large model lets a small one write ahead. If you have worked through the exercises, you now understand more about these machines than most people who use them every day.
+You have come a long way. In the first chapters you learned what a variable is, and a hundred chapters later you know how a large model lets a small one write ahead. If you have worked through the exercises, you now understand more about these machines than most people who use them every day.
 
 But understanding isn't the same as being able to do it. Nobody has learned to swim from a book, and nobody gets hired because of the chapters that they have read. What you need now is practice, and something that you can show to others. This last chapter is about how to get both.
 
@@ -40,13 +40,18 @@ Find one or two people who are learning the same things. Explain a chapter to ea
 
 ## The interviews
 
-Most companies have several rounds, and each of them tests something else. In one you write a program while somebody is watching, usually with the patterns from [[problem-patterns]]. In another one you answer questions about models and mathematics. Then there is often a conversation about a project of yours, in which they dig until you no longer know the answer. This isn't mean. They want to see how you think at this point. And for many positions there is a round in which you design a system, as in [[system-design]].
+Most companies have several rounds, and each of them tests something else. The last five chapters follow these rounds. In one of them you write a program while somebody is watching, and you can practise this with [[leetcode]]. In another one the program is a piece of machine learning, as in [[ml-coding]]. Then there are conversations about models and mathematics, for which you have [[ml-questions]] and [[llm-questions]]. For many positions you also have to design a system, as in [[system-questions]]. And often there is a conversation about a project of yours, in which they dig until you no longer know the answer. This isn't mean. They want to see how you think at this point.
 
-Practise aloud. An answer that is clear in your head can fall apart when you say it for the first time.
+Ask the company in advance which rounds there will be. This is a normal question, and they will tell you. How you prepare then depends on the time that is left.
 
-::: fig ask
-Questions that are often asked in interviews. Answer aloud before you look up the chapter.
-:::
+| Time left | What to do |
+|---|---|
+| three months | one question from LeetCode each day, two tasks from [[ml-coding]] each week, and most of your time for your own project |
+| two weeks | the groups of questions that still feel hard, twenty answers aloud every evening, and two design plans on paper |
+| two days | the numbers at the beginning of [[llm-questions]], your own project told in one minute and in ten, and the questions that you want to ask them |
+| the evening before | nothing new. Check the link, the camera and the microphone, and go to bed early |
+
+Practise aloud, if you can with another person who asks the questions. An answer that is clear in your head can fall apart when you say it for the first time.
 
 If you don't know something, say so, and then say how you would find out. "I haven't used this, but I would expect that the memory is the limit here, because each weight is used only once" is a wonderful answer.
 
@@ -64,7 +69,7 @@ If you don't know where to begin, take this one and change it as you like.
 
 1. In the first month, go back to the chapters in which you skipped the exercises, and do them.
 2. In the second and third month, build your first project and put it online.
-3. After that, choose your direction, and do the second project in it. During this time, solve one small programming problem each day, for not more than half an hour.
+3. After that, choose your direction, and do the second project in it. During this time, solve one question from [[leetcode]] each day, for not more than half an hour.
 4. In the fifth month, look for a library that you use and make your first contribution.
 5. Then begin to apply, even if you don't feel ready. Nobody ever does.
 

@@ -54,7 +54,7 @@ To compile it, you tell the compiler which library it needs, with `nvcc blas.cu 
 
 ==cuDNN== contains the operations of neural networks, such as convolutions, normalisation and attention, and for many of them it has a version that uses the tensor cores. You hardly ever call it yourself, because PyTorch does this for you. But now you know what the word means when it appears in an error message.
 
-==NCCL==, which people pronounce like "nickel", lets several cards talk to each other. If eight cards have each calculated a gradient, NCCL adds them up and gives the result to all of them. The last part of this book is built on it.
+==NCCL==, which people pronounce like "nickel", lets several cards talk to each other. If eight cards have each calculated a gradient, NCCL adds them up and gives the result to all of them. The next part of this book is built on it.
 
 There are also cuFFT for the Fourier transform, cuSPARSE for matrices that consist mostly of zeros, and CUTLASS, a collection of templates for people who want to build their own fast matrix multiplications.
 

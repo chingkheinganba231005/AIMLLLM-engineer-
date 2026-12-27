@@ -95,6 +95,8 @@ You usually have 45 minutes. Use the first ten for questions and for the numbers
 
 Interviewers don't want to hear the most modern method. They want to see that you know why you choose something and what you give up for it. "I would begin with boosted trees, because they are fast and we have only tables. If we see that the text of the description matters, I would add vectors for it" is a very good answer. And speak about the things that beginners forget, namely how you will notice that something is wrong, and what happens then.
 
+You find ten more tasks of this kind, each with a short plan, in [[system-questions]].
+
 ::: try
 A fruit company wants to find damaged mangoes. A camera above the conveyor belt takes a photo of each fruit, ten per second, and a small arm pushes the bad ones off the belt half a second later. The factory has no reliable internet. Design the system in ten sentences.
 ---

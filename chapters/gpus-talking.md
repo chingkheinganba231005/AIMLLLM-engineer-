@@ -1,7 +1,7 @@
 ---
 needs: how-gpus-work, networks
 ---
-One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take about three thousand years. So large models are trained on hundreds or thousands of cards that work together on one single task. This last part of the book is about how they do it.
+One graphics card is a wonderful thing, but it has limits. A model with 400 billion weights doesn't fit into its memory, and even if it did, the training would take about three thousand years. So large models are trained on hundreds or thousands of cards that work together on one single task. This part of the book is about how they do it.
 
 The difficulty isn't the calculation. Each card is fast enough. The difficulty is that they have to talk to each other all the time, and talking is slow. So before we divide any work, we look at how the cards talk.
 

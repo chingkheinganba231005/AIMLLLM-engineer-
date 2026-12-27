@@ -201,7 +201,7 @@ The order in which it learns is interesting. First it learns which letters are f
 
 ## What is different in a large model?
 
-Surprisingly little. A large model has tokens instead of letters, a few hundred billion weights instead of 1.8 million, and it reads many trillions of tokens. Some of the parts inside the block are replaced by better ones, and we look at these in [[modern-llms]]. The training runs on thousands of graphics cards, which is the subject of the last part of this book. And after the training it goes to a kind of school, where it learns to answer questions and to be useful. You will find this in [[fine-tuning]] and [[preferences]].
+Surprisingly little. A large model has tokens instead of letters, a few hundred billion weights instead of 1.8 million, and it reads many trillions of tokens. Some of the parts inside the block are replaced by better ones, and we look at these in [[modern-llms]]. The training runs on thousands of graphics cards, which is the subject of the eighth part of this book. And after the training it goes to a kind of school, where it learns to answer questions and to be useful. You will find this in [[fine-tuning]] and [[preferences]].
 
 But the loop is the same. Take a piece of text, guess the next token, measure the surprise, go one step down the hill.
 
