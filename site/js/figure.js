@@ -175,6 +175,23 @@
       go(start);
       return go;
     }
+    /* A row of questions with a few answers each, of which the first one is right. show(q, i) draws the question. */
+    test(list, show, { word = 'Question', no = () => 'Not quite.' } = {}) {
+      const row = document.createElement('div'); row.className = 'pick'; this.panel.append(row);
+      let i = -1, good = 0, done = 0, open;
+      const paint = (b, c) => { b.style.borderColor = `var(--${c})`; b.style.background = `var(--${c}-w)`; };
+      const next = () => {
+        const q = list[i = (i + 1) % list.length], order = q.a.map((_, k) => k);
+        for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+        const all = order.map(k => Object.assign(document.createElement('button'), { type: 'button', textContent: q.a[k], onclick: () => {
+          if (!open) return; open = false; done++; good += !k;
+          all.forEach((b, j) => { if (!order[j]) paint(b, 'green'); else if (order[j] === k) paint(b, 'red'); });
+          this.note(`${k ? no(q) : 'Yes.'} ${q.why} You have ${good} of ${done} right.`); go.disabled = false;
+        } }));
+        open = true; row.replaceChildren(...all); go.disabled = true; this.note(`${word} ${i + 1} of ${list.length}.`); show(q, i);
+      };
+      const go = this.button('Next one', next); next();
+    }
     note(t) {
       if (!this._note) {
         this._note = document.createElement('p'); this._note.className = 'note'; this._note.setAttribute('aria-live', 'polite');

@@ -14,19 +14,10 @@ fig('shapes', f => {
     [[['x', '5, 4'], ['y', '5,']], 'x[np.arange(5), y]', ['(5,)', '(5, 5)', '(5, 4)'], 'The two lists are read in pairs, so one number is taken from each row. The cross-entropy picks the right classes like this.'],
     [[['x', '6,']], 'x[:, None] - x[None, :]', ['(6, 6)', '(6,)', '(1, 6)'], 'The shapes are (6, 1) and (1, 6). The result has the difference of every pair.'],
   ];
-  const s = f.svg(150), row = document.createElement('div'); row.className = 'pick'; f.panel.append(row);
-  let i = -1, good = 0, done = 0;
-  const next = () => {
-    i = (i + 1) % Q.length; const [arrays, what, options, why] = Q[i]; s.clear();
-    arrays.forEach(([n, d], k) => { s.text(20, 34 + k * 26, `${n} has the shape`, { size: 14, fill: 'pencil' }); s.text(132, 34 + k * 26, `(${d})`, { size: 16, mono: 1, fill: 'blue' }); });
-    s.text(20, 118, what, { size: what.length > 32 ? 14 : 18, mono: 1, bold: 1 });
-    const order = options.map((_, k) => k); for (let k = 2; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
-    row.replaceChildren(...order.map(k => Object.assign(document.createElement('button'), { type: 'button', textContent: options[k], onclick: e => {
-      if (row.dataset.over) return; row.dataset.over = 1; done++; if (!k) good++;
-      [...row.children].forEach(b => { if (b.textContent === options[0]) { b.style.borderColor = 'var(--green)'; b.style.background = 'var(--green-w)'; } else if (b === e.currentTarget) { b.style.borderColor = 'var(--red)'; b.style.background = 'var(--red-w)'; } });
-      f.note(`${k ? `The result is ${options[0]}.` : 'Yes.'} ${why} You have ${good} of ${done} right.`); go.disabled = false;
-    } })));
-    delete row.dataset.over; go.disabled = true; f.note(`Question ${i + 1} of ${Q.length}.`);
-  };
-  const go = f.button('Next one', next); next();
+  const s = f.svg(150);
+  f.test(Q.map(([arrays, what, a, why]) => ({ arrays, what, a, why })), q => {
+    s.clear();
+    q.arrays.forEach(([n, d], k) => { s.text(20, 34 + k * 26, `${n} has the shape`, { size: 14, fill: 'pencil' }); s.text(132, 34 + k * 26, `(${d})`, { size: 16, mono: 1, fill: 'blue' }); });
+    s.text(20, 118, q.what, { size: q.what.length > 32 ? 14 : 18, mono: 1, bold: 1 });
+  }, { no: q => `The result is ${q.a[0]}.` });
 });

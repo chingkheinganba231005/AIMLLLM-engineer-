@@ -28,19 +28,9 @@ fig('pictures', f => {
     { x: [1, 9], y: [0, 100], xt: [1, 2, 3, 4, 5, 6, 7, 8, 9], yt: 0, xl: 'number of groups', yl: 'total distance to the centres', draw(p) { const q = [96, 62, 36, 13, 11, 9.5, 8.3, 7.3, 6.5].map((v, i) => [i + 1, v]); p.curve(q, { w: 2 }); q.forEach(v => p.dot(...v)); },
       a: ['Take 4 groups', 'Take 9 groups', 'Take 2 groups'], why: 'Up to four groups the total falls quickly, and after that it only creeps. The largest number of groups always has the smallest total, so the lowest point can\'t be the rule.' },
   ];
-  const s = f.svg(232), row = document.createElement('div'); row.className = 'pick'; f.panel.append(row);
-  let i = -1, good = 0, done = 0;
-  const next = () => {
-    i = (i + 1) % Q.length; const q = Q[i]; s.clear();
-    const p = f.plot(s, { box: [44, 26, 298, 162], xt: 5, yt: 4, ...q }); q.draw(p, rand(i + 5));
-    (q.key || []).forEach(([t, c], k) => { const x = 226, y = 40 + (q.low || 0) + k * 18; s.line(x, y - 4, x + 18, y - 4, { stroke: c, w: 2.5 }); s.text(x + 24, y, t, { size: 12 }); });
-    const order = [0, 1, 2]; for (let k = 2; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
-    row.replaceChildren(...order.map(k => Object.assign(document.createElement('button'), { type: 'button', textContent: q.a[k], onclick: ev => {
-      if (row.dataset.over) return; row.dataset.over = 1; done++; if (!k) good++;
-      [...row.children].forEach(b => { if (b.textContent === q.a[0]) { b.style.borderColor = 'var(--green)'; b.style.background = 'var(--green-w)'; } else if (b === ev.currentTarget) { b.style.borderColor = 'var(--red)'; b.style.background = 'var(--red-w)'; } });
-      f.note(`${k ? 'Not quite.' : 'Yes.'} ${q.why} You have ${good} of ${done} right.`); go.disabled = false;
-    } })));
-    delete row.dataset.over; go.disabled = true; f.note(`Picture ${i + 1} of ${Q.length}.`);
-  };
-  const go = f.button('Next one', next); next();
+  const s = f.svg(232);
+  f.test(Q, (q, i) => {
+    s.clear(); q.draw(f.plot(s, { box: [44, 26, 298, 162], xt: 5, yt: 4, ...q }), rand(i + 5));
+    (q.key || []).forEach(([t, c], k) => { const y = 40 + (q.low || 0) + k * 18; s.line(226, y - 4, 244, y - 4, { stroke: c, w: 2.5 }); s.text(250, y, t, { size: 12 }); });
+  }, { word: 'Picture' });
 });
