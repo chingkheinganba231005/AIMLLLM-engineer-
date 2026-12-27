@@ -200,7 +200,7 @@ details[open] summary{margin-bottom:.8rem}
 .note a { color: var(--blue); }
 
 /* tasks, questions with answers, and lists with boxes to tick */
-.level { font-family: var(--sans); font-size: .86rem; color: var(--pencil); white-space: nowrap; }
+.level { font-family: var(--sans); font-weight: 400; font-size: .86rem; color: var(--pencil); white-space: nowrap; }
 .done { font-family: var(--sans); font-size: .86rem; color: var(--green); margin-left: .5rem; }
 .progress { font-family: var(--sans); font-size: .95rem; color: var(--green); }
 .task, .qa { border-top: 1px solid var(--square); }

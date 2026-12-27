@@ -1,5 +1,6 @@
 """Runs one cell of code. The build script and the browser both use this file,
 so the output printed in the book is the output a reader gets."""
+import ast
 import linecache
 import re
 import sqlite3
@@ -37,6 +38,24 @@ def run_task(program, tests):
     space = {"__name__": "__main__"}
     exec(program, space)
     total, number = len(re.findall(r"^(?:test|check)\(", tests, re.M)), 0
+    helpers = {f.name: ast.get_source_segment(tests, f) for f in ast.parse(tests).body if isinstance(f, ast.FunctionDef) and f.end_lineno - f.lineno < 11}
+    assert total, "This task has no tests."
+
+    def given(call):
+        """The call, and above it the values and the small functions that the test puts into it."""
+        lines = []
+        for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", call)):
+            if n in helpers:
+                lines.append(helpers[n] + "\n")
+            elif n in room and n not in space:
+                v, text = room[n], show(room[n])
+                if getattr(v, "size", 0) > 24:
+                    lines.append(f"{n} has the shape {v.shape}")
+                elif isinstance(plain(v), (list, tuple)) and len(text) > 200:
+                    lines.append(f"{n} is a list with {len(v)} item{'s' * (len(v) != 1)}")
+                elif isinstance(plain(v), (int, float, str, list, tuple, dict)) and "<" not in text:
+                    lines.append(f"{n} = {text}")
+        return "\n".join(lines + [call])
 
     def value(call):
         nonlocal number
@@ -44,12 +63,12 @@ def run_task(program, tests):
         try:
             return eval(compile(call, "<test>", "eval"), room)
         except Exception as error:
-            raise Failed(f"{call}\nstopped with an error.\n{tidy(error)}")
+            raise Failed(f"{given(call)}\nstopped with an error.\n{tidy(error)}")
 
     def test(call, want, near=1e-3):
         got = value(call)
         if not same(got, want, near):
-            raise Failed(f"{call}\nshould give  {show(want)}\nbut it gave  {show(got)}")
+            raise Failed(f"{given(call)}\nshould give  {show(want)}\nbut it gave  {show(got)}")
 
     def check(call, why):
         if not value(call):
@@ -75,7 +94,7 @@ def same(a, b, near):
         return isinstance(a, dict) and a.keys() == b.keys() and all(same(a[k], b[k], near) for k in b)
     if isinstance(b, (list, tuple)):
         return isinstance(a, (list, tuple)) and len(a) == len(b) and all(same(x, y, near) for x, y in zip(a, b))
-    if isinstance(b, float) and isinstance(a, (int, float)):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and float in (type(a), type(b)):
         return a == b or abs(a - b) <= near * max(1, abs(b))
     return a == b and (a is None) == (b is None)
 

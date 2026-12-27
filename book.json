@@ -161,7 +161,7 @@
       "about": "The questions that companies ask, with room to practise them, and what to do after the last page.",
       "chapters": [
         ["leetcode", "The LeetCode questions that are worth doing"],
-        ["ml-coding", "Coding questions about machine learning"],
+        ["ml-coding", "LeetCode-style questions for machine learning and language models"],
         ["ml-questions", "Interview questions about machine learning"],
         ["llm-questions", "Interview questions about language models and systems"],
         ["where-next", "Projects, interviews and where to go next"]
